@@ -1230,11 +1230,25 @@ type AppSetup = Readonly<{
   git: SetupState;
   terminal: "ready" | "exec-only" | "missing" | "unknown";
   terminalReason?: string;
+  computer?: AppSetupComputer;
 }>;
 ```
 
 The host's up-front answer to "can this App work here?". Absent on hosts that do
 not publish it; Apps treat absence as `unknown` for every field.
+
+---
+
+### AppSetupComputer
+
+```ts
+type AppSetupComputer = Readonly<{
+  state: "queued";
+  position: number;
+}>;
+```
+
+A Computer start that is queued behind others: a place in line, not a failure.
 
 ---
 
@@ -3980,6 +3994,28 @@ const pendingSchema: ZodObject<
 ```
 
 An opted-in App method is still working; poll again after this bounded delay.
+
+---
+
+### CHAT\_STATUS\_ITEM\_IDS
+
+```ts
+const CHAT_STATUS_ITEM_IDS: object;
+```
+
+The status items a floating chat widget (Grove's chat Gill) and its host shell
+exchange: each a plain item with one of these fixed ids. Both sides import this
+one list, so a rename cannot silently drop a signal.
+
+#### Type Declaration
+
+| Name                                            | Type                     | Default value            | Description                                          |
+| ----------------------------------------------- | ------------------------ | ------------------------ | ---------------------------------------------------- |
+| <a id="property-agent"></a> `agent`             | `"agent-id"`             | `"agent-id"`             | The widget's Agent id, text.                         |
+| <a id="property-activity"></a> `activity`       | `"agent-activity"`       | `"agent-activity"`       | `idle`, `thinking` or `speaking`, text.              |
+| <a id="property-unread"></a> `unread`           | `"agent-unread"`         | `"agent-unread"`         | `yes` or `no`: a settled turn nobody has seen, text. |
+| <a id="property-openingrove"></a> `openInGrove` | `"open-in-grove"`        | `"open-in-grove"`        | The widget's "Open in Grove" action, a button.       |
+| <a id="property-options"></a> `options`         | `"conversation-options"` | `"conversation-options"` | The conversation menu, a menu.                       |
 
 ---
 

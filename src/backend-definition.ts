@@ -43,10 +43,10 @@ export type AppRegionHandler<Context = void> = (
 ) => Promise<AppRegionReply>;
 
 /** EVENTS.emit acknowledges delivery with native void, not a JSON value. */
-export const appEventEmitResultSchema = z.undefined();
+export const appEventEmitResultSchema = /* @__PURE__ */ z.undefined();
 
 /** App-originated Session send refusal; retry advice is a duration, not a timestamp. */
-export const appSendBudgetRefusalSchema = z.lazy(() =>
+export const appSendBudgetRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   z.strictObject({
     error: z.literal("send_budget_exceeded"),
     retryAfterMs: z.number().int().min(1).max(60_000),
@@ -270,13 +270,13 @@ async function methodReply(
   }
 }
 
-const presentInput = z.strictObject({
-  method: z.string().min(1).max(80),
-  input: z.json(),
-  output: z.json(),
+const presentInput = /* @__PURE__ */ z.strictObject({
+  method: /* @__PURE__ */ z.string().min(1).max(80),
+  input: /* @__PURE__ */ z.json(),
+  output: /* @__PURE__ */ z.json(),
 });
 
-const generatedPresentMethods = new WeakSet<object>();
+const generatedPresentMethods = /* @__PURE__ */ new WeakSet<object>();
 
 /**
  * Methods that declare a presentation share one generated, hidden read method
@@ -496,13 +496,15 @@ export function defineAppBackend<Context = void>(
 }
 
 /** App method names a hosted extension's backend serves. */
-export const agentExtensionMethodNames = Object.freeze({
+export const agentExtensionMethodNames = /* @__PURE__ */ Object.freeze({
   prompt: "agentExtensionPrompt",
   tools: "agentExtensionTools",
   call: "agentExtensionCall",
 } as const);
 
-const wireMethods = new Set<string>(Object.values(agentExtensionMethodNames));
+const wireMethods = /* @__PURE__ */ new Set<string>(
+  /* @__PURE__ */ Object.values(agentExtensionMethodNames),
+);
 
 /** The extension method family is a protocol, never a model-facing App tool. */
 export function isAgentExtensionWireMethod(name: string): boolean {

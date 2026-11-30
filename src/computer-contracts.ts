@@ -1,19 +1,20 @@
 import * as z from "zod";
 
 /** Existing attachment budget operation kinds shared by Computer and Media. */
-export const connectorOperationBudgetKindSchema = z.enum([
+export const connectorOperationBudgetKindSchema = /* @__PURE__ */ z.enum([
   "exec",
   "write",
   "media",
 ]);
 
 /** Existing owner budget refusal; it remains a domain result, not a wire envelope. */
-export const connectorOperationBudgetRefusalSchema = z.lazy(() =>
-  z.strictObject({
-    error: z.literal("attachment_budget_exceeded"),
-    kind: connectorOperationBudgetKindSchema,
-    retryAfterMs: z.number(),
-  }),
+export const connectorOperationBudgetRefusalSchema = /* @__PURE__ */ z.lazy(
+  () =>
+    z.strictObject({
+      error: z.literal("attachment_budget_exceeded"),
+      kind: connectorOperationBudgetKindSchema,
+      retryAfterMs: z.number(),
+    }),
 );
 
 /**
@@ -21,7 +22,7 @@ export const connectorOperationBudgetRefusalSchema = z.lazy(() =>
  * host log line that holds the cause, so a report maps to it. A bare
  * `{ error: "unavailable" }` stays valid in each refusal schema below.
  */
-export const appComputerUnavailableSchema = z.lazy(() =>
+export const appComputerUnavailableSchema = /* @__PURE__ */ z.lazy(() =>
   z.strictObject({
     error: z.literal("unavailable"),
     ref: z.string().min(1).max(128),
@@ -29,7 +30,7 @@ export const appComputerUnavailableSchema = z.lazy(() =>
 );
 
 /** Computer admission refusals returned before native dispatch. */
-export const appComputerAdmissionRefusalSchema = z.lazy(() =>
+export const appComputerAdmissionRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   z.union([
     z.strictObject({
       error: z.enum([
@@ -46,7 +47,7 @@ export const appComputerAdmissionRefusalSchema = z.lazy(() =>
 );
 
 /** Existing Computer broker argument refusals. */
-export const appComputerInputRefusalSchema = z.lazy(() =>
+export const appComputerInputRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   z.strictObject({
     error: z.enum(["too_large", "invalid_path", "invalid"]),
   }),
@@ -62,7 +63,7 @@ export const appComputerInputRefusalSchema = z.lazy(() =>
  * Apps reject them, so it answers `{ error: "unavailable" }` until a
  * server-written release opt-in exists (see {@link appComputerNamedRefusalSchema}).
  */
-export const appComputerDispatchRefusalSchema = z.lazy(() =>
+export const appComputerDispatchRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   z.union([
     z.strictObject({
       error: z.enum([
@@ -86,7 +87,7 @@ export const appComputerDispatchRefusalSchema = z.lazy(() =>
  * the plain shapes, so the host answers each of these `{ error: "unavailable" }`
  * and keeps the real cause in its audit line. Not sent yet.
  */
-export const appComputerNamedRefusalSchema = z.lazy(() =>
+export const appComputerNamedRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   z.union([
     z.strictObject({
       error: z.enum([
@@ -101,7 +102,7 @@ export const appComputerNamedRefusalSchema = z.lazy(() =>
 );
 
 /** An execution wait can time out while its durable request remains identifiable. */
-export const appComputerExecTimeoutSchema = z.lazy(() =>
+export const appComputerExecTimeoutSchema = /* @__PURE__ */ z.lazy(() =>
   z.strictObject({
     error: z.literal("timeout"),
     requestId: z.string(),
@@ -109,7 +110,7 @@ export const appComputerExecTimeoutSchema = z.lazy(() =>
 );
 
 /** Every code a Computer refusal can carry, including per-operation `not_found`. */
-export const appComputerRefusalCodeSchema = z.enum([
+export const appComputerRefusalCodeSchema = /* @__PURE__ */ z.enum([
   "revoked",
   "not_granted",
   "command_list",
@@ -139,7 +140,7 @@ export type AppComputerRefusalCode = z.output<
 export type AppComputerPlainRefusal = z.output<
   typeof appComputerPlainRefusalSchema
 >;
-export const appComputerPlainRefusalSchema = z.lazy(() =>
+export const appComputerPlainRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   z.union([
     z.strictObject({
       error: appComputerRefusalCodeSchema.exclude([
@@ -200,4 +201,44 @@ export function computerRefusalMessage(
   ref?: string,
 ): string {
   return computerRefusalCopy[code](ref);
+}
+
+/**
+ * What a start queued behind a full host tells its owner, in one plain line:
+ * how many starts are ahead. Position 1 is the head of the queue. Every
+ * surface that shows a queued Computer says this, so the words live here.
+ */
+export function computerQueueNotice(position: number): string {
+  const ahead = position - 1;
+  return ahead <= 0
+    ? "Waiting for a free Computer: you're next."
+    : `Waiting for a free Computer: ${String(ahead)} ahead of you.`;
+}
+
+/**
+ * The one idle window: a Computer with no operation in flight, no open
+ * terminal, no command Fungi started that is still running and no traffic the
+ * host sees to its VM is stopped this long after its last activity, freeing its
+ * host slot. Its files are saved first and it starts again on its next use.
+ * An Agent that is only thinking, with no command running, does not hold it.
+ */
+export const computerContainerSleepAfterMs = 10 * 60 * 1_000;
+
+const minuteMs = 60 * 1_000;
+const hourMs = 60 * minuteMs;
+
+/**
+ * The idle window in plain words ("10 minutes", "an hour"), read from
+ * {@link computerContainerSleepAfterMs} so no screen, route description or help
+ * text carries its own number.
+ */
+export function computerIdleSleepAfterText(
+  windowMs: number = computerContainerSleepAfterMs,
+): string {
+  if (windowMs % hourMs === 0) {
+    const hours = windowMs / hourMs;
+    return hours === 1 ? "an hour" : `${String(hours)} hours`;
+  }
+  const minutes = Math.round(windowMs / minuteMs);
+  return minutes === 1 ? "a minute" : `${String(minutes)} minutes`;
 }

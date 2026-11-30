@@ -194,7 +194,7 @@ export function defineAppSurfaceGill(
 
 // The App-shard reply bound is 240 KiB. Navigation and cursors are never shortened.
 const gillReplyByteLimit = 240 * 1024;
-const utf8 = new TextEncoder();
+const utf8 = /* @__PURE__ */ new TextEncoder();
 function shortenText(text: string, limit: number): string {
   if (text.length <= limit) return text;
   if (limit === 0) return "";

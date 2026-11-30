@@ -143,19 +143,20 @@ export type AppDeliveryPending = Readonly<{
   code: Extract<AppErrorCode, "DELIVERY_PENDING">;
 }>;
 
-const describedAppErrorSchema = Schema.Struct({
-  name: Schema.Literal("AppError"),
-  code: Schema.Literals(appErrorCodes),
+const describedAppErrorSchema = /* @__PURE__ */ Schema.Struct({
+  name: /* @__PURE__ */ Schema.Literal("AppError"),
+  code: /* @__PURE__ */ Schema.Literals(appErrorCodes),
   retryable: Schema.Boolean,
-  need: Schema.optional(Schema.String),
+  need: /* @__PURE__ */ Schema.optional(Schema.String),
   // Decoded leniently below: a newer host's reason must not fail the description.
-  reason: Schema.optional(Schema.String),
-  ref: Schema.optional(Schema.String),
-  where: Schema.optional(Schema.Unknown),
+  reason: /* @__PURE__ */ Schema.optional(Schema.String),
+  ref: /* @__PURE__ */ Schema.optional(Schema.String),
+  where: /* @__PURE__ */ Schema.optional(Schema.Unknown),
 });
 
-const appFailureReasonSchema = Schema.Literals(appFailureReasons);
-const failureWhereSchema = Schema.Struct({
+const appFailureReasonSchema =
+  /* @__PURE__ */ Schema.Literals(appFailureReasons);
+const failureWhereSchema = /* @__PURE__ */ Schema.Struct({
   binding: Schema.String,
   method: Schema.String,
   path: Schema.String,
@@ -335,7 +336,7 @@ const errorCopy = {
   },
   SETUP_REQUIRED: {
     title: "Setup needed",
-    message: setupMessage(undefined),
+    message: /* @__PURE__ */ setupMessage(undefined),
     action: "setup",
   },
   TIMEOUT: {

@@ -10,6 +10,9 @@ import {
   appComputerUnavailableSchema,
   connectorOperationBudgetKindSchema,
   connectorOperationBudgetRefusalSchema,
+  computerContainerSleepAfterMs,
+  computerIdleSleepAfterText,
+  computerQueueNotice,
   computerRefusalMessage,
 } from "./computer-contracts.js";
 
@@ -25,6 +28,9 @@ it("exports only public Computer outcomes, not host credential contracts", () =>
       "appComputerRefusalCodeSchema",
       "appComputerUnavailableSchema",
       "connectorOperationBudgetKindSchema",
+      "computerContainerSleepAfterMs",
+      "computerIdleSleepAfterText",
+      "computerQueueNotice",
       "computerRefusalMessage",
       "connectorOperationBudgetRefusalSchema",
     ].sort(),
@@ -145,4 +151,21 @@ it("accepts every plain code an App passes on, and no budget or timeout shape", 
     expect(appComputerPlainRefusalSchema.safeParse({ error }).success).toBe(
       error !== "attachment_budget_exceeded" && error !== "timeout",
     );
+});
+
+it("says in one plain line how many starts are ahead of a queued Computer", () => {
+  expect(computerQueueNotice(1)).toBe(
+    "Waiting for a free Computer: you're next.",
+  );
+  expect(computerQueueNotice(3)).toBe(
+    "Waiting for a free Computer: 2 ahead of you.",
+  );
+});
+
+it("reads the idle window in plain words from the one constant", () => {
+  expect(computerContainerSleepAfterMs).toBe(10 * 60 * 1_000);
+  expect(computerIdleSleepAfterText()).toBe("10 minutes");
+  expect(computerIdleSleepAfterText(60 * 60 * 1_000)).toBe("an hour");
+  expect(computerIdleSleepAfterText(2 * 60 * 60 * 1_000)).toBe("2 hours");
+  expect(computerIdleSleepAfterText(60 * 1_000)).toBe("a minute");
 });

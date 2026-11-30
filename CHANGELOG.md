@@ -1,5 +1,29 @@
 # @fungi.computer/agar
 
+## 0.31.0
+
+### Minor Changes
+
+- Changes since 0.30.3:
+
+  - fix(tourtois): draw the chat's Agent during setup and record visits only
+    when seen
+  - fix(computers): own the idle-sleep window in agar so Tourtois needs no
+    Computer dependency
+  - fix(agar): mark contract construction pure so unused schemas drop from App
+    backends
+  - feat(setup): show a queued first Computer as a place in line, never a
+    failure
+  - feat(computers): say how many starts are ahead of a queued Computer in
+    Tourtois and the Hub card
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/puffball@0.18.3
+  - @fungi.computer/whistle@0.3.1
+
 ## 0.30.3
 
 ### Patch Changes

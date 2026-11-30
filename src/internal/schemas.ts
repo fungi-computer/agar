@@ -154,6 +154,15 @@ const setupSchema = Schema.Struct({
   git: setupStateSchema,
   terminal: Schema.Literals(["ready", "exec-only", "missing", "unknown"]),
   terminalReason: Schema.optional(Schema.String),
+  computer: Schema.optional(
+    Schema.Struct({
+      state: Schema.Literal("queued"),
+      position: Schema.Number.pipe(
+        Schema.check(Schema.isInt()),
+        Schema.check(Schema.isGreaterThan(0)),
+      ),
+    }),
+  ),
 });
 const setupOpenSchema = Schema.Literals(["model", "media", "git", "computer"]);
 const setupOutcomeSchema = Schema.Literals(["opened", "unavailable"]);

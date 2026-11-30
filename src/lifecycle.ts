@@ -16,6 +16,17 @@ export type AppSetup = Readonly<{
   terminal: "ready" | "exec-only" | "missing" | "unknown";
   /** Why command execution is unavailable, when the host has checked. */
   terminalReason?: string | undefined;
+  /**
+   * The Team's first Computer, while its start waits for room on a full host.
+   * Absent otherwise. `position` 1 is next; say it with `computerQueueNotice`.
+   */
+  computer?: AppSetupComputer | undefined;
+}>;
+
+/** A Computer start that is queued behind others: a place in line, not a failure. */
+export type AppSetupComputer = Readonly<{
+  state: "queued";
+  position: number;
 }>;
 
 /** What an App can ask its host to help the person set up. */

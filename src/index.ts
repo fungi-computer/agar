@@ -139,7 +139,11 @@ export type {
 export { AppError, readAppFailure } from "./errors.js";
 export { appDeliveryPendingSchema } from "./internal/schemas.js";
 export type { AppDeliveryPending } from "./errors.js";
-export { statusActionAllowed, statusText } from "./status.js";
+export {
+  CHAT_STATUS_ITEM_IDS,
+  statusActionAllowed,
+  statusText,
+} from "./status.js";
 export {
   APP_BROWSER_SAVE_MAX_BYTES,
   APP_BROWSER_COPY_MAX_BYTES,
@@ -159,6 +163,7 @@ export type {
   AppOpenRequest,
   AppLifecycle,
   AppSetup,
+  AppSetupComputer,
   FocusState,
   SetupNeed,
   SetupOutcome,
