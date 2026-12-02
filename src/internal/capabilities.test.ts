@@ -51,7 +51,8 @@ describe("capability directory replacement", () => {
     controller.disconnect();
     expect(second.disposeSpy).toHaveBeenCalledOnce();
     expect(changes).toEqual([1, 2]);
-    expect(() => directory.has(computerList)).toThrow(
+    expect(directory.has(computerList)).toBe(false);
+    expect(() => directory.require(computerList)).toThrow(
       expect.objectContaining({ code: "DISCONNECTED" }),
     );
     unsubscribe();

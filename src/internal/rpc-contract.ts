@@ -81,9 +81,3 @@ export function rpcMethod<T>(result: z.ZodType<T>) {
 
 /** A method that decodes and releases an empty RPC result. */
 export const rpcVoid = rpcMethod(rpcDataSchema(z.void()));
-
-/** A per-request Fetch capability keeps Response bodies live until consumed. */
-export const rpcFetchHandleSchema = rpcHandleSchema({
-  fetch: rpcMethod(z.instanceof(Response)),
-  close: rpcVoid,
-});

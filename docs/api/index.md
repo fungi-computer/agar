@@ -2769,10 +2769,10 @@ const FungiDelegationReplySchema: ZodLazy<
       sessionId: ZodLazy<ZodString>;
       commandId: ZodLazy<ZodString>;
       outcome: ZodEnum<{
-        completed: "completed";
-        failed: "failed";
-        interrupted: "interrupted";
         cancelled: "cancelled";
+        failed: "failed";
+        completed: "completed";
+        interrupted: "interrupted";
         outcome_unknown: "outcome_unknown";
       }>;
       diagnostic: ZodOptional<ZodString>;
@@ -2820,10 +2820,10 @@ const FungiMessageMetaSchema: ZodObject<{
         sessionId: ZodLazy<ZodString>;
         commandId: ZodLazy<ZodString>;
         outcome: ZodEnum<{
-           completed: ...;
-           failed: ...;
-           interrupted: ...;
            cancelled: ...;
+           failed: ...;
+           completed: ...;
+           interrupted: ...;
            outcome_unknown: ...;
         }>;
         diagnostic: ZodOptional<ZodString>;
@@ -4277,10 +4277,10 @@ function messageDelegationReply(meta):
       sessionId: string;
       commandId: string;
       outcome:
-        | "completed"
-        | "failed"
-        | "interrupted"
         | "cancelled"
+        | "failed"
+        | "completed"
+        | "interrupted"
         | "outcome_unknown";
       diagnostic?: string;
       waitingOnYou?: object[];
@@ -4306,7 +4306,7 @@ other line, including text that merely looks like a reply.
   agentId: string;
   sessionId: string;
   commandId: string;
-  outcome: "completed" | "failed" | "interrupted" | "cancelled" | "outcome_unknown";
+  outcome: "cancelled" | "failed" | "completed" | "interrupted" | "outcome_unknown";
   diagnostic?: string;
   waitingOnYou?: object[];
 }
@@ -4317,7 +4317,7 @@ other line, including text that merely looks like a reply.
 | `agentId`       | `string`                                                                               | `identifier`  | -                                                                        |
 | `sessionId`     | `string`                                                                               | `identifier`  | -                                                                        |
 | `commandId`     | `string`                                                                               | `identifier`  | -                                                                        |
-| `outcome`       | `"completed"` \| `"failed"` \| `"interrupted"` \| `"cancelled"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
+| `outcome`       | `"cancelled"` \| `"failed"` \| `"completed"` \| `"interrupted"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
 | `diagnostic?`   | `string`                                                                               | -             | Bounded, single-line terminal diagnostic for work that did not complete. |
 | `waitingOnYou?` | `object`[]                                                                             | -             | Open items of the replying Session that now wait on the recipient.       |
 

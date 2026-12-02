@@ -1,3 +1,4 @@
+import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 export {
   FungiAuthorSchema,
   FungiDelegationReplySchema,
@@ -19,7 +20,6 @@ import {
   rpcDataSchema,
   rpcHandleSchema,
   rpcMethod,
-  rpcFetchHandleSchema,
 } from "./internal/rpc-contract.js";
 import * as Schema from "effect/Schema";
 import {
@@ -785,6 +785,12 @@ async function openOperationHandles(
       handle[Symbol.dispose]();
     }
   };
+  const closeWrite = async () => {
+    if (!write) return;
+    const [opened] = await Promise.allSettled([write]);
+    // Fetch owns an acquisition failure; no write resource was acquired to close.
+    if (opened.status === "fulfilled") await closeHandle(opened.value);
+  };
   return {
     fetch: async (request: Request): Promise<Response> => {
       ensureOpen();
@@ -813,10 +819,9 @@ async function openOperationHandles(
     },
     close: (): Promise<void> => {
       if (!closing) {
-        closing = Promise.all([
-          closeHandle(read),
-          ...(write ? [write.then(closeHandle)] : []),
-        ]).then(() => undefined);
+        closing = Promise.all([closeHandle(read), closeWrite()]).then(
+          () => undefined,
+        );
         void closing.catch((cause: unknown) => {
           reportCatchFailure("agents.close", cause);
         });

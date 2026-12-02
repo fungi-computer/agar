@@ -1,4 +1,7 @@
 import * as z from "zod";
+import * as Redacted from "effect/Redacted";
+import { QueryObserver } from "@tanstack/react-query";
+import { capabilityQuery, createQueryClient, queryKeys } from "./query.js";
 import { defineCapability } from "./capabilities.js";
 import {
   rpcHandleSchema,
@@ -23,6 +26,7 @@ import type { AppHostFact, AppHostReconfiguration } from "./host.js";
 import { connectApp } from "./connect.js";
 import { AppError } from "./errors.js";
 import { appBackend } from "./backend.js";
+import { agentSessionRead, openAppInbox } from "./agents.js";
 import { type AppHostHandlers, connectAppHost } from "./host.js";
 import { disposeRpcValue } from "./internal/capabilities.js";
 import { disconnectHost } from "./internal/disconnect-host.js";
@@ -1181,5 +1185,226 @@ it("refuses absent host UI features without asking for permission", async () => 
     mounted.mount.root.dispose();
     mounted.mount.host.dispose();
     mounted.restore();
+  }
+});
+
+it.each(["dispose", "break"] as const)(
+  "settles a pending focus report on %s without duplicate errors",
+  async (ending) => {
+    const entered = Promise.withResolvers<undefined>();
+    const pending = Promise.withResolvers<undefined>();
+    const { mount, restore, breakTransport } = await prepareMount(
+      true,
+      undefined,
+      undefined,
+      () => {
+        entered.resolve(undefined);
+        return pending.promise;
+      },
+    );
+    const errors = vi.spyOn(console, "error");
+    try {
+      await entered.promise;
+      if (ending === "dispose") mount.root.dispose();
+      else breakTransport();
+      await eventually(() => mount.root.lifecycle.get() === "disposed");
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(errors).toHaveBeenCalledTimes(ending === "dispose" ? 0 : 1);
+    } finally {
+      pending.resolve(undefined);
+      mount.root.dispose();
+      mount.host.dispose();
+      errors.mockRestore();
+      restore();
+    }
+  },
+);
+
+it.each(["unmounted", "still mounted"] as const)(
+  "cancels an in-flight read while its observer is %s",
+  async (observerState) => {
+    const pending = Promise.withResolvers<string>();
+    const entered = Promise.withResolvers<undefined>();
+    class Reader extends RpcTarget {
+      read() {
+        entered.resolve(undefined);
+        return pending.promise;
+      }
+    }
+    const contract = defineCapability(
+      "test.teardown",
+      1,
+      rpcHandleSchema({
+        read: rpcMethod(rpcDataSchema(z.string())),
+      }),
+    );
+    const { mount, restore } = await prepareMount(
+      false,
+      undefined,
+      undefined,
+      undefined,
+      [{ ...contract, handle: new Reader() }],
+    );
+    const errors = vi.spyOn(console, "error");
+    const warnings = vi.spyOn(console, "warn");
+    const cache = createQueryClient();
+    let signal: AbortSignal | undefined;
+    const key = queryKeys.of(mount.root, "teardown");
+    const observer = new QueryObserver(
+      cache,
+      capabilityQuery(mount.root, contract, key, (handle, current) => {
+        signal = current;
+        return handle.read();
+      }),
+    );
+    const release = observer.subscribe(() => undefined);
+    try {
+      await entered.promise;
+      mount.root.dispose();
+      if (observerState === "unmounted") release();
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(signal?.aborted).toBe(true);
+      expect(cache.isFetching({ queryKey: key })).toBe(0);
+      expect(cache.getQueryState(key)?.error ?? null).toBeNull();
+      // React may read the previous AppRoot before its queued ended view commits.
+      expect(mount.root.capabilities.has(contract)).toBe(false);
+      expect(() => mount.root.capabilities.require(contract)).toThrow(AppError);
+      pending.resolve("late");
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(cache.getQueryData(key)).toBeUndefined();
+      expect(errors).not.toHaveBeenCalled();
+      expect(warnings).not.toHaveBeenCalled();
+    } finally {
+      release();
+      pending.resolve("late");
+      cache.clear();
+      mount.root.dispose();
+      mount.host.dispose();
+      errors.mockRestore();
+      warnings.mockRestore();
+      restore();
+    }
+  },
+);
+
+it.each(["disconnect", "dispose"] as const)(
+  "does not log a normal host %s as an RPC failure",
+  async (method) => {
+    const { mount, restore } = await prepareMount();
+    const errors = vi.spyOn(console, "error");
+    try {
+      if (method === "disconnect") await mount.host.disconnect();
+      else mount.host.dispose();
+      await eventually(() => mount.root.lifecycle.get() === "disposed");
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      mount.root.dispose();
+      mount.host.dispose();
+      errors.mockRestore();
+      restore();
+    }
+  },
+);
+
+it("reports a live transport failure once with its original cause", async () => {
+  const { mount, restore, breakTransport } = await prepareMount(true);
+  const errors = vi.spyOn(console, "error");
+  try {
+    breakTransport();
+    await eventually(() => mount.root.lifecycle.get() === "disposed");
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(errors).toHaveBeenCalledTimes(1);
+    const failure: unknown = errors.mock.calls[0]?.[1];
+    expect(Redacted.isRedacted(failure)).toBe(true);
+    if (!Redacted.isRedacted(failure))
+      throw new Error("Expected a retained failure");
+    expect(Redacted.value(failure)).toMatchObject({
+      code: "DISCONNECTED",
+      cause: { message: "Peer closed MessagePort connection." },
+    });
+  } finally {
+    mount.root.dispose();
+    mount.host.dispose();
+    errors.mockRestore();
+    restore();
+  }
+});
+
+it.each(["before close", "during close"] as const)(
+  "closes the inbox transport quietly when its app is disposed %s",
+  async (timing) => {
+    const entered = Promise.withResolvers<undefined>();
+    const finished = Promise.withResolvers<undefined>();
+    class Transport extends RpcTarget {
+      fetch() {
+        return Response.json({ items: [], next: null, cursor: 0 });
+      }
+      close() {
+        entered.resolve(undefined);
+        return finished.promise;
+      }
+    }
+    class Directory extends RpcTarget {
+      open() {
+        return new Transport();
+      }
+      openInbox() {
+        return new Transport();
+      }
+    }
+    const { mount, restore } = await prepareMount(
+      false,
+      undefined,
+      undefined,
+      undefined,
+      [{ ...agentSessionRead, handle: new Directory() }],
+    );
+    const errors = vi.spyOn(console, "error");
+    try {
+      const inbox = await openAppInbox(mount.root.capabilities);
+      if (timing === "before close") mount.root.dispose();
+      const closing = inbox.close();
+      if (timing === "during close") {
+        await entered.promise;
+        mount.root.dispose();
+      }
+      await expect(closing).resolves.toBeUndefined();
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      finished.resolve(undefined);
+      mount.root.dispose();
+      mount.host.dispose();
+      errors.mockRestore();
+      restore();
+    }
+  },
+);
+
+it("retains the host's explicit failure once through the close acknowledgement", async () => {
+  const { mount, restore } = await prepareMount();
+  const errors = vi.spyOn(console, "error");
+  try {
+    await mount.host.disconnect(
+      new AppError("The Team session expired", {
+        code: "IDENTITY",
+        retryable: false,
+      }),
+    );
+    await eventually(() => mount.root.lifecycle.get() === "disposed");
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(errors).toHaveBeenCalledTimes(1);
+    const failure: unknown = errors.mock.calls[0]?.[1];
+    if (!Redacted.isRedacted(failure))
+      throw new Error("Expected a retained failure");
+    expect(Redacted.value(failure)).toMatchObject({
+      code: "IDENTITY",
+      message: "The Team session expired",
+    });
+  } finally {
+    mount.root.dispose();
+    mount.host.dispose();
+    errors.mockRestore();
+    restore();
   }
 });

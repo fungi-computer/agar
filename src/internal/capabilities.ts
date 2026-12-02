@@ -68,7 +68,7 @@ export function createCapabilityDirectory(
     },
     subscribe: (listener) => version.subscribe(listener),
     has(contract: CapabilityContract<unknown>) {
-      return Boolean(find(contract));
+      return !disconnected && Boolean(find(contract));
     },
     require<T>(contract: CapabilityContract<T>): T {
       const handle = find(contract);

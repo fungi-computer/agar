@@ -981,6 +981,7 @@ function createHost(options: {
   readonly target: MountedHost;
 }): AppHost {
   let disposed = false;
+  let broken = false;
   const assertLive = (): void => {
     if (disposed) throw disconnected();
   };
@@ -992,6 +993,7 @@ function createHost(options: {
     },
   );
   const onBroken = (): void => {
+    broken = true;
     try {
       options.onBroken();
     } finally {
@@ -1004,7 +1006,17 @@ function createHost(options: {
   return Object.freeze({
     disconnect: (error?: AppError) =>
       disconnectHost(error, assertLive, options, dispose),
-    dispose,
+    dispose: () => {
+      if (disposed) return;
+      try {
+        // Queue the existing close notification before shutting down the port.
+        // Releasing its native RpcPromise cancels the acknowledgement without
+        // leaving an unobserved JavaScript rejection or delaying local cleanup.
+        if (!broken) disposeRpcValue(options.client.disconnect());
+      } finally {
+        dispose();
+      }
+    },
     requestClose: async () => {
       assertLive();
       return await callRpc(

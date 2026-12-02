@@ -106,7 +106,7 @@ export function installBrowserBridge(options: {
   addons.registerDefaultKeys(keymap);
   addons.registerModBindings(keymap);
   keymap.prependEventMatchResolver(htmlEventMatchResolver);
-  const supervise = createSupervisor(options.onBroken);
+  const supervise = createSupervisor(options.onBroken, () => active);
   let offReserved = registerReservedLayer(
     keymap,
     options.chords,
@@ -228,14 +228,19 @@ function createFocusReporter(
   };
 }
 
-function createSupervisor(onBroken: (cause?: unknown) => void) {
+function createSupervisor(
+  onBroken: (cause?: unknown) => void,
+  isActive: () => boolean,
+) {
   return (operation: () => PromiseLike<RpcResult<void>>): void => {
     try {
       void callRpc(operation(), parseVoidResult).catch((cause: unknown) => {
+        if (!isActive()) return;
         reportCatchFailure("browser-bridge.host-call", cause);
         onBroken(cause);
       });
     } catch (cause) {
+      if (!isActive()) return;
       reportCatchFailure("browser-bridge.host-call", cause);
       onBroken(cause);
     }

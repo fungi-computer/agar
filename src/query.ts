@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { useStore } from "./react.js";
-import { openAppInbox } from "./agents.js";
+import { agentSessionRead, agentSessionWrite, openAppInbox } from "./agents.js";
 import type { CapabilityContract } from "./capabilities.js";
 import { AppError } from "./errors.js";
 import type { AppRoot } from "./root.js";
@@ -31,7 +31,13 @@ export type { FeedSnapshot, FeedWatch } from "./internal/query-feed.js";
 
 /** The App-owned identity and grants needed by the query integration. */
 export type QueryApp = Pick<AppRoot, "identity" | "context" | "capabilities">;
-const scopes = new WeakMap<object, QueryApp>();
+const scopes = new WeakMap<
+  object,
+  {
+    readonly app: QueryApp;
+    readonly available: () => boolean;
+  }
+>();
 
 /** Cache identity belongs to an App surface and its selected Computer. */
 export const queryKeys = {
@@ -46,9 +52,9 @@ export const queryKeys = {
   },
 };
 
-function scopeMeta(app: QueryApp | null) {
+function scopeMeta(app: QueryApp | null, available: () => boolean) {
   const meta = {};
-  if (app) scopes.set(meta, app);
+  if (app) scopes.set(meta, { app, available });
   return meta;
 }
 
@@ -68,7 +74,7 @@ export function createQueryClient(): QueryClient {
       bindings.delete(query.queryHash);
       return;
     }
-    const app = query.meta && scopes.get(query.meta);
+    const app = query.meta && scopes.get(query.meta)?.app;
     const previous = bindings.get(query.queryHash);
     if (previous?.app === app) return;
     previous?.release();
@@ -83,6 +89,14 @@ export function createQueryClient(): QueryClient {
           bindings.get(query.queryHash)?.app !== app
         )
           return;
+        const scope = query.meta && scopes.get(query.meta);
+        if (scope?.app !== app) return;
+        if (!scope.available()) {
+          // Cancel and clear revoked reads without refetching. Retain the
+          // grant subscription so a later grant can restart an active observer.
+          query.reset();
+          return;
+        }
         void client.resetQueries({
           predicate: (candidate) => candidate === query,
         });
@@ -106,7 +120,7 @@ export function capabilityQuery<H, T>(
   const computerId = app?.context.get().computerId;
   return queryOptions<T, AppError>({
     queryKey,
-    meta: scopeMeta(app),
+    meta: scopeMeta(app, () => app?.capabilities.has(contract) === true),
     enabled: app !== null,
     retry: retryTransientRead,
     retryDelay: transientReadDelay,
@@ -179,6 +193,13 @@ export function optimisticMutation<TData, TVars, TResult = unknown>(options: {
   });
 }
 
+function hasInbox(app: QueryApp | null): boolean {
+  return (
+    app?.capabilities.has(agentSessionRead) === true ||
+    app?.capabilities.has(agentSessionWrite) === true
+  );
+}
+
 /** One shared inbox watch; reloads and stream failures retain the last live rows. */
 export function useMemberInbox(app: QueryApp | null) {
   useStore(app?.context);
@@ -210,7 +231,7 @@ export function useMemberInbox(app: QueryApp | null) {
   );
   const query = useFeedQuery(queryKey, watch, {
     enabled: app !== null,
-    meta: scopeMeta(app),
+    meta: scopeMeta(app, () => hasInbox(app)),
   });
   // A watch has no completion promise; refreshing restarts it in the cache.
   const refresh = useCallback((): void => {
@@ -223,23 +244,36 @@ export function useMemberInbox(app: QueryApp | null) {
           code: "DISCONNECTED",
           retryable: true,
         });
-      const transport = await openAppInbox(app.capabilities);
+      const admitted = hasInbox(app);
       try {
-        const response = await transport.fetch(
-          `${transport.baseUrl}/inbox/visits`,
-          {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ agentId, sessionId }),
-          },
-        );
-        if (!response.ok && response.status !== 404)
-          throw new AppError("Visit was not recorded", {
-            code: "HOST_FAILURE",
-            retryable: true,
-          });
-      } finally {
-        await transport.close();
+        const transport = await openAppInbox(app.capabilities);
+        try {
+          const response = await transport.fetch(
+            `${transport.baseUrl}/inbox/visits`,
+            {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ agentId, sessionId }),
+            },
+          );
+          if (!response.ok && response.status !== 404)
+            throw new AppError("Visit was not recorded", {
+              code: "HOST_FAILURE",
+              retryable: true,
+            });
+        } finally {
+          await transport.close();
+        }
+      } catch (cause) {
+        // A background visit belongs to its grants. Once revoked or disposed,
+        // its cancellation has no live view to report an operation failure to.
+        if (
+          !hasInbox(app) &&
+          (admitted ||
+            (cause instanceof AppError && cause.code === "DISCONNECTED"))
+        )
+          return;
+        throw cause;
       }
     },
     [app],

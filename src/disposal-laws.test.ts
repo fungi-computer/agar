@@ -4,6 +4,21 @@ import { describe, expect, it, vi } from "vitest";
 
 import { disposeRpcValue, ownedRpcValue } from "./internal/capabilities.js";
 import { callRpc, rpcSuccess } from "./internal/result.js";
+import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
+
+it("preserves a close failure while the transport is live", async () => {
+  class Transport extends RpcTarget {
+    fetch() {
+      return Response.json(null);
+    }
+    close() {
+      throw new Error("Inbox cleanup refused");
+    }
+  }
+  using remote = new RpcStub(new Transport());
+  using handle = rpcFetchHandleSchema.parse(remote);
+  await expect(handle.close()).rejects.toThrow("Inbox cleanup refused");
+});
 
 describe("app SDK disposal laws", () => {
   it("LAW: result disposal is exactly once and cannot replace success", async () => {

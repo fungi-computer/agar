@@ -383,6 +383,37 @@ it.each(["send", "manage"] as const)(
   },
 );
 
+it("does not report a rejected write acquisition again during cleanup", async () => {
+  const registry = createCapabilityRegistry();
+  const close = vi.fn(() => Promise.resolve());
+  const refusal = new Error("Inbox write unavailable");
+  registry.provide(agentSessionRead, {
+    open: () => Promise.reject(new Error("No Agent requested")),
+    openInbox: () =>
+      Promise.resolve({
+        fetch: () => Promise.resolve(Response.json({})),
+        close,
+        [Symbol.dispose]: () => undefined,
+      }),
+  });
+  registry.provide(agentSessionWrite, {
+    open: () => Promise.reject(new Error("No Agent requested")),
+    openInbox: () => Promise.reject(refusal),
+  });
+  const errors = vi.spyOn(console, "error");
+  try {
+    const inbox = await openAppInbox(registry);
+    await expect(
+      inbox.fetch(`${inbox.baseUrl}/inbox/visits`, { method: "POST" }),
+    ).rejects.toBe(refusal);
+    await expect(inbox.close()).resolves.toBeUndefined();
+    expect(close).toHaveBeenCalledOnce();
+    expect(errors).not.toHaveBeenCalled();
+  } finally {
+    errors.mockRestore();
+  }
+});
+
 describe("Agent rename capability", () => {
   it("renames an Agent through the owner-only rename capability", async () => {
     const registry = createCapabilityRegistry();

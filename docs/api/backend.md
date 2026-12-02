@@ -182,7 +182,6 @@ const appBackendRefusalSchema: ZodObject<
   {
     error: ZodLiteral<"App execution unavailable">;
     reason: ZodEnum<{
-      cancelled: "cancelled";
       exec_isolation_required: "exec_isolation_required";
       execution_not_admitted: "execution_not_admitted";
       artifact_unavailable: "artifact_unavailable";
@@ -191,6 +190,7 @@ const appBackendRefusalSchema: ZodObject<
       permission_changed: "permission_changed";
       binding_reply_invalid: "binding_reply_invalid";
       backend_error: "backend_error";
+      cancelled: "cancelled";
       restoring: "restoring";
       request_too_large: "request_too_large";
       not_offered: "not_offered";

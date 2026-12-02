@@ -1,3 +1,4 @@
+import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 import * as Schema from "effect/Schema";
 import * as z from "zod";
 import { EventSource } from "eventsource";
@@ -6,7 +7,6 @@ import {
   rpcHandleSchema,
   rpcDataSchema,
   rpcMethod,
-  rpcFetchHandleSchema,
 } from "./internal/rpc-contract.js";
 import { createReadonlyStore } from "./internal/store.js";
 import { reportCatchFailure } from "./failure.js";

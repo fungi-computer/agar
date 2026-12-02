@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.31.3
+
+### Patch Changes
+
+- Changes since 0.31.2:
+
+  - fix(agar): keep backend contracts runtime-neutral
+  - fix(agar): cancel disposed app work without masking live failures
+
 ## 0.31.2
 
 ### Patch Changes

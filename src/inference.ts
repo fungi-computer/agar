@@ -1,9 +1,6 @@
+import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 import { defineCapability } from "./capabilities.js";
-import {
-  rpcFetchHandleSchema,
-  rpcHandleSchema,
-  rpcMethod,
-} from "./internal/rpc-contract.js";
+import { rpcHandleSchema, rpcMethod } from "./internal/rpc-contract.js";
 import * as z from "zod";
 import * as Schema from "effect/Schema";
 import type {

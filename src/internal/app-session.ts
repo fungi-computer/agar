@@ -28,7 +28,7 @@ import type {
   BeforeAppClose,
 } from "../window.js";
 import { navigationActivationAllowed } from "../window.js";
-import type { AppErrorData } from "./app-error.js";
+import { appErrorFromData, type AppErrorData } from "./app-error.js";
 
 import { AppError } from "../errors.js";
 import { reportCatchFailure } from "../failure.js";
@@ -104,6 +104,7 @@ type ClientState = {
   readonly chords: ReturnType<typeof createReservedChordState>;
   readonly context: ReturnType<typeof createReadonlyStore<AppContext>>;
   disconnect?: (error?: AppErrorData) => void;
+  hostClosing: boolean;
   readonly lifecycle: ReturnType<typeof createReadonlyStore<AppLifecycle>>;
   readonly theme: ReturnType<typeof createReadonlyStore<string>>;
   readonly versions: {
@@ -127,6 +128,14 @@ class AppClientTarget extends RpcTarget implements AppClientRpc {
     try {
       if (this.#disposed) throw disconnected();
       const cause = error === undefined ? undefined : parseErrorData(error);
+      // Record the acknowledged close before the transport can break, while
+      // leaving the port alive long enough to send the acknowledgement.
+      this.#state.hostClosing = true;
+      if (cause)
+        reportCatchFailure(
+          "app-session.rpc-disconnect",
+          appErrorFromData(cause),
+        );
       // The RPC result is the graceful-disconnect acknowledgement. Closing the
       // port on a later turn lets Cap'n Web send that acknowledgement first.
       setTimeout(
@@ -351,26 +360,24 @@ function cancelled(): AppError {
 }
 
 function createBrokenPromise(remote: RpcStub<AppHostRpc>): Promise<never> {
-  let broken: ((error: AppError) => void) | undefined;
-  const promise = new Promise<never>((_, reject) => {
-    broken = reject;
+  // Promise.race owns handshake rejection. Once connected, the root owns
+  // disconnect reporting; retaining a logging catch here reports teardown twice.
+  return new Promise<never>((_, reject) => {
+    remote.onRpcBroken((cause: unknown) => {
+      reject(
+        new AppError("The app host disconnected", {
+          cause,
+          code: "DISCONNECTED",
+          retryable: true,
+        }),
+      );
+    });
   });
-  promise.catch((cause: unknown) => {
-    reportCatchFailure("app-session.rpc-disconnect", cause);
-  });
-  remote.onRpcBroken(() =>
-    broken?.(
-      new AppError("The app host disconnected", {
-        code: "DISCONNECTED",
-        retryable: true,
-      }),
-    ),
-  );
-  return promise;
 }
 
 function createClientState(): ClientState {
   return {
+    hostClosing: false,
     statusItems: [],
     navigation: { canGoBack: false, canGoForward: false },
     bindings: createLocalBindingState(),
@@ -540,7 +547,17 @@ function createRootRuntime(
     },
   });
   options.state.disconnect = dispose;
-  options.remote.onRpcBroken(() => {
+  options.remote.onRpcBroken((cause: unknown) => {
+    if (disposed) return;
+    if (!options.state.hostClosing)
+      reportCatchFailure(
+        "app-session.rpc-disconnect",
+        new AppError("The app host disconnected", {
+          cause,
+          code: "DISCONNECTED",
+          retryable: true,
+        }),
+      );
     disposeRemoteSession(dispose);
   });
   return exposeRoot({

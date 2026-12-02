@@ -9,11 +9,18 @@ import {
 } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import * as z from "zod";
+import { RpcStub, RpcTarget } from "@fungi.computer/capnweb";
 import { createCapabilityRegistry, defineCapability } from "./capabilities.js";
 import { AppError } from "./errors.js";
-import { agentSessionRead } from "./agents.js";
+import { agentSessionRead, agentSessionWrite } from "./agents.js";
 import type { AppContext } from "./lifecycle.js";
 import { createReadonlyStore } from "./internal/store.js";
+import { createCapabilityDirectory } from "./internal/capabilities.js";
+import {
+  rpcDataSchema,
+  rpcHandleSchema,
+  rpcMethod,
+} from "./internal/rpc-contract.js";
 import {
   capabilityQuery,
   createQueryClient,
@@ -535,9 +542,11 @@ it("keeps capability denial typed when an inbox cannot open", async () => {
   const cache = client();
   const source = app();
   let failure: unknown;
+  let visit: ReturnType<typeof useMemberInbox>["visit"] | undefined;
   function Probe() {
     const inbox = useMemberInbox(source);
     failure = inbox.error;
+    visit = inbox.visit;
     return createElement("output", null, inbox.status);
   }
   const mounted = mount(cache, Probe);
@@ -547,6 +556,10 @@ it("keeps capability denial typed when an inbox cannot open", async () => {
   });
   expect(failure).toBeInstanceOf(AppError);
   expect(failure).toMatchObject({ code: "CAPABILITY_DENIED" });
+  if (!visit) throw new Error("Expected the inbox visit action");
+  await expect(visit("a", "s")).rejects.toMatchObject({
+    code: "CAPABILITY_DENIED",
+  });
 });
 
 it("binds grants when a capability query takes over a pre-seeded cache entry", async () => {
@@ -714,4 +727,126 @@ it("replaces handles and clears cached data when the same surface reconnects", a
   });
   expect(mounted.container.textContent).not.toContain("old inbox");
   expect(mounted.container.textContent).not.toContain("old directory");
+});
+
+it.each(["disposed", "live"] as const)(
+  "settles a pending inbox visit according to its %s connection",
+  async (state) => {
+    const pending = Promise.withResolvers<Response>();
+    const entered = Promise.withResolvers<undefined>();
+    class Transport extends RpcTarget {
+      fetch(request: Request) {
+        if (new URL(request.url).pathname === "/inbox/visits") {
+          entered.resolve(undefined);
+          return pending.promise;
+        }
+        return Promise.resolve(
+          request.url.includes("/events")
+            ? new Response(new ReadableStream(), {
+                headers: { "content-type": "text/event-stream" },
+              })
+            : Response.json({ items: [], next: null, cursor: 0 }),
+        );
+      }
+      close() {
+        return Promise.resolve();
+      }
+    }
+    class Directory extends RpcTarget {
+      open() {
+        return new Transport();
+      }
+      openInbox() {
+        return new Transport();
+      }
+    }
+    const directory = createCapabilityDirectory([
+      { ...agentSessionWrite, handle: new RpcStub(new Directory()) },
+    ]);
+    const source = { ...app(), capabilities: directory.directory };
+    const cache = client();
+    let visit: ReturnType<typeof useMemberInbox>["visit"] | undefined;
+    function Probe() {
+      visit = useMemberInbox(source).visit;
+      return createElement("output");
+    }
+    mount(cache, Probe);
+    await settle();
+    if (!visit) throw new Error("Expected the inbox visit action");
+    const result = visit("a", "s");
+    const failure = new Error("Visit service unavailable");
+    const verdict = Promise.allSettled([result]);
+    try {
+      await entered.promise;
+      await act(async () => {
+        if (state === "disposed") directory.disconnect();
+        pending.reject(failure);
+        const [settled] = await verdict;
+        if (state === "disposed")
+          expect(settled).toEqual({ status: "fulfilled", value: undefined });
+        else
+          expect(settled).toMatchObject({
+            status: "rejected",
+            reason: { message: failure.message },
+          });
+      });
+      if (state === "disposed")
+        await expect(visit("a", "s")).resolves.toBeUndefined();
+    } finally {
+      act(() => {
+        pending.resolve(Response.json({}));
+        cache.clear();
+        directory.disconnect();
+      });
+    }
+  },
+);
+
+it("clears revoked capability data without losing the next grant", async () => {
+  const cache = client();
+  class Reader extends RpcTarget {
+    constructor(readonly value: string) {
+      super();
+    }
+    read() {
+      return this.value;
+    }
+  }
+  const contract = defineCapability(
+    "test.regrant",
+    1,
+    rpcHandleSchema({
+      read: rpcMethod(rpcDataSchema(z.string())),
+    }),
+  );
+  const directory = createCapabilityDirectory([
+    { ...contract, handle: new RpcStub(new Reader("first")) },
+  ]);
+  const source = { ...app(), capabilities: directory.directory };
+  const key = queryKeys.of(source, "revoked");
+  const observer = new QueryObserver(
+    cache,
+    capabilityQuery(source, contract, key, (handle) => handle.read()),
+  );
+  const release = observer.subscribe(() => undefined);
+  try {
+    await vi.waitFor(() => {
+      expect(cache.getQueryData(key)).toBe("first");
+    });
+    directory.replace([]);
+    await settle();
+    expect(cache.getQueryData(key)).toBeUndefined();
+    expect(cache.getQueryState(key)?.error).toBeNull();
+    expect(cache.isFetching({ queryKey: key })).toBe(0);
+    directory.replace([
+      { ...contract, handle: new RpcStub(new Reader("next")) },
+    ]);
+    await vi.waitFor(() => {
+      expect(cache.getQueryData(key)).toBe("next");
+    });
+  } finally {
+    release();
+    cache.clear();
+    directory.disconnect();
+  }
 });

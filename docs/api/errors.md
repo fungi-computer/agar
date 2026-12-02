@@ -94,7 +94,6 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 
 ```ts
 readonly reason:
-  | "cancelled"
   | "exec_isolation_required"
   | "execution_not_admitted"
   | "artifact_unavailable"
@@ -103,6 +102,7 @@ readonly reason:
   | "permission_changed"
   | "binding_reply_invalid"
   | "backend_error"
+  | "cancelled"
   | "restoring"
   | "request_too_large"
   | "not_offered"
