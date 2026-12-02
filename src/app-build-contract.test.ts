@@ -10,9 +10,15 @@ describe("App build result contract", () => {
     const replies = [
       { kind: "pending", retryAfterMs: 1000 },
       { releaseId: "release_1", previewUrl: "https://preview.example.com" },
-      ...["invalid", "denied", "conflict", "unavailable", "build_failed"].map(
-        (error) => ({ error }),
-      ),
+      ...[
+        "invalid",
+        "denied",
+        "owner_required",
+        "shell_not_approved",
+        "conflict",
+        "unavailable",
+        "build_failed",
+      ].map((error) => ({ error })),
     ];
     for (const reply of replies) {
       expect(appBuildReplySchema.parse(reply)).toEqual(reply);
@@ -21,6 +27,8 @@ describe("App build result contract", () => {
     expect(teamAppBuildFailureCodeSchema.options).toEqual([
       "invalid",
       "denied",
+      "owner_required",
+      "shell_not_approved",
       "conflict",
       "unavailable",
       "build_failed",

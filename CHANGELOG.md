@@ -1,5 +1,22 @@
 # @fungi.computer/agar
 
+## 0.32.0
+
+### Minor Changes
+
+- Changes since 0.31.3:
+
+  - fix: show owner-only shell refusal in permission editor
+  - fix(apps): guard absent shell authority before mounting
+  - feat(apps): require an approved shell role for full access
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/puffball@0.20.0
+  - @fungi.computer/whistle@0.4.0
+
 ## 0.31.3
 
 ### Patch Changes

@@ -31,7 +31,7 @@ new AppStorageError(code, options?): AppStorageError;
 
 | Parameter  | Type                                                                                                                                                           |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code`     | \| `"unavailable"` \| `"too_large"` \| `"invalid"` \| `"conflict"` \| `"undeclared_key"` \| `"scope_not_declared"` \| `"owner_required"` \| `"quota_exceeded"` |
+| `code`     | \| `"unavailable"` \| `"too_large"` \| `"invalid"` \| `"owner_required"` \| `"conflict"` \| `"undeclared_key"` \| `"scope_not_declared"` \| `"quota_exceeded"` |
 | `options?` | `ErrorOptions`                                                                                                                                                 |
 
 ###### Returns
@@ -53,10 +53,10 @@ readonly code:
   | "unavailable"
   | "too_large"
   | "invalid"
+  | "owner_required"
   | "conflict"
   | "undeclared_key"
   | "scope_not_declared"
-  | "owner_required"
   | "quota_exceeded";
 ```
 

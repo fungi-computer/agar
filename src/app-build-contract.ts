@@ -5,6 +5,8 @@ import { pendingSchema } from "./pending.js";
 export const teamAppBuildFailureCodeSchema = z.enum([
   "invalid",
   "denied",
+  "owner_required",
+  "shell_not_approved",
   "conflict",
   "unavailable",
   "build_failed",
