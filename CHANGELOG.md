@@ -1,5 +1,12 @@
 # @fungi.computer/agar
 
+## 0.31.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.19.0
+
 ## 0.31.1
 
 ### Patch Changes
