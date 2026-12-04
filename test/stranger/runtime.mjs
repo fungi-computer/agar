@@ -8,6 +8,14 @@ import { connectAppHost } from "@fungi.computer/agar/host";
 import { AppError } from "@fungi.computer/agar";
 import { computerPortsSchema } from "@fungi.computer/agar/computer";
 import * as Schema from "effect/Schema";
+import { appDeliveryPendingSchema } from "@fungi.computer/agar/delivery-pending";
+
+assert.deepEqual(
+  Schema.decodeUnknownSync(appDeliveryPendingSchema)({
+    code: "DELIVERY_PENDING",
+  }),
+  { code: "DELIVERY_PENDING" },
+);
 
 const previewPort = {
   port: 3000,
@@ -388,3 +396,17 @@ for (const key of materialKeys)
     assert.equal(error.code, "unavailable");
     return true;
   });
+
+import { issueIndexRead } from "@fungi.computer/agar/issues";
+const issueIndex = issueIndexRead.schema.parse({
+  list: () => Promise.resolve([]),
+  status: () => Promise.resolve({ snapshot: null, validation: null }),
+});
+assert.deepEqual(await issueIndex.list(), []);
+assert.deepEqual(await issueIndex.status(), {
+  snapshot: null,
+  validation: null,
+});
+
+import { parseStatusAction } from "@fungi.computer/agar/status-data";
+assert.deepEqual(parseStatusAction({ itemId: "open" }), { itemId: "open" });

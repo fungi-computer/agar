@@ -6,6 +6,8 @@ export type SetupState = "ready" | "missing" | "unknown";
 /** The host's up-front answer to "can this App work here?". Absent on hosts
  * that do not publish it; Apps treat absence as `unknown` for every field. */
 export type AppSetup = Readonly<{
+  /** Team conversational setup; absent hosts have no known completion fact. */
+  completion?: "unknown" | "pending" | "finished" | undefined;
   /** A language model is connected. */
   models: SetupState;
   /** An image or video provider is connected. */

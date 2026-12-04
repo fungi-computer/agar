@@ -221,7 +221,7 @@ create(input): Promise<{
         watercolor: "watercolor";
      }>;
   };
-  sessionOperations: readonly ("agent.manage" | "agent.read" | "agent.send")[];
+  sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
 }>;
 ```
 
@@ -243,7 +243,7 @@ Create a new Agent with the given name and request id.
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.manage"` \| `"agent.read"` \| `"agent.send"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
 
 ##### computers()
 
@@ -328,7 +328,7 @@ rename(input): Promise<{
         watercolor: "watercolor";
      }>;
   };
-  sessionOperations: readonly ("agent.manage" | "agent.read" | "agent.send")[];
+  sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
 }>;
 ```
 
@@ -350,7 +350,7 @@ Rename an existing Agent and return its updated record.
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.manage"` \| `"agent.read"` \| `"agent.send"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
 
 ---
 
@@ -478,7 +478,7 @@ setAvatar(input): Promise<{
         watercolor: "watercolor";
      }>;
   };
-  sessionOperations: readonly ("agent.manage" | "agent.read" | "agent.send")[];
+  sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
 }>;
 ```
 
@@ -500,7 +500,7 @@ Set an existing Agent's avatar and return its updated record.
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.manage"` \| `"agent.read"` \| `"agent.send"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
 
 ---
 
@@ -1075,35 +1075,6 @@ accepts it. Call the returned Disposer to unregister.
 
 ---
 
-### ConnectAppOptions
-
-```ts
-type ConnectAppOptions = object;
-```
-
-Options for connecting this iframe page to its authenticated host.
-
-#### Properties
-
-##### host
-
-```ts
-readonly host: "parent";
-```
-
-The parent is the host. Serve the App with CSP `frame-ancestors` pinned to its
-allowed host so an unrelated site cannot become its parent.
-
-##### signal?
-
-```ts
-readonly optional signal?: AbortSignal;
-```
-
-Cancels a pending connection attempt.
-
----
-
 ### AppHistorySnapshot
 
 ```ts
@@ -1225,6 +1196,7 @@ checked.
 
 ```ts
 type AppSetup = Readonly<{
+  completion?: "unknown" | "pending" | "finished";
   models: SetupState;
   media: SetupState;
   git: SetupState;
@@ -1830,7 +1802,7 @@ type AppRoot = object;
 
 The App's live connection to its host: its admitted capabilities, commands,
 context, theme, UI door and window, all torn down together by `dispose`.
-Returned by `connectApp` and passed to `mountApp`.
+Returned by Agar Browser's `connectApp` and passed to its `mountApp`.
 
 #### Properties
 
@@ -2770,8 +2742,8 @@ const FungiDelegationReplySchema: ZodLazy<
       commandId: ZodLazy<ZodString>;
       outcome: ZodEnum<{
         cancelled: "cancelled";
-        failed: "failed";
         completed: "completed";
+        failed: "failed";
         interrupted: "interrupted";
         outcome_unknown: "outcome_unknown";
       }>;
@@ -2821,8 +2793,8 @@ const FungiMessageMetaSchema: ZodObject<{
         commandId: ZodLazy<ZodString>;
         outcome: ZodEnum<{
            cancelled: ...;
-           failed: ...;
            completed: ...;
+           failed: ...;
            interrupted: ...;
            outcome_unknown: ...;
         }>;
@@ -3524,6 +3496,18 @@ host.
 
 ---
 
+### appDeliveryPendingSchema
+
+```ts
+const appDeliveryPendingSchema: Struct<{
+  code: Literals<readonly ["DELIVERY_PENDING"]>;
+}>;
+```
+
+The pending-delivery refusal shared by admission and the shell.
+
+---
+
 ### APP\_PROTOCOL\_VERSION
 
 ```ts
@@ -3572,18 +3556,6 @@ const APP_CONNECT_TYPE: "fungi.app.connect";
 ```
 
 Message type the host posts to hand the App its RPC MessagePort.
-
----
-
-### appDeliveryPendingSchema
-
-```ts
-const appDeliveryPendingSchema: Struct<{
-  code: Literals<readonly ["DELIVERY_PENDING"]>;
-}>;
-```
-
-Effect projection of the error owner's declaration-safe pending refusal.
 
 ---
 
@@ -4278,8 +4250,8 @@ function messageDelegationReply(meta):
       commandId: string;
       outcome:
         | "cancelled"
-        | "failed"
         | "completed"
+        | "failed"
         | "interrupted"
         | "outcome_unknown";
       diagnostic?: string;
@@ -4306,7 +4278,7 @@ other line, including text that merely looks like a reply.
   agentId: string;
   sessionId: string;
   commandId: string;
-  outcome: "cancelled" | "failed" | "completed" | "interrupted" | "outcome_unknown";
+  outcome: "cancelled" | "completed" | "failed" | "interrupted" | "outcome_unknown";
   diagnostic?: string;
   waitingOnYou?: object[];
 }
@@ -4317,7 +4289,7 @@ other line, including text that merely looks like a reply.
 | `agentId`       | `string`                                                                               | `identifier`  | -                                                                        |
 | `sessionId`     | `string`                                                                               | `identifier`  | -                                                                        |
 | `commandId`     | `string`                                                                               | `identifier`  | -                                                                        |
-| `outcome`       | `"cancelled"` \| `"failed"` \| `"completed"` \| `"interrupted"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
+| `outcome`       | `"cancelled"` \| `"completed"` \| `"failed"` \| `"interrupted"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
 | `diagnostic?`   | `string`                                                                               | -             | Bounded, single-line terminal diagnostic for work that did not complete. |
 | `waitingOnYou?` | `object`[]                                                                             | -             | Open items of the replying Session that now wait on the recipient.       |
 
@@ -4377,7 +4349,7 @@ function renameAppAgent(
       | "crt"
       | "watercolor";
   };
-  sessionOperations: readonly ("agent.manage" | "agent.read" | "agent.send")[];
+  sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
 }>;
 ```
 
@@ -4398,7 +4370,7 @@ Rename an Agent through the host-granted owner-only capability.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.manage"` \| `"agent.read"` \| `"agent.send"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
 
 ---
 
@@ -4519,7 +4491,7 @@ function setAppAgentAvatar(
       | "crt"
       | "watercolor";
   };
-  sessionOperations: readonly ("agent.manage" | "agent.read" | "agent.send")[];
+  sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
 }>;
 ```
 
@@ -4540,7 +4512,7 @@ Change an Agent's avatar through the host-granted owner-only capability.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.manage"` \| `"agent.read"` \| `"agent.send"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
 
 ---
 
@@ -4663,7 +4635,7 @@ function createAppAgent(
       | "crt"
       | "watercolor";
   };
-  sessionOperations: readonly ("agent.manage" | "agent.read" | "agent.send")[];
+  sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
 }>;
 ```
 
@@ -4684,7 +4656,7 @@ Create an Agent through the Team directory selected by the host.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.manage"` \| `"agent.read"` \| `"agent.send"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
 
 ---
 
@@ -4791,26 +4763,6 @@ register again to publish a change.
 [`Disposer`](#disposer)
 
 Release every registration made by this call.
-
----
-
-### connectApp()
-
-```ts
-function connectApp(options): Promise<AppRoot>;
-```
-
-Connects this iframe page to its authenticated host.
-
-#### Parameters
-
-| Parameter | Type                                      |
-| --------- | ----------------------------------------- |
-| `options` | [`ConnectAppOptions`](#connectappoptions) |
-
-#### Returns
-
-`Promise`\<[`AppRoot`](#approot)\>
 
 ---
 

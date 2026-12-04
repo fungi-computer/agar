@@ -14,7 +14,7 @@ class InvalidPushRequest extends Error {
   }
 }
 
-/** Strict client headers must be hexadecimal; provider status retains tolerant decoding. */
+/** Strict command and report headers must be hexadecimal. */
 function packetHeader(
   bytes: Uint8Array,
   offset: number,
@@ -37,22 +37,23 @@ function packetLength(
   if (strict && length === 1)
     throw new InvalidPushRequest("Unsupported Git push delimiter");
   if (length <= 1) return length;
-  if (length < 4 || offset + length > bytes.length) {
+  if (length < 4 || length > 65520 || offset + length > bytes.length) {
     if (strict) throw new InvalidPushRequest("Truncated Git push packet");
     return null;
   }
   return length;
 }
 
-/** Command bounds apply before decoding; provider status packets remain tolerant. */
+/** Bound packet counts before command or report decoding. */
 function packetContent(
   bytes: Uint8Array,
   offset: number,
   length: number,
   count: number,
   strict: boolean,
+  packetLimit: number,
 ): Uint8Array {
-  if (strict && count >= 256)
+  if (strict && count >= packetLimit)
     throw new InvalidPushRequest(
       "Too many Git push commands",
       undefined,
@@ -66,6 +67,7 @@ export function readPacketLines(
   bytes: Uint8Array,
   stopAtFlush: boolean,
   strict = false,
+  packetLimit = 256,
 ): Uint8Array[] {
   const lines: Uint8Array[] = [];
   let offset = 0;
@@ -81,7 +83,9 @@ export function readPacketLines(
       }
       continue;
     }
-    lines.push(packetContent(bytes, offset, length, lines.length, strict));
+    lines.push(
+      packetContent(bytes, offset, length, lines.length, strict, packetLimit),
+    );
     offset += length;
   }
   if (strict && !flushed)
@@ -179,31 +183,121 @@ function pushRequest(body: Uint8Array): PushRequest {
   return { commands, capabilities };
 }
 
-/** Refs the provider accepted, read from report-status (with or without side-band). */
+/** Complete report-status, including v2 rewritten reference identities. */
+export type ReceivePackReport = Readonly<{
+  sourceRef: string;
+  ref: string;
+  commit: string | null;
+  previous: string | null;
+}>;
+
+/** Reports end at their flush; unlike requests they cannot carry a following pack. */
+function reportPackets(bytes: Uint8Array): Uint8Array[] {
+  const packets = readPacketLines(bytes, true, true, 16_384);
+  const consumed = packets.reduce(
+    (length, packet) => length + packet.byteLength + 4,
+    4,
+  );
+  if (consumed !== bytes.byteLength)
+    throw new InvalidPushRequest("Unexpected bytes after Git report");
+  return packets;
+}
+
+/** A complete successful unpack is required before any accepted ref is trusted. */
+export function readReceivePackReport(
+  response: Uint8Array,
+  sideBand: boolean,
+  reportV2 = false,
+): readonly ReceivePackReport[] {
+  try {
+    let status = response;
+    if (sideBand) {
+      const packets = reportPackets(response);
+      if (packets.some((packet) => packet[0] !== 1 && packet[0] !== 2))
+        return [];
+      const parts = packets
+        .filter((packet) => packet[0] === 1)
+        .map((packet) => packet.subarray(1));
+      status = new Uint8Array(
+        parts.reduce((size, part) => size + part.length, 0),
+      );
+      let offset = 0;
+      for (const part of parts) {
+        status.set(part, offset);
+        offset += part.length;
+      }
+    }
+    const lines = reportPackets(status).map((line) =>
+      pushDecoder.decode(line).replace(/\n$/u, ""),
+    );
+    if (lines.shift() !== "unpack ok") return [];
+    const accepted: {
+      sourceRef: string;
+      ref: string;
+      commit: string | null;
+      previous: string | null;
+    }[] = [];
+    let current:
+      | {
+          sourceRef: string;
+          ref: string;
+          commit: string | null;
+          previous: string | null;
+        }
+      | undefined;
+    for (const line of lines) {
+      if (/^ok refs\/[^\s\0]+$/u.test(line)) {
+        current = {
+          sourceRef: line.slice(3),
+          ref: line.slice(3),
+          commit: null,
+          previous: null,
+        };
+        accepted.push(current);
+      } else if (/^ng refs\/[^\s\0]+ .+$/u.test(line)) {
+        current = undefined;
+      } else if (
+        reportV2 &&
+        current !== undefined &&
+        /^option refname refs\/[^\s\0]+$/u.test(line)
+      ) {
+        current.ref = line.slice("option refname ".length);
+      } else if (
+        reportV2 &&
+        current !== undefined &&
+        /^option new-oid [0-9a-f]{40}$/u.test(line)
+      ) {
+        current.commit = line.slice("option new-oid ".length);
+      } else if (
+        reportV2 &&
+        current !== undefined &&
+        /^option old-oid [0-9a-f]{40}$/u.test(line)
+      ) {
+        current.previous = line.slice("option old-oid ".length);
+      } else if (
+        reportV2 &&
+        current !== undefined &&
+        line === "option forced-update"
+      ) {
+        // The flag describes how the update was authorized, not its object identities.
+      } else return [];
+    }
+    return accepted;
+  } catch (cause) {
+    if (cause instanceof InvalidPushRequest || cause instanceof TypeError)
+      return [];
+    throw cause;
+  }
+}
+
+/** Refs the provider accepted, read from a complete report-status. */
 export function acceptedRefs(
   response: Uint8Array,
   sideBand: boolean,
 ): ReadonlySet<string> {
-  let status = response;
-  if (sideBand) {
-    const parts = readPacketLines(response, false)
-      .filter((line) => line[0] === 1)
-      .map((line) => line.subarray(1));
-    status = new Uint8Array(
-      parts.reduce((size, part) => size + part.length, 0),
-    );
-    let offset = 0;
-    for (const part of parts) {
-      status.set(part, offset);
-      offset += part.length;
-    }
-  }
-  const accepted = new Set<string>();
-  for (const raw of readPacketLines(status, false)) {
-    const text = decoder.decode(raw).replace(/\n$/u, "");
-    if (text.startsWith("ok ")) accepted.add(text.slice(3));
-  }
-  return accepted;
+  return new Set(
+    readReceivePackReport(response, sideBand).map(({ ref }) => ref),
+  );
 }
 
 /** The decoded receive-pack command section; pack bytes remain unopened. */

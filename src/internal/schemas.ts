@@ -1,3 +1,4 @@
+import { boundedText, decoder } from "./decode.js";
 import { RpcStub, RpcTarget } from "@fungi.computer/capnweb";
 /**
  * The protocol owns its boundary parsing. Values leave this module as copied,
@@ -29,18 +30,12 @@ import type {
   AppPermissionOutcome,
   AppRight,
   AppPermissionRequest,
-  AppStatusAction,
-  AppStatusItem,
   FileNavigationInput,
   ToastInput,
 } from "../ui.js";
-import { isUnsafeStatusCodeUnit } from "../status.js";
 import {
   APP_BROWSER_SAVE_MAX_BYTES,
   APP_BROWSER_COPY_MAX_BYTES,
-  APP_STATUS_ITEMS_MAX,
-  APP_STATUS_OPTIONS_MAX,
-  APP_STATUS_TEXT_MAX,
 } from "../ui.js";
 import type { AppErrorData } from "./app-error.js";
 import type {
@@ -69,7 +64,7 @@ import {
 } from "../window.js";
 
 import { setupNeedSchema } from "./setup-need.js";
-import { AppError, appErrorCodes, type AppErrorCode } from "../errors.js";
+import { AppError, appErrorCodes } from "../errors.js";
 import { parseFailure } from "@fungi.computer/whistle/wire";
 import {
   APP_CONNECT_TYPE,
@@ -85,11 +80,6 @@ import {
   type VersionedFact,
 } from "./protocol.js";
 
-const boundedText = (maximum: number) =>
-  Schema.String.pipe(
-    Schema.check(Schema.isMinLength(1)),
-    Schema.check(Schema.isMaxLength(maximum)),
-  );
 const boundedOptionalText = (maximum: number) =>
   Schema.optional(boundedText(maximum));
 const safeInteger = Schema.Number.pipe(
@@ -149,6 +139,9 @@ const permissionsSchema = Schema.Struct({
 } satisfies Record<AppRight, typeof rightState>);
 const setupStateSchema = Schema.Literals(["ready", "missing", "unknown"]);
 const setupSchema = Schema.Struct({
+  completion: Schema.optional(
+    Schema.Literals(["unknown", "pending", "finished"]),
+  ),
   models: setupStateSchema,
   media: setupStateSchema,
   git: setupStateSchema,
@@ -245,99 +238,6 @@ type CommandMetadataInput = {
   description?: string;
   projections?: unknown;
 };
-/** One line of plain text an App puts in host chrome. */
-const statusText = (max: number) =>
-  boundedText(max).pipe(
-    Schema.check(
-      Schema.makeFilter(
-        (text: string) => {
-          for (let index = 0; index < text.length; index += 1)
-            if (isUnsafeStatusCodeUnit(text.charCodeAt(index))) return false;
-          return true;
-        },
-        { message: "Expected one line of plain text" },
-      ),
-    ),
-  );
-const statusBase = {
-  id: boundedText(64),
-  text: statusText(APP_STATUS_TEXT_MAX),
-  end: Schema.optionalKey(Schema.Boolean),
-  priority: Schema.optionalKey(Schema.Literal("low")),
-};
-const statusCount = Schema.optionalKey(
-  Schema.Number.pipe(
-    Schema.check(Schema.isInt()),
-    Schema.check(Schema.isBetween({ minimum: 0, maximum: 9_999 })),
-  ),
-);
-const statusItemsSchema = Schema.Array(
-  Schema.Union([
-    Schema.Struct({
-      ...statusBase,
-      kind: Schema.Literal("text"),
-      tone: Schema.optionalKey(
-        Schema.Literals(["neutral", "success", "warning", "error"]),
-      ),
-    }),
-    Schema.Struct({
-      ...statusBase,
-      kind: Schema.Literal("button"),
-      icon: Schema.optionalKey(
-        Schema.Literals(["folder", "ports", "processes", "access"]),
-      ),
-      count: statusCount,
-      tone: Schema.optionalKey(
-        Schema.Literals(["neutral", "success", "warning", "error"]),
-      ),
-      busy: Schema.optionalKey(Schema.Boolean),
-      title: Schema.optionalKey(statusText(1_024)),
-      disabled: Schema.optionalKey(Schema.Boolean),
-      opens: Schema.optionalKey(Schema.Literal("dialog")),
-      expanded: Schema.optionalKey(Schema.Boolean),
-    }),
-    Schema.Struct({
-      ...statusBase,
-      kind: Schema.Literal("toggle"),
-      pressed: Schema.Boolean,
-    }),
-    Schema.Struct({
-      ...statusBase,
-      kind: Schema.Literal("menu"),
-      count: statusCount,
-      title: Schema.optionalKey(statusText(1_024)),
-      options: Schema.Array(
-        Schema.Struct({
-          id: boundedText(64),
-          text: statusText(APP_STATUS_TEXT_MAX),
-          checked: Schema.optionalKey(Schema.Boolean),
-          disabled: Schema.optionalKey(Schema.Boolean),
-        }),
-      ).pipe(
-        Schema.check(Schema.isMaxLength(APP_STATUS_OPTIONS_MAX)),
-        // An option id names one choice; repeats would make actions ambiguous.
-        Schema.check(
-          Schema.makeFilter(
-            (options: readonly { readonly id: string }[]) =>
-              new Set(options.map((option) => option.id)).size ===
-              options.length,
-            { message: "Expected unique status option ids" },
-          ),
-        ),
-      ),
-    }),
-  ]),
-).pipe(
-  Schema.check(Schema.isMaxLength(APP_STATUS_ITEMS_MAX)),
-  // Ids key the host's rendering and name actions; each names one item.
-  Schema.check(
-    Schema.makeFilter(
-      (items: readonly { readonly id: string }[]) =>
-        new Set(items.map((item) => item.id)).size === items.length,
-      { message: "Expected unique status item ids" },
-    ),
-  ),
-);
 const navigationSchema = Schema.Struct({
   computerId: boundedText(256),
   path: boundedText(1024),
@@ -502,11 +402,6 @@ const toastSchema = Schema.Struct({
 });
 const appErrorCodeSchema = Schema.Literals(appErrorCodes);
 
-/** Effect projection of the error owner's declaration-safe pending refusal. */
-export const appDeliveryPendingSchema = Schema.Struct({
-  code: appErrorCodeSchema.pick(["DELIVERY_PENDING"]),
-});
-
 const errorSchema = Schema.Struct({
   code: appErrorCodeSchema,
   message: boundedText(512),
@@ -544,31 +439,11 @@ const rpcEnvelopeSchema = Schema.Union([
   Schema.Struct({ ...rpcOwner, error: errorSchema, ok: Schema.Literal(false) }),
 ]);
 
-/** Existing protocol decoder: maintained parsing, then owned domain projection. */
-function decoder<A, B>(
-  schema: Schema.Codec<A>,
-  project: (value: A) => B,
-  code: AppErrorCode = "PROTOCOL",
-) {
-  return flow(
-    Schema.decodeUnknownResult(schema, { onExcessProperty: "error" }),
-    Result.match({
-      onFailure: (cause) => {
-        throw new AppError("The peer sent malformed protocol data", {
-          cause,
-          code,
-          retryable: false,
-        });
-      },
-      onSuccess: project,
-    }),
-  );
-}
-
 function frozen<T>(value: T): Readonly<T> {
   return Object.freeze(value);
 }
 
+/** Project a correlated wire command into the semantic input passed to its App handler. */
 export function appInvocation(
   value: CommandInvocationWire,
   signal: AbortSignal,
@@ -581,6 +456,7 @@ export function appInvocation(
   return frozen(invocation);
 }
 
+/** Decode bounded command metadata before admitting a host registration. */
 export const parseCommand = decoder(
   commandSchema,
   (parsed): Readonly<AppCommand> => {
@@ -607,7 +483,9 @@ export const parseCommand = decoder(
   },
   "INVALID_ARGUMENT",
 );
+/** Decode a bounded host-issued command registration identity. */
 export const parseCommandId = decoder(boundedText(321), (value) => value);
+/** Decode the command identity, correlation and semantic input sent to an App handler. */
 export const parseCommandInvocation = decoder(
   commandInvocationSchema,
   (value): Readonly<CommandInvocationWire> => {
@@ -632,6 +510,7 @@ export const parseCommandResult = decoder(
   (value): WhistleJsonValue | undefined =>
     value === undefined ? undefined : parseJsonValue(value),
 );
+/** Decode the host handshake message and negotiated iframe epoch. */
 export const parseConnect = decoder(connectSchema, (value): AppConnectMessage =>
   frozen(value),
 );
@@ -639,6 +518,7 @@ export const parseConnectRequest = decoder(
   connectRequestSchema,
   (value): ConnectRequestWire => frozen(value),
 );
+/** Decode the host’s current Computer, focus, visibility and open request. */
 export const parseContext = decoder(
   contextSchema,
   (parsed): Readonly<AppContext> => {
@@ -661,63 +541,28 @@ export const parseContext = decoder(
     return frozen(context);
   },
 );
+/** Decode the bounded error code, message and retry policy carried by RPC. */
 export const parseErrorData = decoder(
   errorSchema,
   (value): Readonly<AppErrorData> => frozen({ ...value }),
 );
+/** Decode the App’s focused surface and editing state. */
 export const parseFocus = decoder(
   focusSchema,
   (value): Readonly<FocusState> => frozen({ ...value }),
   "INVALID_ARGUMENT",
 );
+/** Decode the admitted App, Release and surface identity. */
 export const parseIdentity = decoder(
   identitySchema,
   (value): Readonly<AppIdentity> => frozen({ ...value }),
 );
+/** Decode a supported App connection lifecycle state. */
 export const parseLifecycle = decoder(
   lifecycleSchema,
   (value): AppLifecycle => value,
 );
-/** Both edges: one window's status items, bounded and copied. */
-export const parseStatusItems = decoder(
-  statusItemsSchema,
-  (items): readonly AppStatusItem[] =>
-    frozen(
-      items.map((item) =>
-        item.kind === "menu"
-          ? frozen({
-              ...item,
-              options: frozen(item.options.map((option) => frozen(option))),
-            })
-          : frozen(item),
-      ),
-    ),
-  "INVALID_ARGUMENT",
-);
-/** App edge: the status item the person used, as the host relays it. */
-export const parseStatusAction = decoder(
-  Schema.Struct({
-    itemId: boundedText(64),
-    optionId: Schema.optionalKey(boundedText(64)),
-    anchor: Schema.optionalKey(
-      Schema.Struct({
-        start: Schema.Number.pipe(
-          Schema.check(Schema.isBetween({ minimum: 0, maximum: 100_000 })),
-        ),
-        width: Schema.Number.pipe(
-          Schema.check(Schema.isBetween({ minimum: 0, maximum: 100_000 })),
-        ),
-      }),
-    ),
-  }),
-  (action): AppStatusAction =>
-    frozen(
-      action.anchor === undefined
-        ? { ...action }
-        : { ...action, anchor: frozen({ ...action.anchor }) },
-    ),
-  "INVALID_ARGUMENT",
-);
+/** Decode the host-facing Back, Forward and navigation report. */
 export const parseNavigation = decoder(
   navigationSchema,
   (value): Readonly<FileNavigationInput> => frozen({ ...value }),
@@ -821,12 +666,14 @@ export const parseNavigationActivation = decoder(
   },
   "INVALID_ARGUMENT",
 );
+/** Decode the selected Agent and Session reported by an App. */
 export const parseAgentSessionSelection = decoder(
   agentSessionSelectionSchema,
   (value): AgentSessionSelection | null =>
     value === null ? null : frozen({ ...value }),
   "INVALID_ARGUMENT",
 );
+/** Decode the App’s request for additional declared access. */
 export const parsePermissionRequest = decoder(
   permissionRequestSchema,
   (value): AppPermissionRequest =>
@@ -845,6 +692,7 @@ export const parsePermissionRequest = decoder(
     }),
   "INVALID_ARGUMENT",
 );
+/** Decode the missing host feature an App asks the person to set up. */
 export const parseSetupNeed = decoder(
   setupOpenSchema,
   (value): SetupNeed => value,
@@ -853,7 +701,9 @@ export const parseSetupNeed = decoder(
 export const parseReady = decoder(readySchema, (value): AppReadyMessage =>
   frozen(value),
 );
+/** Decode a bounded theme identity published by the host. */
 export const parseTheme = decoder(boundedText(512), (value) => value);
+/** Decode an App toast before the host presents it. */
 export const parseToast = decoder(
   toastSchema,
   (value): Readonly<ToastInput> => frozen({ ...value }),
@@ -863,6 +713,7 @@ export const parseChordInvocation = decoder(
   Schema.Struct({ id: boundedText(160), repeat: Schema.Boolean }),
   (value) => frozen(value),
 );
+/** Decode the bounded set of host-owned keyboard shortcuts. */
 export const parseReservedChords = decoder(
   Schema.Array(chordSchema).pipe(Schema.check(Schema.isMaxLength(64))),
   (parsed): readonly Readonly<ReservedChord>[] => {
@@ -887,6 +738,7 @@ export function parseFact<T>(
   );
 }
 export const parseContextFact = parseFact(parseContext);
+/** Decode replacement live grants and context before applying their version. */
 export const parseHostReconfiguration = decoder(
   Schema.Struct({
     capabilities: Schema.Array(Schema.Unknown).pipe(
@@ -943,6 +795,7 @@ function capabilityGrantDecoder(allowLocalTarget: boolean) {
     },
   );
 }
+/** Decode one admitted opaque capability grant without cloning its handle. */
 export const parseCapabilityGrant = capabilityGrantDecoder(false);
 const parseLocalCapabilityGrant = capabilityGrantDecoder(true);
 function hostBootstrapDecoder(allowLocalTarget: boolean) {
@@ -984,7 +837,9 @@ function rpcDecoder<T>(
       : frozen({ ok: false, error: parseErrorData(envelope.error) }),
   );
 }
+/** Decode the bootstrap RPC envelope while retaining its admitted capability handles. */
 export const parseBootstrapResult = rpcDecoder(parseHostBootstrap);
+/** Decode the host’s command registration receipt or typed refusal. */
 export const parseRegisteredCommandResult = rpcDecoder(
   decoder(
     Schema.Struct({ commandId: boundedText(321) }),
@@ -1005,12 +860,15 @@ export const parseCommandResultRpc = rpcDecoder(
       : frozen({ status: "handled", result });
   }),
 );
+/** Decode an RPC acknowledgement or bounded typed failure. */
 export const parseVoidResult = rpcDecoder(
   decoder(Schema.Undefined, () => undefined),
 );
+/** Decode the host’s permission decision for an App request. */
 export const parsePermissionOutcomeResult = rpcDecoder(
   decoder(permissionOutcomeSchema, (value): AppPermissionOutcome => value),
 );
+/** Decode whether the host opened the requested setup surface. */
 export const parseSetupOutcomeResult = rpcDecoder(
   decoder(setupOutcomeSchema, (value): SetupOutcome => value),
 );
@@ -1070,6 +928,7 @@ export function parseBrowserAction(
   return value;
 }
 
+/** Decode a save, copy or explicit browser-action refusal returned by the host. */
 export const parseBrowserActionOutcomeResult = rpcDecoder(
   decoder(
     Schema.Union([

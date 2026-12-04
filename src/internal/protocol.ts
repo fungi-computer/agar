@@ -44,8 +44,11 @@ export const APP_READY_V2_TYPE = "fungi.app.ready" as const;
 /** Message type the host posts to hand the App its RPC MessagePort. */
 export const APP_CONNECT_TYPE = "fungi.app.connect" as const;
 
+/** Host-to-App calls bound to the admitted iframe epoch. */
 export type AppClientRpc = {
+  /** End the admitted connection, carrying an optional typed terminal cause. */
   disconnect(error?: AppErrorData): Promise<RpcResult<void>>;
+  /** Ask the App whether its current view can close. */
   requestClose(): Promise<RpcResult<boolean>>;
   /** Ask the App to go back one step in its own history; `true` when it did. */
   requestBack(): Promise<RpcResult<boolean>>;
@@ -57,14 +60,19 @@ export type AppClientRpc = {
   ): Promise<RpcResult<boolean>>;
   /** The person used one of the App's status items; `true` when it acted. */
   activateStatus(action: AppStatusAction): Promise<RpcResult<boolean>>;
+  /** Publish a newer host context to the admitted App. */
   updateContext(context: VersionedFact<AppContext>): Promise<RpcResult<void>>;
+  /** Replace the connection’s grants and context without replacing its App root. */
   reconfigure(value: AppHostReconfigurationWire): Promise<RpcResult<void>>;
+  /** Publish a newer lifecycle fact to the App. */
   updateLifecycle(
     lifecycle: VersionedFact<AppLifecycle>,
   ): Promise<RpcResult<void>>;
+  /** Publish a newer set of shortcuts owned by the host. */
   updateReservedChords(
     chords: VersionedFact<readonly ReservedChord[]>,
   ): Promise<RpcResult<void>>;
+  /** Publish a newer host theme. */
   updateTheme(theme: VersionedFact<string>): Promise<RpcResult<void>>;
 };
 
@@ -75,31 +83,48 @@ export type AppConnectMessage = {
   readonly type: typeof APP_CONNECT_TYPE;
 };
 
+/** App-to-host requests over the authenticated MessagePort. */
 export type AppHostRpc = {
+  /** Ask the host to open its Computer selector. */
   requestComputerChoice(): Promise<RpcResult<void>>;
+  /** Ask the host to perform a bounded clipboard or file action. */
   requestBrowserAction(
     input: AppBrowserAction,
   ): Promise<RpcResult<AppBrowserActionOutcome>>;
+  /** Complete the admitted epoch’s handshake and receive its initial live facts. */
   connect(request: ConnectRequestWire): Promise<RpcResult<HostBootstrapWire>>;
+  /** Forward a focused host-owned shortcut and its repeat state. */
   invokeReservedChord(id: string, repeat: boolean): Promise<RpcResult<void>>;
+  /** Ask the host to open a file navigation target. */
   openNavigation(input: FileNavigationInput): Promise<RpcResult<void>>;
+  /** Ask the host to open the Team’s billing page. */
   openTeamBilling(): Promise<RpcResult<void>>;
+  /** Ask the host to open desktop settings. */
   openDesktopSettings(): Promise<RpcResult<void>>;
+  /** Ask the host to open setup for a missing feature. */
   openSetup(need: SetupNeed): Promise<RpcResult<SetupOutcome>>;
+  /** Ask the host to present additional declared App permissions. */
   requestAppPermissions(
     input: AppPermissionRequest,
   ): Promise<RpcResult<AppPermissionOutcome>>;
+  /** Register command metadata and retain its App-owned invocation callback. */
   registerCommand(
     command: AppCommand,
     handler: CommandHandlerRpc,
   ): Promise<RpcResult<RegisteredCommandWire>>;
+  /** Report the focused App surface and its editing state. */
   reportFocus(focus: FocusState): Promise<RpcResult<void>>;
+  /** Publish the App’s current navigation contract to host chrome. */
   reportNavigation(state: NavigationStateWire): Promise<RpcResult<void>>;
+  /** Publish the App’s current status items to host chrome. */
   reportStatus(items: readonly AppStatusItem[]): Promise<RpcResult<void>>;
+  /** Report the selected Agent and Session, or clear the selection. */
   reportAgentSessionSelection(
     selection: AgentSessionSelection | null,
   ): Promise<RpcResult<void>>;
+  /** Ask the host to present one decoded App toast. */
   showToast(input: ToastInput): Promise<RpcResult<void>>;
+  /** Withdraw an accepted command registration. */
   unregisterCommand(commandId: string): Promise<RpcResult<void>>;
 };
 
@@ -127,8 +152,11 @@ export type CapabilityGrantWire = {
   readonly version: number;
 };
 
+/** An App-owned command callback with explicit invocation cancellation. */
 export type CommandHandlerRpc = {
+  /** Cancel the correlated in-flight command invocation. */
   cancel(requestId: string): Promise<RpcResult<void>>;
+  /** Run one correlated command against the App-owned handler. */
   invoke(
     invocation: CommandInvocationWire,
   ): Promise<RpcResult<CommandInvocationResultWire>>;
@@ -145,6 +173,7 @@ export type CommandInvocationResultWire =
       readonly error: WhistleFailure;
     }>;
 
+/** A correlated command invocation carrying semantic input and execution origin. */
 export type CommandInvocationWire = {
   readonly arguments?: WhistleJsonValue;
   readonly commandId: string;
@@ -152,11 +181,13 @@ export type CommandInvocationWire = {
   readonly requestId: string;
 };
 
+/** The iframe epoch and negotiated protocol version presented during bootstrap. */
 export type ConnectRequestWire = {
   readonly epoch: string;
   readonly protocolVersion: AppProtocolVersion;
 };
 
+/** The host identity, live capability handles and versioned facts admitted at connection. */
 export type HostBootstrapWire = {
   readonly capabilities: readonly CapabilityGrantWire[];
   readonly context: VersionedFact<AppContext>;
@@ -166,15 +197,18 @@ export type HostBootstrapWire = {
   readonly theme: VersionedFact<string>;
 };
 
+/** Replacement grants and context for an existing admitted App connection. */
 export type AppHostReconfigurationWire = {
   readonly capabilities: readonly CapabilityGrantWire[];
   readonly context: VersionedFact<AppContext>;
 };
 
+/** The host-issued identity of an accepted command registration. */
 export type RegisteredCommandWire = {
   readonly commandId: string;
 };
 
+/** A host-owned shortcut chord forwarded by the focused App. */
 export type ReservedChord = {
   readonly altKey: boolean;
   readonly ctrlKey: boolean;
@@ -184,6 +218,7 @@ export type ReservedChord = {
   readonly shiftKey: boolean;
 };
 
+/** A host fact whose version fences stale delivery. */
 export type VersionedFact<T> = {
   readonly value: T;
   readonly version: number;

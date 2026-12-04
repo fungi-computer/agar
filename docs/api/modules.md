@@ -22,7 +22,10 @@
 | [git-steps](git-steps.md)                     | -           |
 | [git-wire](git-wire.md)                       | -           |
 | [git](git.md)                                 | -           |
+| [host-contract](host-contract.md)             | -           |
+| [inbox-query](inbox-query.md)                 | -           |
 | [index](index.md)                             | -           |
+| [issues](issues.md)                           | -           |
 | [media-json](media-json.md)                   | -           |
 | [media-request-id](media-request-id.md)       | -           |
 | [method-presentation](method-presentation.md) | -           |

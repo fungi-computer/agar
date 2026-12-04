@@ -1,4 +1,4 @@
-import { disposeRpcValue } from "./internal/capabilities.js";
+import { disposeRpcValue } from "./internal/rpc-disposal.js";
 import * as Schema from "effect/Schema";
 import { reportCatchFailure } from "./failure.js";
 import { AppError } from "./errors.js";

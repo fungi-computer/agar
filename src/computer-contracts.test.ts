@@ -24,6 +24,7 @@ it("exports only public Computer outcomes, not host credential contracts", () =>
       "appComputerExecTimeoutSchema",
       "appComputerInputRefusalSchema",
       "appComputerNamedRefusalSchema",
+      "appComputerNamedRefusalsDate",
       "appComputerPlainRefusalSchema",
       "appComputerRefusalCodeSchema",
       "appComputerUnavailableSchema",

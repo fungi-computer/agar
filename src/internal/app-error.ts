@@ -1,6 +1,7 @@
 import { AppError, type AppErrorCode } from "../errors.js";
 import { parseErrorData } from "./schemas.js";
 
+/** The bounded, serializable App failure fields carried over RPC. */
 export type AppErrorData = {
   readonly code: AppErrorCode;
   readonly message: string;
@@ -25,6 +26,7 @@ export function appErrorData(cause: unknown): AppErrorData {
   };
 }
 
+/** Decode remote App error data and restore the local typed AppError. */
 export function appErrorFromData(value: AppErrorData): AppError {
   try {
     const parsed = parseErrorData(value);

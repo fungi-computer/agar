@@ -91,10 +91,21 @@ Host-delivered push fact; retries retain the same event ID.
 
 ---
 
+### GitRepositoryQuestion
+
+```ts
+type GitRepositoryQuestion = z.output<typeof gitRepositoryQuestionSchema>;
+```
+
+Reach question for a scoped key, independent of whole-push permission.
+
+---
+
 ### AppGitLifecycle
 
 ```ts
 type AppGitLifecycle = Readonly<{
+  authorizeGitRepository?: (question) => Promise<boolean>;
   authorizeGitPush?: (question) => Promise<GitPushVerdict>;
   onGitPush?: (fact) => Promise<void>;
 }>;
@@ -490,6 +501,23 @@ const appGitPushFactSchema: ZodLazy<ZodObject<{
 ```
 
 One accepted push, with host attribution and no remote or credential.
+
+---
+
+### gitRepositoryQuestionSchema
+
+```ts
+const gitRepositoryQuestionSchema: ZodObject<
+  {
+    repository: ZodString;
+    keyId: ZodString;
+    repositories: ZodUnion<readonly [ZodLiteral<"all">, ZodArray<ZodString>]>;
+  },
+  $strict
+>;
+```
+
+Host-attested repository ceiling; the App supplies canonical/fork ownership.
 
 ## Functions
 

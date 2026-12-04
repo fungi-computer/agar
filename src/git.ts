@@ -147,8 +147,23 @@ export type GitRefUpdate = z.output<
 >["updates"][number];
 /** Host-delivered push fact; retries retain the same event ID. */
 export type AppGitPushFact = z.output<typeof appGitPushFactSchema>;
+/** Host-attested repository ceiling; the App supplies canonical/fork ownership. */
+export const gitRepositoryQuestionSchema = z.strictObject({
+  repository: gitRepositoryNameSchema,
+  keyId: z.string().min(1).max(256),
+  repositories: z.union([z.literal("all"), z.array(gitRepositoryNameSchema)]),
+});
+/** Reach question for a scoped key, independent of whole-push permission. */
+export type GitRepositoryQuestion = z.output<
+  typeof gitRepositoryQuestionSchema
+>;
+
 /** App-owned lifecycle handler, separate from its callable method catalog. */
 export type AppGitLifecycle = Readonly<{
+  /** Missing handlers refuse repository-scoped keys. */
+  authorizeGitRepository?: (
+    question: GitRepositoryQuestion,
+  ) => Promise<boolean>;
   /** An absent authorization handler refuses external pushes. */
   authorizeGitPush?: (question: GitPushQuestion) => Promise<GitPushVerdict>;
   /** Handle an accepted push; persist eventId with the effects to make retries idempotent. */

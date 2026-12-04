@@ -10,46 +10,6 @@
 
 ## Type Aliases
 
-### AppMountState
-
-```ts
-type AppMountState = Readonly<
-  | {
-      app: AppRoot;
-      status: "live";
-    }
-  | {
-      app: null;
-      status: "connecting" | "standalone" | "ended";
-    }
-  | {
-      app: null;
-      status: "not-hosted";
-      error: AppError;
-    }
->;
-```
-
-The App connection state passed to `mountApp`'s `render` callback: `live` once
-connected, or `connecting`/`standalone`/`ended` while there is no usable App. An
-embedded page whose handshake fails is `not-hosted`, never standalone; Agar also
-renders that failure visibly.
-
----
-
-### AppMountOptions
-
-```ts
-type AppMountOptions = Readonly<{
-  name: string;
-  queryClient?: QueryClient;
-}>;
-```
-
-Options passed to `mountApp`.
-
----
-
 ### HostNavigationOptions
 
 ```ts
@@ -71,28 +31,6 @@ type HostNavigationOptions = Readonly<{
 What an App's router can do now, and how it goes back.
 
 ## Functions
-
-### mountApp()
-
-```ts
-function mountApp(element, options, render): Disposer;
-```
-
-Own this page's React root, authenticated App connection and host theme.
-
-#### Parameters
-
-| Parameter | Type                                  |
-| --------- | ------------------------------------- |
-| `element` | `HTMLElement`                         |
-| `options` | [`AppMountOptions`](#appmountoptions) |
-| `render`  | (`state`) => `ReactNode`              |
-
-#### Returns
-
-[`Disposer`](index.md#disposer)
-
----
 
 ### useStore()
 

@@ -131,8 +131,8 @@ Native Git preserves tuples and binary values through the shared frame factory.
 
 ```ts
 const nativeGitMethodNameSchema: ZodEnum<{
-  info: "info";
   create: "create";
+  info: "info";
   log: "log";
   delete: "delete";
   exchange: "exchange";

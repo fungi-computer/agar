@@ -10,6 +10,21 @@
 
 ## Type Aliases
 
+### ReceivePackReport
+
+```ts
+type ReceivePackReport = Readonly<{
+  sourceRef: string;
+  ref: string;
+  commit: string | null;
+  previous: string | null;
+}>;
+```
+
+Complete report-status, including v2 rewritten reference identities.
+
+---
+
 ### ReceivePack
 
 ```ts
@@ -39,6 +54,7 @@ function readPacketLines(
   bytes,
   stopAtFlush,
   strict?,
+  packetLimit?,
 ): Uint8Array<ArrayBufferLike>[];
 ```
 
@@ -51,6 +67,7 @@ Split pkt-lines from the start of `bytes`; stops at the first flush when asked.
 | `bytes`       | `Uint8Array` | `undefined`   |
 | `stopAtFlush` | `boolean`    | `undefined`   |
 | `strict`      | `boolean`    | `false`       |
+| `packetLimit` | `number`     | `256`         |
 
 #### Returns
 
@@ -78,13 +95,45 @@ Encode one UTF-8 text packet with its byte-counted four-byte Git header.
 
 ---
 
+### readReceivePackReport()
+
+```ts
+function readReceivePackReport(
+  response,
+  sideBand,
+  reportV2?,
+): readonly Readonly<{
+  sourceRef: string;
+  ref: string;
+  commit: string | null;
+  previous: string | null;
+}>[];
+```
+
+A complete successful unpack is required before any accepted ref is trusted.
+
+#### Parameters
+
+| Parameter  | Type         | Default value |
+| ---------- | ------------ | ------------- |
+| `response` | `Uint8Array` | `undefined`   |
+| `sideBand` | `boolean`    | `undefined`   |
+| `reportV2` | `boolean`    | `false`       |
+
+#### Returns
+
+readonly `Readonly`\<\{ `sourceRef`: `string`; `ref`: `string`; `commit`:
+`string` \| `null`; `previous`: `string` \| `null`; \}\>[]
+
+---
+
 ### acceptedRefs()
 
 ```ts
 function acceptedRefs(response, sideBand): ReadonlySet<string>;
 ```
 
-Refs the provider accepted, read from report-status (with or without side-band).
+Refs the provider accepted, read from a complete report-status.
 
 #### Parameters
 

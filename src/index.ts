@@ -121,8 +121,6 @@ export type {
   AppCommands,
 } from "./commands.js";
 export { registerCatalog } from "./commands.js";
-export { connectApp } from "./connect.js";
-export type { ConnectAppOptions } from "./connect.js";
 /** Data exchanged by iframe and host before the RPC MessagePort takes over. */
 export {
   APP_CONNECT_TYPE,
@@ -137,7 +135,7 @@ export type {
   AppReadyMessage,
 } from "./internal/protocol.js";
 export { AppError, readAppFailure } from "./errors.js";
-export { appDeliveryPendingSchema } from "./internal/schemas.js";
+export { appDeliveryPendingSchema } from "./internal/delivery-pending.js";
 export type { AppDeliveryPending } from "./errors.js";
 export {
   CHAT_STATUS_ITEM_IDS,
@@ -155,7 +153,7 @@ export {
 export {
   parseStatusAction as parseAppStatusAction,
   parseStatusItems as parseAppStatusItems,
-} from "./internal/schemas.js";
+} from "./internal/status.js";
 export type { AppErrorCode, AppErrorOptions } from "./errors.js";
 export type {
   AppContext,

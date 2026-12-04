@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { AppError } from "../errors.js";
-import { disposeRpcValue } from "./capabilities.js";
+import { disposeRpcValue } from "./rpc-disposal.js";
 
 /** Cap'n Web stubs are callable proxies, not records. Select only owner methods
  * and bind their receiver before the maintained function schemas wrap them. */

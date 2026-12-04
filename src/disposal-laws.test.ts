@@ -2,7 +2,7 @@ import { RpcStub, RpcTarget } from "@fungi.computer/capnweb";
 import { parseVoidResult } from "./internal/schemas.js";
 import { describe, expect, it, vi } from "vitest";
 
-import { disposeRpcValue, ownedRpcValue } from "./internal/capabilities.js";
+import { disposeRpcValue, ownedRpcValue } from "./internal/rpc-disposal.js";
 import { callRpc, rpcSuccess } from "./internal/result.js";
 import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 

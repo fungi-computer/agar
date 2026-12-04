@@ -59,9 +59,9 @@ export const appComputerInputRefusalSchema = /* @__PURE__ */ z.lazy(() =>
  * (`capacity`), a Team without Computer credit (`unfunded`), an admission
  * check that could not run (`admission_unavailable`), no machine to run on
  * (`backend_unavailable`), or an unknown cause (`unavailable`, with its log
- * ref). The host does not send the named causes or the ref yet: released
- * Apps reject them, so it answers `{ error: "unavailable" }` until a
- * server-written release opt-in exists (see {@link appComputerNamedRefusalSchema}).
+ * ref). The host sends the named causes and the ref only to an App released at
+ * or after {@link appComputerNamedRefusalsDate}; any other App gets
+ * `{ error: "unavailable" }` (see {@link appComputerNamedRefusalSchema}).
  */
 export const appComputerDispatchRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   z.union([
@@ -83,9 +83,21 @@ export const appComputerDispatchRefusalSchema = /* @__PURE__ */ z.lazy(() =>
 );
 
 /**
- * The named refusals the host does not send yet: released Apps decode only
- * the plain shapes, so the host answers each of these `{ error: "unavailable" }`
- * and keeps the real cause in its audit line. Not sent yet.
+ * The first backend compatibility date whose Apps decode the named refusals.
+ * Staging's recorded maximum was 2026-09-25 on 2026-11-26. Production's maximum
+ * remains unmeasured: production rollout requires a current Release-date check
+ * and a separate rollout decision. This cutoff is below the next workerd flag
+ * default (2026-10-01) and within the measured npm Oyster Loader date range.
+ * The Hub sends named refusals to verified Releases declaring this date or later;
+ * the date alone does not establish that an existing bundle can decode them.
+ */
+export const appComputerNamedRefusalsDate = "2026-09-30";
+
+/**
+ * The named refusals the host sends only to an App whose verified release dates
+ * itself at or after {@link appComputerNamedRefusalsDate}. Every other App
+ * decodes only the plain shapes, so the host answers each of these
+ * `{ error: "unavailable" }` and keeps the real cause in its audit line.
  */
 export const appComputerNamedRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   z.union([

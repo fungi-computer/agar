@@ -4,7 +4,7 @@ import {
   type AppHost,
 } from "@fungi.computer/agar/host";
 import * as z from "zod";
-import { AppError, connectApp, type AppRoot } from "@fungi.computer/agar";
+import { AppError, type AppRoot } from "@fungi.computer/agar";
 import {
   describeAppError,
   type ErrorDescription,
@@ -24,6 +24,12 @@ import {
   type ComputerPorts,
 } from "@fungi.computer/agar/computer";
 import * as Schema from "effect/Schema";
+import { appDeliveryPendingSchema } from "@fungi.computer/agar/delivery-pending";
+
+export const deliveryPending: { readonly code: "DELIVERY_PENDING" } =
+  Schema.decodeUnknownSync(appDeliveryPendingSchema)({
+    code: "DELIVERY_PENDING",
+  });
 
 import {
   commitFiles,
@@ -93,7 +99,6 @@ const description: ErrorDescription = describeAppError(
     retryable: false,
   }),
 );
-export const connect: typeof connectApp = connectApp;
 export const roots: readonly AppRoot[] = [];
 export { api, description, appStorage };
 
@@ -293,3 +298,18 @@ export function permanentGitMaterialReason(
 ): GitStepMaterialError["code"] {
   return error.code;
 }
+
+import {
+  issueIndexRead,
+  type AppIssueIndexHandle,
+} from "@fungi.computer/agar/issues";
+export const issueIndexHandle: AppIssueIndexHandle =
+  issueIndexRead.schema.parse({
+    list: () => Promise.resolve([]),
+    status: () => Promise.resolve({ snapshot: null, validation: null }),
+  });
+
+import { parseStatusAction } from "@fungi.computer/agar/status-data";
+import { useMemberInbox } from "@fungi.computer/agar/inbox-query";
+export const parsedStatusAction = parseStatusAction({ itemId: "open" });
+export const inboxHook: typeof useMemberInbox = useMemberInbox;

@@ -8,10 +8,10 @@
 
 | Import                                     | Export                                                              | Purpose                                                                                             |
 | ------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `@fungi.computer/agar`                     | `connectApp`                                                        | Connect a host-mounted App frontend and receive its context and grants.                             |
+| `@fungi.computer/agar-browser`             | `connectApp`                                                        | Connect a host-mounted App frontend and receive its context and grants.                             |
 | `@fungi.computer/agar`                     | `defineCapability`, `AppError`                                      | Declare a typed host capability; the SDK's one typed failure.                                       |
 | `@fungi.computer/agar/host`                | `connectAppHost`                                                    | Mount an App in an author-owned iframe test or standalone page.                                     |
-| `@fungi.computer/agar/react`               | `mountApp`, `useAppContext`                                         | Mount a React App and read its host context.                                                        |
+| `@fungi.computer/agar/react`               | `useAppContext`                                                     | Read the mounted App's host context.                                                                |
 | `@fungi.computer/agar/query`               | `queryKeys`                                                         | TanStack Query keys and live feeds for host data.                                                   |
 | `@fungi.computer/agar/errors`              | `describeAppError`                                                  | Turn a failure into approved, action-hinted UI copy.                                                |
 | `@fungi.computer/agar/backend-definition`  | `defineAppBackend`, `defineAppMethod`                               | Define typed backend methods once, with Zod input and output.                                       |
@@ -73,7 +73,14 @@ decoded tuples to a host-admitted `GitBinding`, preserving native results.
 `@fungi.computer/agar/git-wire` parses receive-pack commands and report-status,
 and encodes whole-push refusals. It performs no I/O. Unsupported pre-flush
 lines, including signed push certificates, refuse instead of disappearing from
-the host's authorization question.
+the host's authorization question. `readReceivePackReport` requires a complete
+successful unpack report before returning accepted references, rejects fatal
+sideband reports, and preserves both the requested and rewritten ref identities
+when report-status-v2 was negotiated. Reports support plain status and
+negotiated `side-band`/`side-band-64k`; v2 supports `refname`, `old-oid`,
+`new-oid` and `forced-update`. Object IDs are SHA-1. Command framing admits at
+most 256 packets; report framing admits at most 16,384, with the caller owning
+its byte budget. Packfile decoding remains with isomorphic-git's public APIs.
 
 `@fungi.computer/agar/git-commit` writes through that binding without a
 credential:
@@ -392,3 +399,20 @@ appBackend invokes this App's admitted backend. Its JSON request/result grammar
 belongs to the App. The host supplies authenticated actor identity. A backend is
 separately declared in an immutable App artifact. Importing the frontend SDK
 does not create one or grant arbitrary egress.
+
+## Team issue index
+
+`issueIndexRead` from `@fungi.computer/agar/issues` is the selected Team's
+`team.issue-index.read` capability. `list()` returns successful issue snapshots;
+`status()` returns the last successful snapshot separately from the latest
+validation job and diagnostics. A failed validation does not replace that
+snapshot.
+
+The host checks the current App grant and Team membership on every call. These
+methods return issue metadata, never repository files, Git transports or
+provider credentials. Grove's board is a separate consumer of this contract.
+
+Generic cache and feed helpers live in `@fungi.computer/agar/query`. Import
+`useMemberInbox` from `@fungi.computer/agar/inbox-query` when the App needs
+Agent inbox transport. `@fungi.computer/agar/status-data` exposes
+`parseStatusAction` and `parseStatusItems` for data-only host consumers.

@@ -1,3 +1,4 @@
+import { parseStatusAction, parseStatusItems } from "./internal/status.js";
 import type { AppRegionConnection } from "./backend.js";
 import { maxAppRegionMessageBytes } from "@fungi.computer/puffball/app-method-runtime";
 import * as Predicate from "effect/Predicate";
@@ -41,7 +42,7 @@ import type {
 
 import { AppError } from "./errors.js";
 import { reportCatchFailure } from "./failure.js";
-import { disposeRpcValue } from "./internal/capabilities.js";
+import { disposeRpcValue } from "./internal/rpc-disposal.js";
 import { disconnectHost } from "./internal/disconnect-host.js";
 import {
   APP_CONNECT_TYPE,
@@ -83,8 +84,6 @@ import {
   parseNavigation,
   parseNavigationActivation,
   parseNavigationState,
-  parseStatusAction,
-  parseStatusItems,
   parsePermissionRequest,
   parseSetupNeed,
   parseReady,

@@ -89,7 +89,7 @@ test("Git push reception requires its capability and unique known event names", 
   }
 });
 
-test.each(["onGitPush", "authorizeGitPush"])(
+test.each(["onGitPush", "authorizeGitPush", "authorizeGitRepository"])(
   "%s is a lifecycle handler, never an ordinary App method",
   (name) => {
     const method = defineAppMethod({

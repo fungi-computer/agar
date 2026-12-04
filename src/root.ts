@@ -7,7 +7,7 @@ import type { AppWindow } from "./window.js";
 
 /** The App's live connection to its host: its admitted capabilities,
  * commands, context, theme, UI door and window, all torn down together
- * by `dispose`. Returned by `connectApp` and passed to `mountApp`. */
+ * by `dispose`. Returned by Agar Browser's `connectApp` and passed to its `mountApp`. */
 export type AppRoot = {
   readonly capabilities: CapabilityDirectory;
   readonly commands: AppCommands;

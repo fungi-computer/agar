@@ -3,24 +3,15 @@ import {
   hashKey,
   mutationOptions,
   queryOptions,
-  useQueryClient,
   type MutationFunction,
   type QueryKey,
 } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
-import { useStore } from "./react.js";
-import { agentSessionRead, agentSessionWrite, openAppInbox } from "./agents.js";
 import type { CapabilityContract } from "./capabilities.js";
 import { AppError } from "./errors.js";
-import type { AppRoot } from "./root.js";
 import type { Disposer } from "./store.js";
-import {
-  watchInbox,
-  useFeedQuery,
-  queryError,
-  type FeedSnapshot,
-} from "./internal/query-feed.js";
-import type { MemberInboxItem } from "./inbox.js";
+import { queryError } from "./internal/query-feed.js";
+import { scopes, scopeMeta, type QueryApp } from "./internal/query-scope.js";
+export type { QueryApp } from "./internal/query-scope.js";
 import {
   retryTransientRead,
   transientReadDelay,
@@ -28,16 +19,6 @@ import {
 
 export { useFeedQuery } from "./internal/query-feed.js";
 export type { FeedSnapshot, FeedWatch } from "./internal/query-feed.js";
-
-/** The App-owned identity and grants needed by the query integration. */
-export type QueryApp = Pick<AppRoot, "identity" | "context" | "capabilities">;
-const scopes = new WeakMap<
-  object,
-  {
-    readonly app: QueryApp;
-    readonly available: () => boolean;
-  }
->();
 
 /** Cache identity belongs to an App surface and its selected Computer. */
 export const queryKeys = {
@@ -51,12 +32,6 @@ export const queryKeys = {
     ] as const;
   },
 };
-
-function scopeMeta(app: QueryApp | null, available: () => boolean) {
-  const meta = {};
-  if (app) scopes.set(meta, { app, available });
-  return meta;
-}
 
 /** App defaults and grant lifetime binding, using the host's ordinary cache. */
 export function createQueryClient(): QueryClient {
@@ -191,104 +166,4 @@ export function optimisticMutation<TData, TVars, TResult = unknown>(options: {
     onSettled: (_data, _error, _variables, _snapshot, { client }) =>
       client.invalidateQueries({ queryKey: options.queryKey, exact: true }),
   });
-}
-
-function hasInbox(app: QueryApp | null): boolean {
-  return (
-    app?.capabilities.has(agentSessionRead) === true ||
-    app?.capabilities.has(agentSessionWrite) === true
-  );
-}
-
-/** One shared inbox watch; reloads and stream failures retain the last live rows. */
-export function useMemberInbox(app: QueryApp | null) {
-  useStore(app?.context);
-  const client = useQueryClient();
-  const computerId = app?.context.get().computerId;
-  const queryKey = useMemo(
-    () => queryKeys.of(app, "member-inbox"),
-    [app, computerId],
-  );
-  const watch = useCallback(
-    (
-      onChange: (snapshot: FeedSnapshot<readonly MemberInboxItem[]>) => void,
-      signal: AbortSignal,
-    ) => {
-      if (app?.context.get().computerId !== computerId)
-        throw new AppError("The selected Computer changed", {
-          code: "SELECTION_CHANGED",
-          retryable: false,
-        });
-      // An Agent's name or avatar changed: the directory reads it again, so the
-      // header, lists and pickers follow without a reload.
-      return watchInbox(app, onChange, signal, () => {
-        void client.invalidateQueries({
-          queryKey: queryKeys.of(app, "agents"),
-        });
-      });
-    },
-    [app, computerId, client],
-  );
-  const query = useFeedQuery(queryKey, watch, {
-    enabled: app !== null,
-    meta: scopeMeta(app, () => hasInbox(app)),
-  });
-  // A watch has no completion promise; refreshing restarts it in the cache.
-  const refresh = useCallback((): void => {
-    void client.invalidateQueries({ queryKey, exact: true });
-  }, [client, queryKey]);
-  const visit = useCallback(
-    async (agentId: string, sessionId: string) => {
-      if (!app)
-        throw new AppError("No App connection", {
-          code: "DISCONNECTED",
-          retryable: true,
-        });
-      const admitted = hasInbox(app);
-      try {
-        const transport = await openAppInbox(app.capabilities);
-        try {
-          const response = await transport.fetch(
-            `${transport.baseUrl}/inbox/visits`,
-            {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ agentId, sessionId }),
-            },
-          );
-          if (!response.ok && response.status !== 404)
-            throw new AppError("Visit was not recorded", {
-              code: "HOST_FAILURE",
-              retryable: true,
-            });
-        } finally {
-          await transport.close();
-        }
-      } catch (cause) {
-        // A background visit belongs to its grants. Once revoked or disposed,
-        // its cancellation has no live view to report an operation failure to.
-        if (
-          !hasInbox(app) &&
-          (admitted ||
-            (cause instanceof AppError && cause.code === "DISCONNECTED"))
-        )
-          return;
-        throw cause;
-      }
-    },
-    [app],
-  );
-  return {
-    items: query.data?.data ?? [],
-    status: query.isError
-      ? ("error" as const)
-      : (query.data?.status ?? ("loading" as const)),
-    error: query.error,
-    /** Restart the inbox watch; use after a change that the live feed
-     * would not otherwise observe. */
-    refresh,
-    /** Record that the member visited one agent session, so the inbox
-     * can clear its unread state for it. */
-    visit,
-  };
 }

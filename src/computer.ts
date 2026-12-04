@@ -66,7 +66,16 @@ export const computerList: CapabilityContract<{
 
 export const computerRuntimeStateSchema = Schema.Union([
   Schema.Struct({
-    state: Schema.Literals(["running", "sleeping", "starting"]),
+    state: Schema.Literals(["running", "starting"]),
+  }),
+  Schema.Struct({
+    state: Schema.Literal("sleeping"),
+    reason: Schema.optionalKey(
+      Schema.String.pipe(
+        Schema.check(Schema.isMinLength(1)),
+        Schema.check(Schema.isMaxLength(1_024)),
+      ),
+    ),
   }),
   // An owed start ended without running; start again. `reason` says why;
   // a Hub from before it sends `start_failed` alone.

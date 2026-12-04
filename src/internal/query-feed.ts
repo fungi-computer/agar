@@ -7,13 +7,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
-import { EventSource } from "eventsource";
-import * as z from "zod";
-import { openAppInbox } from "../agents.js";
 import { AppError } from "../errors.js";
-import { reportCatchFailure } from "../failure.js";
-import { watchMemberInbox, type MemberInboxItem } from "../inbox.js";
-import type { AppRoot } from "../root.js";
 import type { Disposer } from "../store.js";
 import { retryTransientRead, transientReadDelay } from "./transient-retry.js";
 
@@ -96,73 +90,6 @@ export function useFeedQuery<T>(
         ),
     }),
   });
-}
-
-export async function watchInbox(
-  app: Pick<AppRoot, "capabilities"> | null,
-  onChange: (snapshot: FeedSnapshot<readonly MemberInboxItem[]>) => void,
-  signal: AbortSignal,
-  refreshAgents?: () => void,
-): Promise<Disposer> {
-  if (!app)
-    throw new AppError("No App connection", {
-      code: "DISCONNECTED",
-      retryable: true,
-    });
-  const transport = await openAppInbox(app.capabilities);
-  const close = () => {
-    void transport.close().catch((cause: unknown) => {
-      reportCatchFailure("inbox.query-close", cause);
-    });
-  };
-  if (signal.aborted) {
-    close();
-    return () => undefined;
-  }
-  const feed = watchMemberInbox({
-    baseUrl: transport.baseUrl,
-    fetch: transport.fetch,
-    openEvents: (url) => {
-      const source = new EventSource(url, {
-        fetch: (input, init) => transport.fetch(input, init),
-      });
-      return {
-        addEventListener: (type, listener) => {
-          source.addEventListener(type, (event) => {
-            if (type === "open" || type === "error")
-              listener(new MessageEvent(type));
-            else if (event instanceof MessageEvent)
-              listener(
-                new MessageEvent<string>(type, {
-                  data: z.string().parse(event.data),
-                }),
-              );
-          });
-        },
-        close: () => {
-          source.close();
-        },
-      };
-    },
-    onChange: (snapshot) => {
-      onChange(
-        snapshot.status === "live"
-          ? { status: "live", data: snapshot.items }
-          : { status: snapshot.status },
-      );
-    },
-    onAgentChanged: () => {
-      refreshAgents?.();
-    },
-    // A reconnect skips what changed meanwhile, renames included.
-    onReloaded: () => {
-      refreshAgents?.();
-    },
-  });
-  return () => {
-    feed.close();
-    close();
-  };
 }
 
 export function queryError(cause: unknown): AppError {

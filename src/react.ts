@@ -27,9 +27,6 @@ import type { AppStatusActionHandler, AppStatusItem } from "./ui.js";
 import type { AppRoot } from "./root.js";
 import type { ReadonlyStore } from "./store.js";
 
-export { mountApp } from "./react-mount.js";
-export type { AppMountOptions, AppMountState } from "./react-mount.js";
-
 /** Read an SDK snapshot and release its subscription when the store changes. */
 export function useStore<T>(
   store: ReadonlyStore<T> | undefined,

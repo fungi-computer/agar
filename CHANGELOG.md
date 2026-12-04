@@ -1,5 +1,36 @@
 # @fungi.computer/agar
 
+## 0.33.0
+
+### Minor Changes
+
+- Changes since 0.32.0:
+
+  - refactor(agar)!: move app browser imports to agar-browser
+  - fix(apps): give agent connector results schema headroom
+  - fix(tracker): require consent for provisioned issue-index reads
+  - perf(agar): separate inbox transport from generic queries
+  - perf(hub): import preparation data without the capability entry
+  - perf(agar): separate query cache from inbox transport
+  - perf(agar): drop unused fetch handle initialization
+  - feat(tracker): expose member-admitted issue index reads
+  - fix(agar): keep error declarations free of effect schemas
+  - perf(agar): separate browser data from rpc admission
+  - feat(tracker): record provider-confirmed human pushes
+  - feat(oyster): restrict keys to their repositories and changes
+  - feat(computer): stop the largest scratch writer under pool pressure
+  - fix(setup): complete capability and public contract integration
+  - feat(setup): record team hand-off without ending credit
+  - feat(hub): send named Computer refusals only to a release dated at the
+    cutover
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/issues@0.3.0
+  - @fungi.computer/puffball@0.21.0
+
 ## 0.32.0
 
 ### Minor Changes

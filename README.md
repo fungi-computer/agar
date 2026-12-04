@@ -49,6 +49,11 @@ API and calls it. [Backend methods](#backend-methods) covers the manifest.
 
 ### Connect your React interface
 
+Browser imports moved to `@fungi.computer/agar-browser`. This is a breaking
+change for Apps. Install that package, import `connectApp` from
+`@fungi.computer/agar-browser`, and import `mountApp` from
+`@fungi.computer/agar-browser/react`. Agar no longer exports these browser APIs.
+
 Use [`mountApp`](#connect-the-frontend) to connect to the host, apply its theme
 and clean up on unmount. An ordinary top-level page has no host to connect to.
 
@@ -177,9 +182,13 @@ and keeps no copy, so a caller re-reads a run by id after a lost connection.
 
 ## Connect the frontend
 
-`connectApp({ host: "parent", signal })` from `@fungi.computer/agar` connects an
-App page to its host through the parent frame's handshake. It returns an
-AppRoot:
+Install `@fungi.computer/agar-browser` alongside Agar for the frontend. A React
+page also supplies React, ReactDOM and TanStack React Query as shared peers.
+Backend-only Node consumers keep using Agar on its own.
+
+`connectApp({ host: "parent", signal })` from `@fungi.computer/agar-browser`
+connects an App page to its host through the parent frame's handshake. It
+returns an AppRoot:
 
 | Surface                         | Purpose                                                 |
 | ------------------------------- | ------------------------------------------------------- |
@@ -190,11 +199,11 @@ AppRoot:
 | `commands`, `window`            | Command registration, close consultation and Back.      |
 | `dispose()`                     | Release the mount connection and its handles.           |
 
-A React App mounts with `mountApp` from `@fungi.computer/agar/react`, which runs
-the handshake, applies the host's theme and cleans up on unmount:
+A React App mounts with `mountApp` from `@fungi.computer/agar-browser/react`,
+which runs the handshake, applies the host's theme and cleans up on unmount:
 
 ```tsx
-import { mountApp } from "@fungi.computer/agar/react";
+import { mountApp } from "@fungi.computer/agar-browser/react";
 
 const dispose = mountApp(root, { name: "Bazaar" }, ({ app }) => (
   <MarketplaceApp app={app} />

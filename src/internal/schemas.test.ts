@@ -1,3 +1,4 @@
+import { parseStatusItems } from "./status.js";
 import { describe, expect, it } from "vitest";
 import { rpcFailure, unwrapRpcResult } from "./result.js";
 import { AppError } from "../errors.js";
@@ -7,7 +8,6 @@ import {
   parseContext,
   parseNavigationState,
   parseNavigationStateInput,
-  parseStatusItems,
   parseReady,
   parseConnect,
   parseConnectRequest,
@@ -175,6 +175,7 @@ describe("AppContext open request", () => {
       git: "unknown",
       terminal: "missing",
       terminalReason: "Workspace sandbox unavailable",
+      completion: "pending",
     };
     expect(
       parseContext({ ...context, openRequest: null, setup }).setup,
@@ -190,6 +191,7 @@ describe("AppContext open request", () => {
     };
     for (const bad of [
       { ...setup, models: "yes" },
+      { ...setup, completion: "ready" },
       { ...setup, terminal: "pty" },
       { ...setup, git: null },
       { ...setup, extra: "ready" },

@@ -6,6 +6,7 @@
     "src/index.ts",
     "src/react.ts",
     "src/query.ts",
+    "src/inbox-query.ts",
     "src/errors.ts",
     "src/rpc.ts",
     "src/backend.ts",
@@ -24,7 +25,9 @@
     "src/git-rpc.ts",
     "src/read-copy.ts",
     "src/app-build-contract.ts",
-    "src/run-observation.ts"
+    "src/run-observation.ts",
+    "src/host-contract.ts",
+    "src/issues.ts"
   ],
   "tsconfig": "tsconfig.json",
   "out": "docs/api",

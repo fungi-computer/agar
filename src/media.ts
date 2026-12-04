@@ -22,7 +22,7 @@ import type {
   CapabilityDirectory,
 } from "./capabilities.js";
 import { AppError } from "./errors.js";
-import { ownedRpcValue } from "./internal/capabilities.js";
+import { ownedRpcValue } from "./internal/rpc-disposal.js";
 
 /**
  * The Media owner decides Team, Installation, Release, Grant and Computer

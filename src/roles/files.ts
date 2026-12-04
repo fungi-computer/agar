@@ -85,7 +85,13 @@ export const pendingFileEdit = z.strictObject({
   text: z.string(),
   revision: z.number().int().positive(),
   state: fileEditState,
-  theirs: z.strictObject({ blob: hash.nullable(), commit: hash }).optional(),
+  theirs: z
+    .strictObject({
+      /** Absent when the path no longer exists at the conflicting commit. */
+      blob: hash.optional(),
+      commit: hash,
+    })
+    .optional(),
   failure: z
     .enum([
       "branch_missing",

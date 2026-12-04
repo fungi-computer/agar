@@ -7,14 +7,17 @@ import {
   appErrorFromData,
 } from "./app-error.js";
 
+/** A decoded RPC success value or the host’s bounded typed error data. */
 export type RpcResult<T> =
   | { readonly error: AppErrorData; readonly ok: false }
   | { readonly ok: true; readonly value: T };
 
 type RpcResultOwner = { [Symbol.dispose]: () => void };
 
+/** Wrap a successful operation value for transport across the App boundary. */
 export const rpcSuccess = <T>(value: T): RpcResult<T> => ({ ok: true, value });
 
+/** Convert an operation failure to the bounded App error envelope. */
 export const rpcFailure = <T = never>(cause: unknown): RpcResult<T> => ({
   error: appErrorData(cause),
   ok: false,

@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import {
   parseReceivePack,
+  acceptedRefs,
+  readReceivePackReport,
   readPacketLines,
   refusalReport,
 } from "./git-wire.js";
@@ -103,4 +105,136 @@ test("receive-pack reads a lone flush as git's pre-flight probe for a chunked pu
     kind: "invalid",
     reason: "unparsable",
   });
+});
+
+const bytes = (text: string) => new TextEncoder().encode(text);
+const report = (lines: readonly string[]) =>
+  bytes(lines.map((line) => pkt(`${line}\n`)).join("") + "0000");
+
+test.each([
+  bytes(pkt("unpack ok\n") + pkt("ok refs/heads/main\n").slice(0, -2)),
+  bytes(pkt("unpack ok\n") + pkt("ok refs/heads/main\n")),
+  report(["unpack invalid pack", "ok refs/heads/main"]),
+  bytes(
+    new TextDecoder().decode(report(["unpack ok", "ok refs/heads/main"])) +
+      "trailing",
+  ),
+  report(["ok refs/heads/main"]),
+  report(["unpack ok", "ng refs/heads/main rejected"]),
+  report(["unpack ok", "ok refs/heads/main", "option unknown field"]),
+])("incomplete or failed reports cannot acknowledge a commit (%#)", (body) => {
+  expect([...acceptedRefs(body, false)]).toEqual([]);
+});
+
+test("partial acceptance reports only accepted refs", () => {
+  expect([
+    ...acceptedRefs(
+      report([
+        "unpack ok",
+        "ok refs/heads/main",
+        "ng refs/heads/other rejected",
+      ]),
+      false,
+    ),
+  ]).toEqual(["refs/heads/main"]);
+});
+
+test("sideband fragments are joined before decoding the report", () => {
+  const inner = new TextDecoder().decode(
+    report(["unpack ok", "ok refs/heads/main"]),
+  );
+  const outer = bytes(
+    pkt("\x01" + inner.slice(0, 7)) +
+      pkt("\x02writing objects\n") +
+      pkt("\x01" + inner.slice(7)) +
+      "0000",
+  );
+  expect([...acceptedRefs(outer, true)]).toEqual(["refs/heads/main"]);
+  expect([...acceptedRefs(outer.slice(0, -1), true)]).toEqual([]);
+  const fatal = bytes(
+    pkt("\x01" + inner) + pkt("\x03provider failed\n") + "0000",
+  );
+  expect([...acceptedRefs(fatal, true)]).toEqual([]);
+});
+
+test("report-status-v2 preserves the provider's rewritten ref and commit", () => {
+  const commit = "b".repeat(40);
+  expect(
+    readReceivePackReport(
+      report([
+        "unpack ok",
+        "ok refs/heads/review",
+        "option refname refs/heads/main",
+        `option old-oid ${"a".repeat(40)}`,
+        `option new-oid ${commit}`,
+        "option forced-update",
+      ]),
+      false,
+      true,
+    ),
+  ).toEqual([
+    {
+      sourceRef: "refs/heads/review",
+      ref: "refs/heads/main",
+      commit,
+      previous: "a".repeat(40),
+    },
+  ]);
+});
+
+test("v1 does not accept unnegotiated rewritten-ref options", () => {
+  expect(
+    readReceivePackReport(
+      report([
+        "unpack ok",
+        "ok refs/heads/main",
+        `option new-oid ${"a".repeat(40)}`,
+      ]),
+      false,
+    ),
+  ).toEqual([]);
+});
+
+test("a complete report can acknowledge every command admitted by the decoder", () => {
+  const refs = Array.from(
+    { length: 256 },
+    (_, index) => `refs/heads/branch-${String(index)}`,
+  );
+  expect([
+    ...acceptedRefs(
+      report(["unpack ok", ...refs.map((ref) => `ok ${ref}`)]),
+      false,
+    ),
+  ]).toEqual(refs);
+});
+
+test("v2 can report multiple real refs for the same pseudo-ref", () => {
+  expect(
+    readReceivePackReport(
+      report([
+        "unpack ok",
+        "ok refs/for/main",
+        "option refname refs/heads/main",
+        `option new-oid ${"a".repeat(40)}`,
+        "ok refs/for/main",
+        "option refname refs/heads/audit",
+        `option new-oid ${"b".repeat(40)}`,
+      ]),
+      false,
+      true,
+    ),
+  ).toEqual([
+    {
+      sourceRef: "refs/for/main",
+      ref: "refs/heads/main",
+      commit: "a".repeat(40),
+      previous: null,
+    },
+    {
+      sourceRef: "refs/for/main",
+      ref: "refs/heads/audit",
+      commit: "b".repeat(40),
+      previous: null,
+    },
+  ]);
 });

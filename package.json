@@ -1,8 +1,8 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "author": "Levi <levi@technomancy.dev>",
-  "description": "App contract for fungi.computer: typed backend methods, host capabilities and the App frontend connection",
+  "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -173,6 +173,26 @@
     "./approvals": {
       "types": "./dist/approvals.d.ts",
       "import": "./dist/approvals.js"
+    },
+    "./delivery-pending": {
+      "types": "./dist/internal/delivery-pending.d.ts",
+      "import": "./dist/internal/delivery-pending.js"
+    },
+    "./inbox-query": {
+      "types": "./dist/inbox-query.d.ts",
+      "import": "./dist/inbox-query.js"
+    },
+    "./status-data": {
+      "types": "./dist/internal/status.d.ts",
+      "import": "./dist/internal/status.js"
+    },
+    "./host-contract": {
+      "types": "./dist/host-contract.d.ts",
+      "import": "./dist/host-contract.js"
+    },
+    "./issues": {
+      "types": "./dist/issues.d.ts",
+      "import": "./dist/issues.js"
     }
   },
   "scripts": {
@@ -183,20 +203,19 @@
     "prepack": "node scripts/prepare-package.mjs"
   },
   "dependencies": {
-    "@fungi.computer/puffball": "0.20.0",
+    "@fungi.computer/puffball": "0.21.0",
     "@fungi.computer/whistle": "0.4.0",
-    "@opentui/keymap": "0.5.10",
     "@fungi.computer/capnweb": "0.12.0-fungi.0",
     "effect": "4.0.2",
     "zod": "4.4.3",
-    "@fungi.computer/stipe": "0.1.1",
     "eventsource": "5.1.1",
     "isomorphic-git": "1.42.2",
     "buffer": "6.0.3",
     "@fungi.computer/gills": "0.4.0",
     "@fungi.computer/cairn": "0.1.1",
     "@fungi.computer/sprite": "0.2.3",
-    "@fungi.computer/approvals": "0.4.0"
+    "@fungi.computer/approvals": "0.4.0",
+    "@fungi.computer/issues": "0.3.0"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.2.0",
@@ -208,6 +227,9 @@
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
       "optional": true
     }
   },
