@@ -10,6 +10,69 @@
 
 ## Type Aliases
 
+### ChromeCrumb
+
+```ts
+type ChromeCrumb = AppCrumb & object;
+```
+
+A path crumb with what choosing it (or one of its siblings) does.
+
+#### Type Declaration
+
+| Name        | Type                     | Description                                  |
+| ----------- | ------------------------ | -------------------------------------------- |
+| `select()?` | (`siblingId?`) => `void` | Activate this crumb or the selected sibling. |
+
+---
+
+### ChromeCommand
+
+```ts
+type ChromeCommand = AppHeaderCommand & object;
+```
+
+A header command with what it does.
+
+#### Type Declaration
+
+| Name    | Type         | Description                                  |
+| ------- | ------------ | -------------------------------------------- |
+| `run()` | () => `void` | Activate the command in its owning App part. |
+
+---
+
+### ChromeHistory
+
+```ts
+type ChromeHistory = Readonly<{
+  canGoBack: boolean;
+  canGoForward: boolean;
+  back: () => boolean;
+  forward: () => boolean;
+}>;
+```
+
+The App's history: Back and Forward move between places already visited.
+
+---
+
+### ChromeParts
+
+```ts
+type ChromeParts = Readonly<{
+  crumbs?: readonly ChromeCrumb[];
+  primary?: readonly ChromeCommand[];
+  menu?: readonly ChromeCommand[];
+  status?: readonly AppHeaderStatus[];
+  history?: ChromeHistory;
+}>;
+```
+
+What one part of the App adds to the window header the host draws.
+
+---
+
 ### HostNavigationOptions
 
 ```ts
@@ -31,6 +94,75 @@ type HostNavigationOptions = Readonly<{
 What an App's router can do now, and how it goes back.
 
 ## Functions
+
+### ChromeProvider()
+
+```ts
+function ChromeProvider(__namedParameters): Element;
+```
+
+An App has no chrome of its own: the host draws one header row, and each part of
+the App adds its crumbs, commands and status to it in the order the parts first
+appeared.
+
+#### Parameters
+
+| Parameter                      | Type                                                                                                                                                                                                                                                                          |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `__namedParameters`            | \{ `navigation`: \| `Readonly`\<\{ `publish`: `Promise`\<`void`\>; `onBack`: [`Disposer`](index.md#disposer); `onForward`: [`Disposer`](index.md#disposer); `onActivate`: [`Disposer`](index.md#disposer); \}\> \| `undefined`; `root`: `string`; `children`: `ReactNode`; \} |
+| `__namedParameters.navigation` | \| `Readonly`\<\{ `publish`: `Promise`\<`void`\>; `onBack`: [`Disposer`](index.md#disposer); `onForward`: [`Disposer`](index.md#disposer); `onActivate`: [`Disposer`](index.md#disposer); \}\> \| `undefined`                                                                 |
+| `__namedParameters.root`       | `string`                                                                                                                                                                                                                                                                      |
+| `__namedParameters.children`   | `ReactNode`                                                                                                                                                                                                                                                                   |
+
+#### Returns
+
+`Element`
+
+---
+
+### useChrome()
+
+```ts
+function useChrome(key, parts): void;
+```
+
+Add this part's crumbs, commands and status to the header while mounted.
+
+#### Parameters
+
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`     | `string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `parts`   | \| `Readonly`\<\{ `crumbs?`: readonly [`ChromeCrumb`](#chromecrumb)[]; `primary?`: readonly [`ChromeCommand`](#chromecommand)[]; `menu?`: readonly [`ChromeCommand`](#chromecommand)[]; `status?`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; `presentation?`: `"bead"`; `tone?`: `"error"` \| `"success"` \| `"warning"` \| `"info"` \| `"neutral"`; \}\>[]; `history?`: `Readonly`\<\{ `canGoBack`: `boolean`; `canGoForward`: `boolean`; `back`: () => `boolean`; `forward`: () => `boolean`; \}\>; \}\> \| `null` |
+
+#### Returns
+
+`void`
+
+---
+
+### useHostNavigation()
+
+```ts
+function useHostNavigation(navigation, __namedParameters): void;
+```
+
+Publish an App's navigation state to its host and own the host's Back requests
+while mounted. Pass `app?.window.navigation`; with no connected App it does
+nothing. Unmounting withdraws Back from the host chrome.
+
+#### Parameters
+
+| Parameter           | Type                                                                                                                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `navigation`        | \| `Readonly`\<\{ `publish`: `Promise`\<`void`\>; `onBack`: [`Disposer`](index.md#disposer); `onForward`: [`Disposer`](index.md#disposer); `onActivate`: [`Disposer`](index.md#disposer); \}\> \| `null` \| `undefined` |
+| `__namedParameters` | [`HostNavigationOptions`](#hostnavigationoptions)                                                                                                                                                                       |
+
+#### Returns
+
+`void`
+
+---
 
 ### useStore()
 
@@ -144,26 +276,3 @@ with useCallback; changing it replaces the catalog and its availability.
 #### Returns
 
 `WhistleRuntime`
-
----
-
-### useHostNavigation()
-
-```ts
-function useHostNavigation(navigation, __namedParameters): void;
-```
-
-Publish an App's navigation state to its host and own the host's Back requests
-while mounted. Pass `app?.window.navigation`; with no connected App it does
-nothing. Unmounting withdraws Back from the host chrome.
-
-#### Parameters
-
-| Parameter           | Type                                                                                                                                                                                                                    |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `navigation`        | \| `Readonly`\<\{ `publish`: `Promise`\<`void`\>; `onBack`: [`Disposer`](index.md#disposer); `onForward`: [`Disposer`](index.md#disposer); `onActivate`: [`Disposer`](index.md#disposer); \}\> \| `null` \| `undefined` |
-| `__namedParameters` | [`HostNavigationOptions`](#hostnavigationoptions)                                                                                                                                                                       |
-
-#### Returns
-
-`void`

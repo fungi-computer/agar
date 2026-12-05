@@ -1,5 +1,15 @@
 # @fungi.computer/agar
 
+## 0.34.0
+
+### Minor Changes
+
+- Changes since 0.33.0:
+
+  - fix(bonsai): keep review commands safe and repository tabs contained
+  - feat(bonsai): share window chrome with Trellis and move review commands into
+    it
+
 ## 0.33.0
 
 ### Minor Changes
