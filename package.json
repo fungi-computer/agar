@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.34.0",
+  "version": "0.34.1",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
@@ -215,7 +215,7 @@
     "@fungi.computer/cairn": "0.1.1",
     "@fungi.computer/sprite": "0.2.3",
     "@fungi.computer/approvals": "0.4.0",
-    "@fungi.computer/issues": "0.3.0"
+    "@fungi.computer/issues": "0.4.0"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.2.0",
