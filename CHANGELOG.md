@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.35.0
+
+### Minor Changes
+
+- Changes since 0.34.2:
+
+  - fix(shed): preserve recorded usage and native host facts
+  - feat(shed): read Computer facts and usage through both hosts
+
 ## 0.34.2
 
 ### Patch Changes

@@ -134,6 +134,8 @@ export const appErrorCodes = [
   /** Something the App needs is not set up; carries `need` for the copy. */
   "SETUP_REQUIRED",
   "TIMEOUT",
+  "BILLING_ACCESS_DENIED",
+  "COMPUTER_BUSY",
 ] as const;
 /** One closed App error code from `appErrorCodes`. */
 export type AppErrorCode = (typeof appErrorCodes)[number];
@@ -242,6 +244,14 @@ const errorCopy = {
     title: "Request cancelled",
     message:
       "It stopped before it finished. Start it again if you still want it.",
+  },
+  COMPUTER_BUSY: {
+    title: "Computer is busy",
+    message: "The Computer is busy. Check it before trying Stop again.",
+  },
+  BILLING_ACCESS_DENIED: {
+    title: "Billing access needed",
+    message: "You don't have permission to read this Computer's billing.",
   },
   CAPABILITY_DENIED: {
     title: "Access needed",

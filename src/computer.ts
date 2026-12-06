@@ -19,7 +19,12 @@ import {
   type AppFileWrite,
 } from "./files.js";
 import { reportCatchFailure } from "./failure.js";
-import { AppError, describeAppError } from "./errors.js";
+import {
+  AppError,
+  describeAppError,
+  readAppFailure,
+  type AppErrorCode,
+} from "./errors.js";
 import {
   appComputerRefusalCodeSchema,
   computerRefusalMessage,
@@ -109,9 +114,42 @@ export type ComputerInternetAccess = Schema.Schema.Type<
   typeof computerInternetAccessSchema
 >;
 
+const computerUsageNumber = Schema.Number.pipe(
+  Schema.check(Schema.isInt()),
+  Schema.check(Schema.isGreaterThanOrEqualTo(0)),
+);
+const computerUsagePeriodSchema = Schema.Struct({
+  since: computerUsageNumber,
+  until: computerUsageNumber,
+  awakeMs: computerUsageNumber,
+  amountCoefficient: computerUsageNumber,
+  recordedThrough: Schema.NullOr(computerUsageNumber),
+});
+/** Recorded usage, not an estimate; self-hosted runtimes are not billed by Fungi. */
+export const computerUsageSchema = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("recorded"),
+    today: computerUsagePeriodSchema,
+    month: computerUsagePeriodSchema,
+  }),
+  Schema.Struct({ kind: Schema.Literal("unmetered") }),
+]);
+export type ComputerUsage = Schema.Schema.Type<typeof computerUsageSchema>;
+const computerSizeFactsSchema = Schema.Struct({
+  id: Schema.Literals(["small", "default", "large", "standard-4"]),
+  vcpus: computerUsageNumber,
+  memoryGib: computerUsageNumber,
+});
+const computerHourlyRateSchema = Schema.Struct({
+  kind: Schema.Literals(["on-box-vm", "platform-container", "local"]),
+  hourlyCoefficient: computerUsageNumber,
+});
+
 export const computerInstrumentSnapshotSchema = Schema.Struct({
   computerId: Schema.NonEmptyString,
   name: Schema.NonEmptyString,
+  size: Schema.NullOr(computerSizeFactsSchema),
+  rates: Schema.Array(computerHourlyRateSchema),
   runtime: computerRuntimeStateSchema,
   backends: Schema.Array(
     Schema.Struct({
@@ -130,7 +168,7 @@ export const computerInstrumentSnapshotSchema = Schema.Struct({
       detachable: Schema.Boolean,
     }),
   ),
-  internet: computerInternetAccessSchema,
+  internet: Schema.NullOr(computerInternetAccessSchema),
 });
 export type ComputerInstrumentSnapshot = Schema.Schema.Type<
   typeof computerInstrumentSnapshotSchema
@@ -138,11 +176,21 @@ export type ComputerInstrumentSnapshot = Schema.Schema.Type<
 
 export const computerInstrumentRead: CapabilityContract<{
   read(): Promise<ComputerInstrumentSnapshot>;
+  usage(): Promise<ComputerUsage>;
 }> = defineCapability(
   "computer.instrument.read",
-  1,
+  2,
   z.lazy(() =>
     rpcHandleSchema({
+      usage: rpcMethod(
+        rpcDataSchema(
+          z
+            .unknown()
+            .transform((value) =>
+              Schema.decodeUnknownSync(computerUsageSchema)(value),
+            ),
+        ),
+      ),
       read: rpcMethod(
         rpcDataSchema(
           z
@@ -158,13 +206,23 @@ export const computerInstrumentRead: CapabilityContract<{
 
 export const computerInstrumentControl: CapabilityContract<{
   start(): Promise<ComputerRuntimeState>;
+  stop(): Promise<ComputerRuntimeState>;
   setInternetAccess(enabled: boolean): Promise<ComputerInternetAccess>;
   detachLocal(backendId: string): Promise<{ detached: boolean }>;
 }> = defineCapability(
   "computer.instrument.control",
-  1,
+  2,
   z.lazy(() =>
     rpcHandleSchema({
+      stop: rpcMethod(
+        rpcDataSchema(
+          z
+            .unknown()
+            .transform((value) =>
+              Schema.decodeUnknownSync(computerRuntimeStateSchema)(value),
+            ),
+        ),
+      ),
       start: rpcMethod(
         rpcDataSchema(
           z
@@ -211,6 +269,21 @@ export async function startInstrumentComputer(
 ): Promise<ComputerRuntimeState> {
   return Schema.decodeUnknownSync(computerRuntimeStateSchema)(
     await capabilities.require(computerInstrumentControl).start(),
+  );
+}
+
+export async function readComputerUsage(
+  capabilities: CapabilityDirectory,
+): Promise<ComputerUsage> {
+  return Schema.decodeUnknownSync(computerUsageSchema)(
+    await capabilities.require(computerInstrumentRead).usage(),
+  );
+}
+export async function stopInstrumentComputer(
+  capabilities: CapabilityDirectory,
+): Promise<ComputerRuntimeState> {
+  return Schema.decodeUnknownSync(computerRuntimeStateSchema)(
+    await capabilities.require(computerInstrumentControl).stop(),
   );
 }
 
@@ -823,4 +896,41 @@ export async function writeComputerFile(
     input.content,
     options,
   );
+}
+
+/** Decode a Computer host's closed refusal; never display its exception text. */
+export async function readComputerFailure(
+  response: Response,
+): Promise<AppError> {
+  const retryable = response.status >= 500;
+  let code: AppErrorCode = "INVALID_ARGUMENT";
+  if (retryable) code = "HOST_FAILURE";
+  else if (response.status === 401 || response.status === 403)
+    code = "CAPABILITY_DENIED";
+  else if (response.status === 413) code = "FILE_TOO_LARGE";
+  else if (response.status === 409) code = "CONFLICT";
+  if (
+    response.status === 413 ||
+    !response.headers.get("content-type")?.startsWith("application/json")
+  )
+    return new AppError("Computer operation refused", { code, retryable });
+  if (retryable) return readAppFailure(response);
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (cause) {
+    if (!(cause instanceof SyntaxError)) throw cause;
+    return new AppError("The Computer returned an invalid refusal", {
+      code: "PROTOCOL",
+      retryable: false,
+    });
+  }
+  const refused = z.object({ error: z.string() }).safeParse(body);
+  if (refused.success) {
+    if (refused.data.error === "billing_denied") code = "BILLING_ACCESS_DENIED";
+    if (refused.data.error === "busy") code = "COMPUTER_BUSY";
+    if (refused.data.error === "selection_changed") code = "SELECTION_CHANGED";
+    if (refused.data.error === "funding_required") code = "INSUFFICIENT_CREDIT";
+  }
+  return new AppError("Computer operation refused", { code, retryable });
 }
