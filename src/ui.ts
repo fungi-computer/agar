@@ -181,7 +181,8 @@ export type ComputerAccessOperation =
   | "computer.list"
   | "computer.readFile"
   | "computer.writeFile"
-  | "computer.execute";
+  | "computer.execute"
+  | "computer.create";
 
 /** Git rights an App may ask its host to grant through consent. */
 export type GitAccessOperation = "git.repository";
@@ -226,6 +227,7 @@ export const APP_RIGHTS: readonly AppRight[] = [
   "computer.readFile",
   "computer.writeFile",
   "computer.execute",
+  "computer.create",
   "git.repository",
   "workflow.publish",
   "workflow.arm",

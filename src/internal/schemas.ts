@@ -128,6 +128,7 @@ const permissionsSchema = Schema.Struct({
   "computer.readFile": rightState,
   "computer.writeFile": rightState,
   "computer.execute": rightState,
+  "computer.create": rightState,
   "git.repository": rightState,
   "workflow.publish": rightState,
   "workflow.arm": rightState,
@@ -373,8 +374,9 @@ const permissionRequestSchema = Schema.Struct({
         "computer.readFile",
         "computer.writeFile",
         "computer.execute",
+        "computer.create",
       ]),
-    ).pipe(Schema.check(Schema.isMaxLength(4))),
+    ).pipe(Schema.check(Schema.isMaxLength(5))),
   ),
   git: operationList(["git.repository"]),
   workflows: operationList([

@@ -250,12 +250,29 @@ and replaces them atomically; a changed file raises `AppError` with code
 unconditional write for an explicit overwrite action.
 
 The Computer instrument has separate `computer.instrument.read` and
-`computer.instrument.control` handles. `readComputerInstrument` returns the
-selected Computer's runtime, attached backends and resolved Internet state;
-`startInstrumentComputer`, `setInstrumentInternetAccess` and
-`detachInstrumentLocalBackend` require control. The host exposes those handles
+`computer.instrument.control` handles, both at version 2.
+`readComputerInstrument` returns the selected Computer's runtime, size, hourly
+rates, attached backends and resolved Internet state; `readComputerUsage`
+returns its recorded usage for the current UTC day and month, or `unmetered`
+where the host does not bill. `startInstrumentComputer`,
+`stopInstrumentComputer`, `setInstrumentInternetAccess` and
+`detachInstrumentLocalBackend` require control. A member the host does not let
+stop a Computer receives `CAPABILITY_DENIED`. The host exposes those handles
 only with the corresponding Computer grant and rechecks the member, App and
 Computer owner on each operation.
+
+`computer.fleet.create` lets an App offer New Computer. `readComputerSizeOffers`
+returns the sizes the host offers with their hourly prices (null where the host
+does not bill), and `createFleetComputer` takes
+`{ name, size, internet, requestId }`; the App mints the `requestId` once per
+submit, so a repeated request creates one Computer. The host registers the
+handle only when the App's Release declares `computer.create`, its install grant
+includes it (the consent reads "Create Computers for this Team, billed while
+awake"), and the member's own admission lets them create Computers, so an App
+that finds it absent shows no control. A refusal (no credit, a Team limit, a
+taken name) comes back as data with its cause and a plain sentence, never as
+host text. On success the host opens the new Computer in the App's window where
+the App is granted it.
 
 ### Opening other Apps and App roles
 

@@ -27,7 +27,12 @@ import {
 } from "./errors.js";
 import {
   appComputerRefusalCodeSchema,
+  computerCreateOutcomeSchema,
   computerRefusalMessage,
+  computerSizeOfferSchema,
+  type ComputerCreateInput,
+  type ComputerCreateOutcome,
+  type ComputerSizeHostOffer,
 } from "./computer-contracts.js";
 
 export const computerListingSchema = Schema.Struct({
@@ -255,6 +260,41 @@ export const computerInstrumentControl: CapabilityContract<{
     }),
   ),
 );
+
+/**
+ * Create a Computer for the Team, as the signed-in member. A host registers
+ * this only for a member its own admission lets create Computers, so an App
+ * that finds it absent shows no New Computer control. A refusal is data
+ * naming its cause, never a thrown host message.
+ */
+export const computerFleetCreate: CapabilityContract<{
+  offers(): Promise<readonly ComputerSizeHostOffer[]>;
+  create(input: ComputerCreateInput): Promise<ComputerCreateOutcome>;
+}> = defineCapability(
+  "computer.fleet.create",
+  1,
+  z.lazy(() =>
+    rpcHandleSchema({
+      offers: rpcMethod(rpcDataSchema(z.array(computerSizeOfferSchema).max(8))),
+      create: rpcMethod(rpcDataSchema(computerCreateOutcomeSchema)),
+    }),
+  ),
+);
+
+/** The sizes this host offers, with their hourly prices where it bills. */
+export async function readComputerSizeOffers(
+  capabilities: CapabilityDirectory,
+): Promise<readonly ComputerSizeHostOffer[]> {
+  return capabilities.require(computerFleetCreate).offers();
+}
+
+/** Create a Computer through the host's own admission; see {@link computerFleetCreate}. */
+export async function createFleetComputer(
+  capabilities: CapabilityDirectory,
+  input: ComputerCreateInput,
+): Promise<ComputerCreateOutcome> {
+  return capabilities.require(computerFleetCreate).create(input);
+}
 
 export async function readComputerInstrument(
   capabilities: CapabilityDirectory,

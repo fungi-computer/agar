@@ -16,7 +16,7 @@ import {
   computerRefusalMessage,
 } from "./computer-contracts.js";
 
-it("exports only public Computer outcomes, not host credential contracts", () => {
+it("exports only public Computer outcomes and create contracts, not host credential contracts", () => {
   expect(Object.keys(computerContracts).sort()).toEqual(
     [
       "appComputerAdmissionRefusalSchema",
@@ -30,6 +30,12 @@ it("exports only public Computer outcomes, not host credential contracts", () =>
       "appComputerUnavailableSchema",
       "connectorOperationBudgetKindSchema",
       "computerContainerSleepAfterMs",
+      "computerCreateInputSchema",
+      "computerCreateOutcomeSchema",
+      "computerSizeCatalog",
+      "computerSizeOfferSchema",
+      "computerSizeOrder",
+      "computerSizeResourcesText",
       "computerIdleSleepAfterText",
       "computerQueueNotice",
       "computerRefusalMessage",

@@ -2352,7 +2352,8 @@ type ComputerAccessOperation =
   | "computer.list"
   | "computer.readFile"
   | "computer.writeFile"
-  | "computer.execute";
+  | "computer.execute"
+  | "computer.create";
 ```
 
 Computer rights an App may ask its host to grant through consent.

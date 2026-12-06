@@ -254,3 +254,76 @@ export function computerIdleSleepAfterText(
   const minutes = Math.round(windowMs / minuteMs);
   return minutes === 1 ? "a minute" : `${String(minutes)} minutes`;
 }
+
+/** One Computer size as a person reads it, before any host prices it. */
+export const computerSizeCatalog = /* @__PURE__ */ Object.freeze({
+  small: { label: "Small", vcpus: 2, memoryGib: 4 },
+  default: { label: "Default", vcpus: 4, memoryGib: 8 },
+  large: { label: "Large", vcpus: 8, memoryGib: 16 },
+} as const);
+
+/** A Computer size id, chosen once at creation. */
+export type ComputerSizeId = keyof typeof computerSizeCatalog;
+
+/** The sizes in the order a person is offered them. */
+export const computerSizeOrder = ["small", "default", "large"] as const;
+
+/** "2 vCPU, 4 GiB". */
+export function computerSizeResourcesText(size: ComputerSizeId): string {
+  const { vcpus, memoryGib } = computerSizeCatalog[size];
+  return `${String(vcpus)} vCPU, ${String(memoryGib)} GiB`;
+}
+
+/**
+ * What a person chooses to create a Computer: an optional name (the host
+ * names a blank one), a size, and whether it starts with internet access.
+ * Tourtois's Settings form and Shed's New Computer form both read this one
+ * schema.
+ */
+export const computerCreateInputSchema = /* @__PURE__ */ z.object({
+  name: z.string().trim().max(256, "Use at most 256 characters.").optional(),
+  size: z.enum(computerSizeOrder),
+  internet: z.boolean(),
+  /** One identity per submit, so a repeated request creates one Computer. */
+  requestId: z.string().min(1).max(256),
+});
+/** What a person chose when creating a Computer. */
+export type ComputerCreateInput = z.output<typeof computerCreateInputSchema>;
+
+/** One size a host offers, with its hourly price when the host bills for it. */
+export const computerSizeOfferSchema = /* @__PURE__ */ z.strictObject({
+  id: z.enum(computerSizeOrder),
+  /** US dollars per hour awake; null where the host does not bill. */
+  hourlyUsd: z.number().nonnegative().nullable(),
+});
+/** One size a host offers. */
+export type ComputerSizeHostOffer = z.output<typeof computerSizeOfferSchema>;
+
+/** Why a host refused to create a Computer, in words a person can act on. */
+export const computerCreateOutcomeSchema = /* @__PURE__ */ z.union([
+  z.strictObject({
+    kind: z.literal("created"),
+    computer: z.strictObject({
+      computerId: z.string().min(1),
+      name: z.string().min(1),
+      size: z.enum(computerSizeOrder),
+    }),
+  }),
+  z.strictObject({
+    kind: z.literal("refused"),
+    cause: z.enum([
+      "funding_required",
+      "limit_reached",
+      "name_taken",
+      "not_allowed",
+      "invalid",
+      "unavailable",
+    ]),
+    /** The host's own plain sentence naming the cause. */
+    message: z.string().min(1).max(500),
+  }),
+]);
+/** The host's answer to a create request. */
+export type ComputerCreateOutcome = z.output<
+  typeof computerCreateOutcomeSchema
+>;
