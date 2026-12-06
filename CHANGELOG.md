@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.37.0
+
+### Minor Changes
+
+- Changes since 0.36.0:
+
+  - feat(grove): retire the chat widget; Grove is one window
+
 ## 0.36.0
 
 ### Minor Changes

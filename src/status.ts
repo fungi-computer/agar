@@ -2,24 +2,6 @@ import type { AppStatusAction, AppStatusItem } from "./ui.js";
 import { APP_STATUS_TEXT_MAX } from "./ui.js";
 
 /**
- * The status items a floating chat widget (Grove's chat Gill) and its host
- * shell exchange: each a plain item with one of these fixed ids. Both sides
- * import this one list, so a rename cannot silently drop a signal.
- */
-export const CHAT_STATUS_ITEM_IDS = {
-  /** The widget's Agent id, text. */
-  agent: "agent-id",
-  /** `idle`, `thinking` or `speaking`, text. */
-  activity: "agent-activity",
-  /** `yes` or `no`: a settled turn nobody has seen, text. */
-  unread: "agent-unread",
-  /** The widget's "Open in Grove" action, a button. */
-  openInGrove: "open-in-grove",
-  /** The conversation menu, a menu. */
-  options: "conversation-options",
-} as const;
-
-/**
  * Control, separator, zero-width and bidi characters: anything that could
  * break one line of host chrome or reorder what it says.
  */
