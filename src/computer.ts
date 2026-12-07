@@ -18,6 +18,7 @@ import {
   type AppFileRead,
   type AppFileWrite,
 } from "./files.js";
+import { restoringAppError } from "./internal/app-error.js";
 import { reportCatchFailure } from "./failure.js";
 import {
   AppError,
@@ -302,7 +303,9 @@ export async function readComputerInstrument(
   capabilities: CapabilityDirectory,
 ): Promise<ComputerInstrumentSnapshot> {
   return Schema.decodeUnknownSync(computerInstrumentSnapshotSchema)(
-    await capabilities.require(computerInstrumentRead).read(),
+    await restoringAppError(() =>
+      capabilities.require(computerInstrumentRead).read(),
+    ),
   );
 }
 
@@ -310,7 +313,9 @@ export async function startInstrumentComputer(
   capabilities: CapabilityDirectory,
 ): Promise<ComputerRuntimeState> {
   return Schema.decodeUnknownSync(computerRuntimeStateSchema)(
-    await capabilities.require(computerInstrumentControl).start(),
+    await restoringAppError(() =>
+      capabilities.require(computerInstrumentControl).start(),
+    ),
   );
 }
 
@@ -318,14 +323,18 @@ export async function readComputerUsage(
   capabilities: CapabilityDirectory,
 ): Promise<ComputerUsage> {
   return Schema.decodeUnknownSync(computerUsageSchema)(
-    await capabilities.require(computerInstrumentRead).usage(),
+    await restoringAppError(() =>
+      capabilities.require(computerInstrumentRead).usage(),
+    ),
   );
 }
 export async function stopInstrumentComputer(
   capabilities: CapabilityDirectory,
 ): Promise<ComputerRuntimeState> {
   return Schema.decodeUnknownSync(computerRuntimeStateSchema)(
-    await capabilities.require(computerInstrumentControl).stop(),
+    await restoringAppError(() =>
+      capabilities.require(computerInstrumentControl).stop(),
+    ),
   );
 }
 
@@ -334,9 +343,11 @@ export async function setInstrumentInternetAccess(
   enabled: boolean,
 ): Promise<ComputerInternetAccess> {
   return Schema.decodeUnknownSync(computerInternetAccessSchema)(
-    await capabilities
-      .require(computerInstrumentControl)
-      .setInternetAccess(enabled),
+    await restoringAppError(() =>
+      capabilities
+        .require(computerInstrumentControl)
+        .setInternetAccess(enabled),
+    ),
   );
 }
 
@@ -345,9 +356,9 @@ export async function detachInstrumentLocalBackend(
   backendId: string,
 ): Promise<{ detached: boolean }> {
   return Schema.decodeUnknownSync(Schema.Struct({ detached: Schema.Boolean }))(
-    await capabilities
-      .require(computerInstrumentControl)
-      .detachLocal(backendId),
+    await restoringAppError(() =>
+      capabilities.require(computerInstrumentControl).detachLocal(backendId),
+    ),
   );
 }
 

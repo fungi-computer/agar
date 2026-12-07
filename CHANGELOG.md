@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.38.1
+
+### Patch Changes
+
+- Changes since 0.38.0:
+
+  - fix(agar): keep a Computer host's stated cause across RPC
+
 ## 0.38.0
 
 ### Minor Changes
