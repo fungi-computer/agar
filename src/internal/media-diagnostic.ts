@@ -29,6 +29,10 @@ const mediaServiceFailures = [
   "too_large",
   "unreachable",
   "invalid_response",
+  /** The service was interrupted partway; whether the output existed is unknown. */
+  "interrupted",
+  /** The output was generated but could not be stored. */
+  "not_saved",
 ] as const;
 /** Longest provider sentence kept; the host decodes it before it crosses. */
 export const mediaProviderDetailMax = 160;

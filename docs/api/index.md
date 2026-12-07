@@ -1172,6 +1172,10 @@ type AppReadyMessage =
       type: typeof APP_READY_TYPE;
     }
   | {
+      protocolVersion: 3;
+      type: typeof APP_READY_V3_TYPE;
+    }
+  | {
       protocolVersion: 2;
       type: typeof APP_READY_V2_TYPE;
     };
@@ -2565,6 +2569,7 @@ type AppHeaderCommand = Readonly<{
   variant?: "primary" | "outline" | "ghost";
   tone?: "destructive";
   disabled?: boolean;
+  hint?: string;
 }>;
 ```
 
@@ -2743,9 +2748,9 @@ const FungiDelegationReplySchema: ZodLazy<
       commandId: ZodLazy<ZodString>;
       outcome: ZodEnum<{
         cancelled: "cancelled";
+        interrupted: "interrupted";
         completed: "completed";
         failed: "failed";
-        interrupted: "interrupted";
         outcome_unknown: "outcome_unknown";
       }>;
       diagnostic: ZodOptional<ZodString>;
@@ -2794,9 +2799,9 @@ const FungiMessageMetaSchema: ZodObject<{
         commandId: ZodLazy<ZodString>;
         outcome: ZodEnum<{
            cancelled: ...;
+           interrupted: ...;
            completed: ...;
            failed: ...;
-           interrupted: ...;
            outcome_unknown: ...;
         }>;
         diagnostic: ZodOptional<ZodString>;
@@ -3512,31 +3517,44 @@ The pending-delivery refusal shared by admission and the shell.
 ### APP\_PROTOCOL\_VERSION
 
 ```ts
-const APP_PROTOCOL_VERSION: 3;
+const APP_PROTOCOL_VERSION: 4;
 ```
 
-Current App protocol. Version 3 adds computerName to the strict context wire.
+Current App protocol. Version 3 adds computerName to the strict context wire;
+version 4 adds the Team's setup completion and a queued first Computer
+(`setup.completion`, `setup.computer`).
 
 ---
 
 ### APP\_PROTOCOL\_VERSIONS
 
 ```ts
-const APP_PROTOCOL_VERSIONS: readonly [2, 3];
+const APP_PROTOCOL_VERSIONS: readonly [2, 3, 4];
 ```
 
-Published Apps and self-hosted Oysters can independently remain on protocol 2.
+Published Apps and self-hosted Oysters can independently remain on protocol 2 or
+3; each is sent only the context fields its strict grammar knows.
 
 ---
 
 ### APP\_READY\_TYPE
 
 ```ts
-const APP_READY_TYPE: "fungi.app.ready.v3";
+const APP_READY_TYPE: "fungi.app.ready.v4";
 ```
 
-Old hosts ignore this tag rather than reject a v3 value in their strict v2
-message.
+Older hosts ignore this tag rather than reject a v4 value in their strict
+messages.
+
+---
+
+### APP\_READY\_V3\_TYPE
+
+```ts
+const APP_READY_V3_TYPE: "fungi.app.ready.v3";
+```
+
+The exact readiness tag understood by published protocol-3 hosts.
 
 ---
 
@@ -3855,6 +3873,8 @@ const mediaGenerationFailureSchema: Struct<{
               "too_large",
               "unreachable",
               "invalid_response",
+              "interrupted",
+              "not_saved",
             ]
           >;
         }>,
@@ -4229,9 +4249,9 @@ function messageDelegationReply(meta):
       commandId: string;
       outcome:
         | "cancelled"
+        | "interrupted"
         | "completed"
         | "failed"
-        | "interrupted"
         | "outcome_unknown";
       diagnostic?: string;
       waitingOnYou?: object[];
@@ -4257,7 +4277,7 @@ other line, including text that merely looks like a reply.
   agentId: string;
   sessionId: string;
   commandId: string;
-  outcome: "cancelled" | "completed" | "failed" | "interrupted" | "outcome_unknown";
+  outcome: "cancelled" | "interrupted" | "completed" | "failed" | "outcome_unknown";
   diagnostic?: string;
   waitingOnYou?: object[];
 }
@@ -4268,7 +4288,7 @@ other line, including text that merely looks like a reply.
 | `agentId`       | `string`                                                                               | `identifier`  | -                                                                        |
 | `sessionId`     | `string`                                                                               | `identifier`  | -                                                                        |
 | `commandId`     | `string`                                                                               | `identifier`  | -                                                                        |
-| `outcome`       | `"cancelled"` \| `"completed"` \| `"failed"` \| `"interrupted"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
+| `outcome`       | `"cancelled"` \| `"interrupted"` \| `"completed"` \| `"failed"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
 | `diagnostic?`   | `string`                                                                               | -             | Bounded, single-line terminal diagnostic for work that did not complete. |
 | `waitingOnYou?` | `object`[]                                                                             | -             | Open items of the replying Session that now wait on the recipient.       |
 

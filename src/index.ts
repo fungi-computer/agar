@@ -128,6 +128,7 @@ export {
   APP_PROTOCOL_VERSIONS,
   APP_READY_TYPE,
   APP_READY_V2_TYPE,
+  APP_READY_V3_TYPE,
 } from "./internal/protocol.js";
 export type {
   AppProtocolVersion,

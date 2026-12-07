@@ -44,6 +44,8 @@ export type AppHeaderCommand = Readonly<{
   /** A menu command that removes or discards something. */
   tone?: "destructive";
   disabled?: boolean;
+  /** Plain-language reason for an unavailable command. */
+  hint?: string;
 }>;
 
 /** A quiet fact about the view, shown as muted text with a status bead. */

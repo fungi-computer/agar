@@ -1,5 +1,38 @@
 # @fungi.computer/agar
 
+## 0.38.0
+
+### Minor Changes
+
+- Changes since 0.37.1:
+
+  - fix(agar): connect at the highest ready offer in a batch
+  - fix(agar): move setup completion and a queued computer to protocol 4
+  - fix(hub): give hosted apps the team's setup facts
+  - fix(hub): keep service stop's 503 and drop the unreachable stop_exhausted
+  - fix(hub): answer every Stop 503 with JSON and name a refusal truthfully
+  - fix(agar): decode Stop failure causes with a schema
+  - feat(agar): word a Computer's typed 503 state and keep the cause it states
+  - fix(agar): read a Computer 503 body without a dropped catch
+  - fix(prints): offer Retry only where it can help and word an interruption
+    neutrally
+  - fix(agar): carry the cause a Computer states when it will not answer
+  - fix(repository): attach only a closed projection where a failure can carry a
+    credential
+  - fix(repository): count Effect.try catches and bare mapper calls, keep
+    secrets out of causes
+  - fix(darkroom): name a video generation that was interrupted or could not be
+    stored
+  - feat(repository): count errors rebuilt without their cause
+  - fix(shed): preserve Computer Stop failure causes
+  - feat(bonsai): bring files diff and merge readiness together
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.22.2
+  - @fungi.computer/approvals@0.4.3
+
 ## 0.37.1
 
 ### Patch Changes

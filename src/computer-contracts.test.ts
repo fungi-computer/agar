@@ -39,6 +39,7 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "computerIdleSleepAfterText",
       "computerQueueNotice",
       "computerRefusalMessage",
+      "computerUnreachableMessage",
       "connectorOperationBudgetRefusalSchema",
     ].sort(),
   );
@@ -146,7 +147,7 @@ it("words every Computer refusal code as a plain sentence, never the code", () =
     expect(sentence).not.toContain("ref");
   }
   expect(computerRefusalMessage("unavailable", "req_123")).toBe(
-    "The Computer didn't answer, and we don't know why yet (ref req_123).",
+    "Your Computer isn't answering right now (ref req_123).",
   );
   expect(computerRefusalMessage("capacity")).toBe(
     "The Computer's host is full right now. Try again in a minute.",

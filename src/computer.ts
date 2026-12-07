@@ -28,8 +28,10 @@ import {
 import {
   appComputerRefusalCodeSchema,
   computerCreateOutcomeSchema,
+  computerQueueNotice,
   computerRefusalMessage,
   computerSizeOfferSchema,
+  computerUnreachableMessage,
   type ComputerCreateInput,
   type ComputerCreateOutcome,
   type ComputerSizeHostOffer,
@@ -629,6 +631,13 @@ export type ComputerRefusal = Readonly<{
   action: "setup" | "grant" | "retry";
 }>;
 
+/** A typed App error whose Computer host stated its own sentence. */
+const computerStatedFailureSchema = Schema.Struct({
+  name: Schema.Literal("AppError"),
+  reason: Schema.optional(Schema.String),
+  detail: Schema.optional(Schema.String),
+});
+
 /** A Computer refusal an App method returned as its value. */
 const computerRefusalValue = Schema.Struct({
   error: Schema.Literals(appComputerRefusalCodeSchema.options),
@@ -651,7 +660,24 @@ export function describeComputerRefusal(cause: unknown): ComputerRefusal {
       ? { reason: "not-granted", message, action: "grant" }
       : { reason: "failed", message, action: "retry" };
   }
-  const described = describeAppError(cause);
+  const stated = Schema.decodeUnknownOption(computerStatedFailureSchema)(cause);
+  if (
+    Option.isSome(stated) &&
+    stated.value.reason === undefined &&
+    stated.value.detail !== undefined &&
+    stated.value.detail.trim() !== ""
+  )
+    return {
+      reason: "failed",
+      message: stated.value.detail.slice(0, computerDetailMax),
+      action: "retry",
+    };
+  const described = describeAppError(cause, {
+    HOST_FAILURE: {
+      title: "Computer not answering",
+      message: computerUnreachableMessage,
+    },
+  });
   if (described.action === "setup")
     return {
       reason: "no-runtime",
@@ -938,6 +964,97 @@ export async function writeComputerFile(
   );
 }
 
+/**
+ * What the Hub's Computer door says with a 5xx: a code, and for a Computer on
+ * its way up a typed `state` and queue `position`. Any code this does not
+ * name decodes too and falls through to the App backend refusal reader.
+ */
+const computerRefusalBodySchema = Schema.fromJsonString(
+  Schema.Struct({
+    error: Schema.String,
+    state: Schema.optional(Schema.Literals(["starting", "queued"])),
+    position: Schema.optional(
+      Schema.Number.pipe(
+        Schema.check(Schema.isInt()),
+        Schema.check(Schema.isGreaterThan(0)),
+      ),
+    ),
+    reason: Schema.optional(
+      Schema.String.pipe(Schema.check(Schema.isMaxLength(500))),
+    ),
+  }),
+);
+
+/** The longest stated sentence a failure keeps. */
+const computerDetailMax = 200;
+
+/**
+ * The typed failure for a Computer's own 5xx refusal, carrying the cause it
+ * stated, or null for a code that is not a Computer cause. A bare
+ * `unavailable` (no state, no reason) stays a plain retryable host failure:
+ * the host did not say why.
+ */
+function computerUnavailableFailure(
+  body: Schema.Schema.Type<typeof computerRefusalBodySchema>,
+): AppError | null {
+  const { error, reason, state, position } = body;
+  const stated = (detail: string, retryable: boolean) =>
+    new AppError("Computer operation refused", {
+      code: "HOST_FAILURE",
+      retryable,
+      detail: detail.slice(0, computerDetailMax),
+    });
+  switch (error) {
+    case "boot_failed":
+      return stated(
+        reason === undefined || reason === ""
+          ? "Your Computer didn't start."
+          : `Your Computer didn't start: ${reason.replace(/\.+$/u, "")}.`,
+        false,
+      );
+    case "capacity":
+      return stated(reason ?? computerRefusalMessage("capacity"), false);
+    case "no_backend":
+      return stated(
+        "This Computer has no machine to run commands on. Its files are still available.",
+        false,
+      );
+    // A Stop the host could not finish: its closed 503 cause.
+    case "save_failed":
+      return new AppError("Computer Stop did not finish", {
+        code: "COMPUTER_SAVE_FAILED",
+        retryable: true,
+      });
+    case "stop_failed":
+      return new AppError("Computer Stop did not finish", {
+        code: "COMPUTER_STOP_FAILED",
+        retryable: true,
+      });
+    case "backend_unavailable":
+      return stated(computerRefusalMessage("backend_unavailable"), true);
+    case "unavailable":
+      if (state === "queued" && position !== undefined)
+        return stated(
+          `Your Computer is starting. ${computerQueueNotice(position)}`,
+          true,
+        );
+      if (state !== undefined)
+        return stated("Your Computer is starting.", true);
+      if (reason === undefined || reason === "")
+        return new AppError("Computer operation refused", {
+          code: "HOST_FAILURE",
+          retryable: true,
+        });
+      return stated(reason, true);
+    default:
+      return null;
+  }
+}
+
+const hostRefusalCodeSchema = z.object({
+  error: z.string().regex(/^[a-z][a-z_]{0,63}$/u),
+});
+
 /** Decode a Computer host's closed refusal; never display its exception text. */
 export async function readComputerFailure(
   response: Response,
@@ -948,29 +1065,54 @@ export async function readComputerFailure(
   else if (response.status === 401 || response.status === 403)
     code = "CAPABILITY_DENIED";
   else if (response.status === 413) code = "FILE_TOO_LARGE";
-  else if (response.status === 409) code = "CONFLICT";
+  else if (response.status === 409) code = "COMPUTER_REFUSED";
   if (
     response.status === 413 ||
     !response.headers.get("content-type")?.startsWith("application/json")
   )
     return new AppError("Computer operation refused", { code, retryable });
-  if (retryable) return readAppFailure(response);
   let body: unknown;
   try {
-    body = await response.json();
+    body = await response.clone().json();
   } catch (cause) {
     if (!(cause instanceof SyntaxError)) throw cause;
+    if (retryable) return readAppFailure(response);
     return new AppError("The Computer returned an invalid refusal", {
       code: "PROTOCOL",
       retryable: false,
     });
   }
   const refused = z.object({ error: z.string() }).safeParse(body);
+  if (retryable) {
+    // The Computer door's own 503 states its cause (a typed start state, a
+    // boot failure, a Stop that did not finish); decode that first and let an
+    // App backend's refusal shape take anything else.
+    const stated = Schema.decodeUnknownOption(computerRefusalBodySchema)(
+      await response.clone().text(),
+    );
+    const typed = Option.isSome(stated)
+      ? computerUnavailableFailure(stated.value)
+      : null;
+    if (typed !== null) return typed;
+    return readAppFailure(response);
+  }
   if (refused.success) {
     if (refused.data.error === "billing_denied") code = "BILLING_ACCESS_DENIED";
     if (refused.data.error === "busy") code = "COMPUTER_BUSY";
     if (refused.data.error === "selection_changed") code = "SELECTION_CHANGED";
-    if (refused.data.error === "funding_required") code = "INSUFFICIENT_CREDIT";
+    if (
+      refused.data.error === "funding_required" ||
+      refused.data.error === "unfunded"
+    )
+      code = "INSUFFICIENT_CREDIT";
   }
-  return new AppError("Computer operation refused", { code, retryable });
+  // A 409 that names no known cause says only that the Computer refused, with
+  // the host's own code (a short snake_case word) for the log.
+  const hostCode = hostRefusalCodeSchema.safeParse(body);
+  return new AppError(
+    code === "COMPUTER_REFUSED" && hostCode.success
+      ? `Computer operation refused (${hostCode.data.error})`
+      : "Computer operation refused",
+    { code, retryable },
+  );
 }

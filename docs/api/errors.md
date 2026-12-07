@@ -75,7 +75,10 @@ readonly code:
   | "SETUP_REQUIRED"
   | "TIMEOUT"
   | "BILLING_ACCESS_DENIED"
-  | "COMPUTER_BUSY";
+  | "COMPUTER_BUSY"
+  | "COMPUTER_SAVE_FAILED"
+  | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_REFUSED";
 ```
 
 ##### retryable
@@ -121,6 +124,14 @@ readonly ref: string | undefined;
 ```
 
 The log reference for this failure, when the host supplied one.
+
+##### detail
+
+```ts
+readonly detail: string | undefined;
+```
+
+The host's own plain sentence for this failure, when it stated one.
 
 ##### where
 
@@ -230,7 +241,9 @@ type MediaServiceFailure =
   | "rate_limited"
   | "too_large"
   | "unreachable"
-  | "invalid_response";
+  | "invalid_response"
+  | "interrupted"
+  | "not_saved";
 ```
 
 Why the host's own media service failed, in the closed set Prints can explain.
@@ -314,6 +327,16 @@ readonly optional ref?: string;
 
 Names this failure in the host's logs, shown with causes that are our bug.
 
+##### detail?
+
+```ts
+readonly optional detail?: string;
+```
+
+One plain sentence a Computer host stated for its own failure, such as a boot
+failure. Only Computer chrome words it (`describeComputerRefusal`); generic App
+error copy never shows it.
+
 ##### where?
 
 ```ts
@@ -394,6 +417,9 @@ const appErrorCodes: readonly [
   "TIMEOUT",
   "BILLING_ACCESS_DENIED",
   "COMPUTER_BUSY",
+  "COMPUTER_SAVE_FAILED",
+  "COMPUTER_STOP_FAILED",
+  "COMPUTER_REFUSED",
 ];
 ```
 
@@ -473,10 +499,10 @@ prerequisites, so they can accompany a non-retryable operation.
 
 #### Parameters
 
-| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `overrides?` | `Partial`\<`Record`\< \| `"APP_CONFIGURATION_FAILED"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DELIVERY_PENDING"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> |
+| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `overrides?` | `Partial`\<`Record`\< \| `"APP_CONFIGURATION_FAILED"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DELIVERY_PENDING"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_REFUSED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> |
 
 #### Returns
 

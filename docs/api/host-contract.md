@@ -1758,6 +1758,12 @@ Re-exports [APP_READY_V2_TYPE](index.md#app_ready_v2_type)
 
 ---
 
+### APP\_READY\_V3\_TYPE
+
+Re-exports [APP_READY_V3_TYPE](index.md#app_ready_v3_type)
+
+---
+
 ### AppProtocolVersion
 
 Re-exports [AppProtocolVersion](index.md#appprotocolversion)

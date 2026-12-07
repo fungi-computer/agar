@@ -59,6 +59,7 @@ function commandData(item: ChromeCommand): AppHeaderCommand {
   if (item.variant !== undefined) data = { ...data, variant: item.variant };
   if (item.tone !== undefined) data = { ...data, tone: item.tone };
   if (item.disabled !== undefined) data = { ...data, disabled: item.disabled };
+  if (item.hint !== undefined) data = { ...data, hint: item.hint };
   return data;
 }
 

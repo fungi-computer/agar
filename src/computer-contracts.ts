@@ -164,6 +164,13 @@ export const appComputerPlainRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   ]),
 );
 
+/**
+ * What every surface says when the Computer did not answer and nothing more is
+ * known. Retrying later is the right answer, so it never advises reloading.
+ */
+export const computerUnreachableMessage =
+  "Your Computer isn't answering right now.";
+
 /** " (ref abc)" for an unknown cause, so a report maps to its log line. */
 function refSuffix(ref: string | undefined): string {
   return ref === undefined || ref === "" ? "" : ` (ref ${ref})`;
@@ -198,7 +205,7 @@ const computerRefusalCopy = {
   backend_unavailable: () =>
     "The machine behind this Computer isn't available right now. Try again shortly.",
   unavailable: (ref) =>
-    `The Computer didn't answer, and we don't know why yet${refSuffix(ref)}.`,
+    `${computerUnreachableMessage.replace(/\.$/u, "")}${refSuffix(ref)}.`,
 } satisfies Readonly<
   Record<AppComputerRefusalCode, (ref: string | undefined) => string>
 >;

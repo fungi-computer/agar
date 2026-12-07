@@ -42,8 +42,8 @@ function checkedOwnerPrefix(prefix: string): string {
     if (prefix !== `git:${JSON.stringify(owner)}:`)
       throw new RangeError("Invalid Git material owner");
     return prefix;
-  } catch {
-    throw new RangeError("Invalid Git material owner");
+  } catch (cause) {
+    throw new RangeError("Invalid Git material owner", { cause });
   }
 }
 const encoder = new TextEncoder();

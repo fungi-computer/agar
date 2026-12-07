@@ -31,14 +31,23 @@ import type { AppErrorData } from "./app-error.js";
 import type { RpcResult } from "./result.js";
 import type { WhistleFailure } from "@fungi.computer/whistle";
 
-/** Current App protocol. Version 3 adds computerName to the strict context wire. */
-export const APP_PROTOCOL_VERSION = 3 as const;
-/** Published Apps and self-hosted Oysters can independently remain on protocol 2. */
-export const APP_PROTOCOL_VERSIONS = [2, APP_PROTOCOL_VERSION] as const;
+/**
+ * Current App protocol. Version 3 adds computerName to the strict context wire;
+ * version 4 adds the Team's setup completion and a queued first Computer
+ * (`setup.completion`, `setup.computer`).
+ */
+export const APP_PROTOCOL_VERSION = 4 as const;
+/**
+ * Published Apps and self-hosted Oysters can independently remain on protocol 2
+ * or 3; each is sent only the context fields its strict grammar knows.
+ */
+export const APP_PROTOCOL_VERSIONS = [2, 3, APP_PROTOCOL_VERSION] as const;
 /** A protocol version supported by both the App and host adapters. */
 export type AppProtocolVersion = (typeof APP_PROTOCOL_VERSIONS)[number];
-/** Old hosts ignore this tag rather than reject a v3 value in their strict v2 message. */
-export const APP_READY_TYPE = "fungi.app.ready.v3" as const;
+/** Older hosts ignore this tag rather than reject a v4 value in their strict messages. */
+export const APP_READY_TYPE = "fungi.app.ready.v4" as const;
+/** The exact readiness tag understood by published protocol-3 hosts. */
+export const APP_READY_V3_TYPE = "fungi.app.ready.v3" as const;
 /** The exact readiness tag understood by published protocol-2 hosts. */
 export const APP_READY_V2_TYPE = "fungi.app.ready" as const;
 /** Message type the host posts to hand the App its RPC MessagePort. */
@@ -139,6 +148,10 @@ export type AppReadyMessage =
   | {
       readonly protocolVersion: typeof APP_PROTOCOL_VERSION;
       readonly type: typeof APP_READY_TYPE;
+    }
+  | {
+      readonly protocolVersion: 3;
+      readonly type: typeof APP_READY_V3_TYPE;
     }
   | {
       readonly protocolVersion: 2;

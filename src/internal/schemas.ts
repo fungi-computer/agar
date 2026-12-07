@@ -72,6 +72,7 @@ import {
   APP_PROTOCOL_VERSIONS,
   APP_READY_TYPE,
   APP_READY_V2_TYPE,
+  APP_READY_V3_TYPE,
   type AppConnectMessage,
   type AppReadyMessage,
   type CommandInvocationWire,
@@ -278,6 +279,7 @@ const headerCommandSchema = Schema.Struct({
   variant: Schema.optional(Schema.Literals(["primary", "outline", "ghost"])),
   tone: Schema.optional(Schema.Literal("destructive")),
   disabled: Schema.optional(Schema.Boolean),
+  hint: Schema.optional(navigationLabelSchema),
 });
 const commandsSchema = (maximum: number) =>
   Schema.Array(headerCommandSchema).pipe(
@@ -414,6 +416,10 @@ const readySchema = Schema.Union([
   Schema.Struct({
     protocolVersion: Schema.Literal(APP_PROTOCOL_VERSION),
     type: Schema.Literal(APP_READY_TYPE),
+  }),
+  Schema.Struct({
+    protocolVersion: Schema.Literal(3),
+    type: Schema.Literal(APP_READY_V3_TYPE),
   }),
   Schema.Struct({
     protocolVersion: Schema.Literal(2),
@@ -605,6 +611,7 @@ function commandOf(command: DecodedCommand): AppHeaderCommand {
   if (command.tone !== undefined) copy = { ...copy, tone: command.tone };
   if (command.disabled !== undefined)
     copy = { ...copy, disabled: command.disabled };
+  if (command.hint !== undefined) copy = { ...copy, hint: command.hint };
   return frozen(copy);
 }
 /** One report's fields, each present only when the App sent it. */

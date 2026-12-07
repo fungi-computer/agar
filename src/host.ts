@@ -46,8 +46,10 @@ import { disposeRpcValue } from "./internal/rpc-disposal.js";
 import { disconnectHost } from "./internal/disconnect-host.js";
 import {
   APP_CONNECT_TYPE,
+  APP_PROTOCOL_VERSION,
   APP_READY_TYPE,
   APP_READY_V2_TYPE,
+  APP_READY_V3_TYPE,
   type AppProtocolVersion,
   type AppConnectMessage,
   type AppClientRpc,
@@ -224,6 +226,9 @@ type AppWindowPort = {
 };
 
 /** One pending or live mount belongs to each iframe WindowProxy. */
+/** Longer than the App's 200ms ready resend, so one full cycle is normally seen
+ * (a hidden or busy page can delay the resend past it). */
+const READY_OFFER_WINDOW_MS = 250;
 const liveMounts = new WeakMap<AppWindowPort, PendingHostMount>();
 
 type RetainedCommand = {
@@ -747,6 +752,8 @@ class MountedHost extends RpcTarget implements AppHostRpc {
 class PendingHostMount {
   #gate: TerminalGate;
   #host: AppHost | undefined;
+  #offered: AppProtocolVersion | undefined;
+  #offerTimer: ReturnType<typeof setTimeout> | undefined;
   #reject: ((error: AppError) => void) | undefined;
   #resolve: ((host: AppHost) => void) | undefined;
 
@@ -811,19 +818,42 @@ class PendingHostMount {
     }
     try {
       const { protocolVersion } = parseReady(event.data);
-      this.#stopReady();
-      performance.mark("fungi.app-open.host-connect-sent");
-      const session = this.#openSession(protocolVersion);
-      this.#postConnect(
-        session.target.epoch,
-        session.transfer,
-        protocolVersion,
-      );
-      this.#probe(session.client, session.target);
+      if (protocolVersion !== APP_PROTOCOL_VERSION) {
+        // An App offers its highest protocol first and resends the whole batch
+        // while it waits, so a lower offer may be the tail of a batch whose head
+        // arrived before this listener attached. Hold the best offer for one
+        // resend cycle so a newer peer is never latched at an older protocol.
+        // A v2 or v3 App therefore connects READY_OFFER_WINDOW_MS after its
+        // ready; if the frame document is replaced in that gap, the epoch abort
+        // clears the timer.
+        if (protocolVersion > (this.#offered ?? 0))
+          this.#offered = protocolVersion;
+        this.#offerTimer ??= setTimeout(() => {
+          this.#connectOffered();
+        }, READY_OFFER_WINDOW_MS);
+        return;
+      }
+      this.#connect(protocolVersion);
     } catch (cause) {
       this.#fail(toProtocolError(cause));
     }
   };
+
+  #connectOffered(): void {
+    try {
+      if (this.#offered !== undefined) this.#connect(this.#offered);
+    } catch (cause) {
+      this.#fail(toProtocolError(cause));
+    }
+  }
+
+  #connect(protocolVersion: AppProtocolVersion): void {
+    this.#stopReady();
+    performance.mark("fungi.app-open.host-connect-sent");
+    const session = this.#openSession(protocolVersion);
+    this.#postConnect(session.target.epoch, session.transfer, protocolVersion);
+    this.#probe(session.client, session.target);
+  }
 
   #openSession(protocolVersion: AppProtocolVersion) {
     const channel = new MessageChannel();
@@ -902,6 +932,8 @@ class PendingHostMount {
   }
 
   #stopReady(): void {
+    clearTimeout(this.#offerTimer);
+    this.#offerTimer = undefined;
     this.options.hostWindow.removeEventListener("message", this.#onMessage);
   }
 
@@ -965,9 +997,24 @@ function contextForPeer(
   fact: AppHostFact<AppContext>,
   protocolVersion: AppProtocolVersion,
 ): VersionedFact<AppContext> {
-  if (protocolVersion === 3) return fact;
+  if (protocolVersion === 4) return fact;
   const value = { ...fact.value };
-  delete value.computerName;
+  // Protocol 2 predates computerName.
+  if (protocolVersion === 2) delete value.computerName;
+  // Protocols 2 and 3 have strict setup grammars that predate the Team's setup
+  // completion and a queued first Computer; they are sent only the facts they
+  // know.
+  const setup = value.setup;
+  if (setup !== undefined)
+    value.setup = {
+      models: setup.models,
+      media: setup.media,
+      git: setup.git,
+      terminal: setup.terminal,
+      ...(setup.terminalReason !== undefined && {
+        terminalReason: setup.terminalReason,
+      }),
+    };
   return { version: fact.version, value };
 }
 
@@ -1143,7 +1190,13 @@ function expectedOrigin(value: string): string | undefined {
 }
 
 const isReadyMessage = Schema.is(
-  Schema.Struct({ type: Schema.Literals([APP_READY_TYPE, APP_READY_V2_TYPE]) }),
+  Schema.Struct({
+    type: Schema.Literals([
+      APP_READY_TYPE,
+      APP_READY_V3_TYPE,
+      APP_READY_V2_TYPE,
+    ]),
+  }),
 );
 
 function identityError(): AppError {

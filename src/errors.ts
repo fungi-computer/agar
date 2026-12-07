@@ -67,7 +67,9 @@ export type MediaServiceFailure =
   | "rate_limited"
   | "too_large"
   | "unreachable"
-  | "invalid_response";
+  | "invalid_response"
+  | "interrupted"
+  | "not_saved";
 
 /** Decode only safe provider facts, rejecting unmodeled private fields. */
 export function decodeMediaProviderDiagnostic(
@@ -136,6 +138,9 @@ export const appErrorCodes = [
   "TIMEOUT",
   "BILLING_ACCESS_DENIED",
   "COMPUTER_BUSY",
+  "COMPUTER_SAVE_FAILED",
+  "COMPUTER_STOP_FAILED",
+  "COMPUTER_REFUSED",
 ] as const;
 /** One closed App error code from `appErrorCodes`. */
 export type AppErrorCode = (typeof appErrorCodes)[number];
@@ -176,6 +181,12 @@ export type AppErrorOptions = {
   readonly reason?: AppFailureReason;
   /** Names this failure in the host's logs, shown with causes that are our bug. */
   readonly ref?: string;
+  /**
+   * One plain sentence a Computer host stated for its own failure, such as a
+   * boot failure. Only Computer chrome words it (`describeComputerRefusal`);
+   * generic App error copy never shows it.
+   */
+  readonly detail?: string;
   /** For `binding_reply_invalid`: which connection, method and field. */
   readonly where?: AppFailureWhere;
 };
@@ -192,6 +203,8 @@ export class AppError extends Error {
   readonly reason: AppFailureReason | undefined;
   /** The log reference for this failure, when the host supplied one. */
   readonly ref: string | undefined;
+  /** The host's own plain sentence for this failure, when it stated one. */
+  readonly detail: string | undefined;
   /** Which connection's reply was unreadable, when the host said. */
   readonly where: AppFailureWhere | undefined;
 
@@ -203,6 +216,7 @@ export class AppError extends Error {
     this.need = options.need;
     this.reason = options.reason;
     this.ref = options.ref;
+    this.detail = options.detail;
     this.where = options.where;
   }
 }
@@ -248,6 +262,19 @@ const errorCopy = {
   COMPUTER_BUSY: {
     title: "Computer is busy",
     message: "The Computer is busy. Check it before trying Stop again.",
+  },
+  COMPUTER_SAVE_FAILED: {
+    title: "Computer files not saved",
+    message:
+      "The Computer's files could not be saved. It is still running; saving will retry, then it stops.",
+  },
+  COMPUTER_STOP_FAILED: {
+    title: "Computer not stopped",
+    message: "The Computer's runtime could not be stopped. Try Stop again.",
+  },
+  COMPUTER_REFUSED: {
+    title: "Computer refused the request",
+    message: "The Computer refused this request. Check it, then try again.",
   },
   BILLING_ACCESS_DENIED: {
     title: "Billing access needed",
