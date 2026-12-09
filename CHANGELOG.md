@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.39.0
+
+### Minor Changes
+
+- Changes since 0.38.4:
+
+  - fix(agar): bound error floods at the desktop door and keep their history
+  - fix(agar): never drop an error at the desktop door
+  - fix(agar): bound failure notices and rate-limit App notices at the desktop
+  - feat(agar): add the notice center and protocol 5 notices
+
 ## 0.38.4
 
 ### Patch Changes

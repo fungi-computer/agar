@@ -1,3 +1,11 @@
+import {
+  type LegacyToast,
+  parseLegacyToast,
+  parseNotice,
+  parseNoticeActivation,
+  parseNoticeKey,
+} from "./internal/notice.js";
+import type { NoticeActivation, NoticeInput } from "./notices.js";
 import { parseStatusAction, parseStatusItems } from "./internal/status.js";
 import type { AppRegionConnection } from "./backend.js";
 import { maxAppRegionMessageBytes } from "@fungi.computer/puffball/app-method-runtime";
@@ -37,7 +45,6 @@ import type {
   AppStatusAction,
   AppStatusItem,
   FileNavigationInput,
-  ToastInput,
 } from "./ui.js";
 
 import { AppError } from "./errors.js";
@@ -50,6 +57,7 @@ import {
   APP_READY_TYPE,
   APP_READY_V2_TYPE,
   APP_READY_V3_TYPE,
+  APP_READY_V4_TYPE,
   type AppProtocolVersion,
   type AppConnectMessage,
   type AppClientRpc,
@@ -91,7 +99,6 @@ import {
   parseReady,
   parseReservedChordsFact,
   parseThemeFact,
-  parseToast,
   parseVoidResult,
 } from "./internal/schemas.js";
 import {
@@ -111,6 +118,8 @@ export type AppHost = {
   activateNavigation(activation: AppNavigationActivation): Promise<boolean>;
   /** Deliver the person's use of a status item; `true` when the App acted. */
   activateStatus(action: AppStatusAction): Promise<boolean>;
+  /** Deliver the person's use of a notice action; `true` when the App acted. */
+  activateNotice(action: NoticeActivation): Promise<boolean>;
   updateContext(fact: AppHostFact<AppContext>): Promise<void>;
   reconfigure(value: AppHostReconfiguration): Promise<void>;
   updateLifecycle(fact: AppHostFact<"connected" | "suspended">): Promise<void>;
@@ -168,7 +177,10 @@ export type AppHostHandlers = {
   readonly reportAgentSessionSelection: (
     input: AgentSessionSelection | null,
   ) => Promise<void>;
-  readonly showToast: (input: ToastInput) => Promise<void>;
+  /** Tell the person one decoded desktop-reach notice; the host stamps the App's name. */
+  readonly notify: (input: NoticeInput) => Promise<void>;
+  /** Resolve the App's notice under this key. */
+  readonly clearNotice: (key: string) => Promise<void>;
 };
 
 /** One host-owned Whistle contribution for all commands in an App mount. */
@@ -424,8 +436,27 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     );
   }
 
-  async showToast(value: ToastInput) {
-    return this.#call(() => this.#handlers.showToast(parseToast(value)));
+  async notify(value: NoticeInput) {
+    return this.#call(() => {
+      const notice = parseNotice(value);
+      // The host's center hears desktop notices only; the rest are the App's own.
+      return notice.reach === "desktop"
+        ? this.#handlers.notify(notice)
+        : Promise.resolve();
+    });
+  }
+
+  async clearNotice(key: string) {
+    return this.#call(() => this.#handlers.clearNotice(parseNoticeKey(key)));
+  }
+
+  /** Protocols 2 to 4 only: their bare toast is read here as a notice. */
+  async showToast(value: LegacyToast) {
+    return this.#call(() => {
+      if (this.protocolVersion >= 5)
+        throw protocolError("A protocol 5 App sent a bare toast");
+      return this.#handlers.notify(parseLegacyToast(value));
+    });
   }
 
   [Symbol.dispose](): void {
@@ -997,7 +1028,7 @@ function contextForPeer(
   fact: AppHostFact<AppContext>,
   protocolVersion: AppProtocolVersion,
 ): VersionedFact<AppContext> {
-  if (protocolVersion === 4) return fact;
+  if (protocolVersion >= 4) return fact;
   const value = { ...fact.value };
   // Protocol 2 predates computerName.
   if (protocolVersion === 2) delete value.computerName;
@@ -1100,6 +1131,15 @@ function createHost(options: {
         parseBackDecisionResult,
       );
     },
+    activateNotice: async (action: NoticeActivation) => {
+      assertLive();
+      // A protocol 2 to 4 App never declared notice actions, so none can reach it.
+      if (options.target.protocolVersion < 5) return false;
+      return await callRpc(
+        options.client.activateNotice(parseNoticeActivation(action)),
+        parseBackDecisionResult,
+      );
+    },
     updateContext: (fact: AppHostFact<AppContext>) =>
       update(
         (fact) =>
@@ -1193,6 +1233,7 @@ const isReadyMessage = Schema.is(
   Schema.Struct({
     type: Schema.Literals([
       APP_READY_TYPE,
+      APP_READY_V4_TYPE,
       APP_READY_V3_TYPE,
       APP_READY_V2_TYPE,
     ]),

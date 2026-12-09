@@ -29,6 +29,7 @@
 | [media-json](media-json.md)                   | -           |
 | [media-request-id](media-request-id.md)       | -           |
 | [method-presentation](method-presentation.md) | -           |
+| [notices](notices.md)                         | -           |
 | [query](query.md)                             | -           |
 | [react](react.md)                             | -           |
 | [read-copy](read-copy.md)                     | -           |

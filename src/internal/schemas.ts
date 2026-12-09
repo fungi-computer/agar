@@ -31,7 +31,6 @@ import type {
   AppRight,
   AppPermissionRequest,
   FileNavigationInput,
-  ToastInput,
 } from "../ui.js";
 import {
   APP_BROWSER_SAVE_MAX_BYTES,
@@ -73,6 +72,7 @@ import {
   APP_READY_TYPE,
   APP_READY_V2_TYPE,
   APP_READY_V3_TYPE,
+  APP_READY_V4_TYPE,
   type AppConnectMessage,
   type AppReadyMessage,
   type CommandInvocationWire,
@@ -398,12 +398,6 @@ const permissionOutcomeSchema = Schema.Literals([
   "declined",
   "customize",
 ]);
-const toastSchema = Schema.Struct({
-  message: boundedText(512),
-  tone: Schema.optional(
-    Schema.Literals(["info", "success", "warning", "error"]),
-  ),
-});
 const appErrorCodeSchema = Schema.Literals(appErrorCodes);
 
 const errorSchema = Schema.Struct({
@@ -416,6 +410,10 @@ const readySchema = Schema.Union([
   Schema.Struct({
     protocolVersion: Schema.Literal(APP_PROTOCOL_VERSION),
     type: Schema.Literal(APP_READY_TYPE),
+  }),
+  Schema.Struct({
+    protocolVersion: Schema.Literal(4),
+    type: Schema.Literal(APP_READY_V4_TYPE),
   }),
   Schema.Struct({
     protocolVersion: Schema.Literal(3),
@@ -712,12 +710,6 @@ export const parseReady = decoder(readySchema, (value): AppReadyMessage =>
 );
 /** Decode a bounded theme identity published by the host. */
 export const parseTheme = decoder(boundedText(512), (value) => value);
-/** Decode an App toast before the host presents it. */
-export const parseToast = decoder(
-  toastSchema,
-  (value): Readonly<ToastInput> => frozen({ ...value }),
-  "INVALID_ARGUMENT",
-);
 export const parseChordInvocation = decoder(
   Schema.Struct({ id: boundedText(160), repeat: Schema.Boolean }),
   (value) => frozen(value),

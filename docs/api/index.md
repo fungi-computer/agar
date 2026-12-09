@@ -1172,6 +1172,10 @@ type AppReadyMessage =
       type: typeof APP_READY_TYPE;
     }
   | {
+      protocolVersion: 4;
+      type: typeof APP_READY_V4_TYPE;
+    }
+  | {
       protocolVersion: 3;
       type: typeof APP_READY_V3_TYPE;
     }
@@ -1840,6 +1844,14 @@ readonly identity: Readonly<AppIdentity>;
 readonly lifecycle: ReadonlyStore<AppLifecycle>;
 ```
 
+##### notices
+
+```ts
+readonly notices: NoticeCenter;
+```
+
+This App's own notices: the toasts and bell its window draws.
+
 ##### theme
 
 ```ts
@@ -2120,23 +2132,66 @@ when none is selected.
 
 `Promise`\<`void`\>
 
-##### showToast()
+##### notify()
 
 ```ts
-showToast(input): Promise<void>;
+notify(notice): Promise<void>;
 ```
 
-Ask the host to show a transient toast notification.
+Tell the person something while the App stays usable: a failed action, a
+finished job, work in flight. The host owns the toast and the notification menu
+and stamps your App's name on it. The same `key` updates in place; actions need
+a key and answer through [HostUi.onNoticeAction](#onnoticeaction). Hosts draw a
+notice's actions and honor `clearNotice` for the App's own toasts first; for
+`reach: "desktop"` they are draw-only until hosts wire desktop actions and
+clearing (lane N2).
 
 ###### Parameters
 
-| Parameter | Type                        |
-| --------- | --------------------------- |
-| `input`   | [`ToastInput`](#toastinput) |
+| Parameter | Type                                    |
+| --------- | --------------------------------------- |
+| `notice`  | [`NoticeInput`](notices.md#noticeinput) |
 
 ###### Returns
 
 `Promise`\<`void`\>
+
+##### clearNotice()
+
+```ts
+clearNotice(key): Promise<void>;
+```
+
+Resolve the notice under this key, such as a refresh that now succeeded.
+
+###### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `key`     | `string` |
+
+###### Returns
+
+`Promise`\<`void`\>
+
+##### onNoticeAction()
+
+```ts
+onNoticeAction(handler): () => void;
+```
+
+Hear the person use an action on one of this App's notices. One owner at a time;
+only an action the App declared on a live key reaches it.
+
+###### Parameters
+
+| Parameter | Type                                                |
+| --------- | --------------------------------------------------- |
+| `handler` | [`AppNoticeActionHandler`](#appnoticeactionhandler) |
+
+###### Returns
+
+() => `void`
 
 ---
 
@@ -2314,27 +2369,23 @@ readonly path: string;
 
 ---
 
-### ToastInput
+### AppNoticeActionHandler
 
 ```ts
-type ToastInput = object;
+type AppNoticeActionHandler = (action) => void;
 ```
 
-A transient notification an App asks its host to show.
+Receives the person's use of a notice action; returns nothing.
 
-#### Properties
+#### Parameters
 
-##### message
+| Parameter | Type                                              |
+| --------- | ------------------------------------------------- |
+| `action`  | [`NoticeActivation`](notices.md#noticeactivation) |
 
-```ts
-readonly message: string;
-```
+#### Returns
 
-##### tone?
-
-```ts
-readonly optional tone?: "error" | "info" | "success" | "warning";
-```
+`void`
 
 ---
 
@@ -3517,34 +3568,46 @@ The pending-delivery refusal shared by admission and the shell.
 ### APP\_PROTOCOL\_VERSION
 
 ```ts
-const APP_PROTOCOL_VERSION: 4;
+const APP_PROTOCOL_VERSION: 5;
 ```
 
 Current App protocol. Version 3 adds computerName to the strict context wire;
 version 4 adds the Team's setup completion and a queued first Computer
-(`setup.completion`, `setup.computer`).
+(`setup.completion`, `setup.computer`); version 5 replaces the bare toast with
+notices (`notify`, `clearNotice`, `activateNotice`).
 
 ---
 
 ### APP\_PROTOCOL\_VERSIONS
 
 ```ts
-const APP_PROTOCOL_VERSIONS: readonly [2, 3, 4];
+const APP_PROTOCOL_VERSIONS: readonly [2, 3, 4, 5];
 ```
 
-Published Apps and self-hosted Oysters can independently remain on protocol 2 or
-3; each is sent only the context fields its strict grammar knows.
+Published Apps and self-hosted Oysters can independently remain on protocol 2, 3
+or 4; each is sent only the context fields its strict grammar knows, and a peer
+below 5 speaks the bare toast in place of notices.
 
 ---
 
 ### APP\_READY\_TYPE
 
 ```ts
-const APP_READY_TYPE: "fungi.app.ready.v4";
+const APP_READY_TYPE: "fungi.app.ready.v5";
 ```
 
-Older hosts ignore this tag rather than reject a v4 value in their strict
+Older hosts ignore this tag rather than reject a v5 value in their strict
 messages.
+
+---
+
+### APP\_READY\_V4\_TYPE
+
+```ts
+const APP_READY_V4_TYPE: "fungi.app.ready.v4";
+```
+
+The exact readiness tag understood by published protocol-4 hosts.
 
 ---
 
@@ -4942,6 +5005,30 @@ Re-exports [AppErrorCode](errors.md#apperrorcode)
 ### AppErrorOptions
 
 Re-exports [AppErrorOptions](errors.md#apperroroptions)
+
+---
+
+### NoticeAction
+
+Re-exports [NoticeAction](notices.md#noticeaction)
+
+---
+
+### NoticeActivation
+
+Re-exports [NoticeActivation](notices.md#noticeactivation)
+
+---
+
+### NoticeInput
+
+Re-exports [NoticeInput](notices.md#noticeinput)
+
+---
+
+### NoticeTone
+
+Re-exports [NoticeTone](notices.md#noticetone)
 
 ---
 

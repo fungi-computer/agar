@@ -13,7 +13,12 @@ import {
 import { registerCatalog } from "./commands.js";
 
 import type { AppContext } from "./lifecycle.js";
-import type { AppStatusActionHandler, AppStatusItem } from "./ui.js";
+import type { NoticeCenter, NoticeSnapshot } from "./notices.js";
+import type {
+  AppNoticeActionHandler,
+  AppStatusActionHandler,
+  AppStatusItem,
+} from "./ui.js";
 import type { AppRoot } from "./root.js";
 import type { ReadonlyStore } from "./store.js";
 
@@ -83,6 +88,33 @@ export function useWindowStatus(
     },
     [app],
   );
+}
+
+/** Read the host's notice center: toasts to show, history, unread state. */
+export function useNoticeFeed(center: NoticeCenter): NoticeSnapshot {
+  return useSyncExternalStore(
+    center.subscribe,
+    center.snapshot,
+    center.snapshot,
+  );
+}
+
+/**
+ * Hear the person use an action on one of this App's notices while mounted.
+ * Answer by the notice's `key` and the action's `id`; the newest handler wins.
+ */
+export function useNoticeActions(
+  app: AppRoot | null | undefined,
+  onAction: AppNoticeActionHandler,
+): void {
+  const handler = useRef(onAction);
+  handler.current = onAction;
+  useEffect(() => {
+    if (!app) return;
+    return app.ui.onNoticeAction((action) => {
+      handler.current(action);
+    });
+  }, [app]);
 }
 
 /**

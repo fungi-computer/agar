@@ -5,6 +5,7 @@ export {
   APP_READY_TYPE,
   APP_READY_V2_TYPE,
   APP_READY_V3_TYPE,
+  APP_READY_V4_TYPE,
 } from "./internal/protocol.js";
 export type {
   AppProtocolVersion,
@@ -47,7 +48,6 @@ export {
   parseSetupOutcomeResult,
   parseReservedChords,
   parseTheme,
-  parseToast,
   parseVoidResult,
   parseFocus,
   parseCommand,
@@ -58,6 +58,14 @@ export {
   parseCapabilityGrant,
 } from "./internal/schemas.js";
 export { parseStatusAction, parseStatusItems } from "./internal/status.js";
+export {
+  legacyToastFor,
+  parseLegacyToast,
+  parseNotice,
+  parseNoticeActivation,
+  parseNoticeKey,
+} from "./internal/notice.js";
+export type { LegacyToast } from "./internal/notice.js";
 export {
   callRpc,
   rpcFailure,

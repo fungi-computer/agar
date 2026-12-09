@@ -17,10 +17,11 @@ const readyTags = {
   2: "fungi.app.ready",
   3: "fungi.app.ready.v3",
   4: "fungi.app.ready.v4",
+  5: "fungi.app.ready.v5",
 } as const;
 
-it("negotiates only published 2 and 3 and current 4, with version-specific ready tags", () => {
-  for (const protocolVersion of [2, 3, 4] as const) {
+it("negotiates only published 2, 3 and 4 and current 5, with version-specific ready tags", () => {
+  for (const protocolVersion of [2, 3, 4, 5] as const) {
     expect(
       parseReady({
         type: readyTags[protocolVersion],
@@ -38,7 +39,7 @@ it("negotiates only published 2 and 3 and current 4, with version-specific ready
       }).protocolVersion,
     ).toBe(protocolVersion);
   }
-  for (const protocolVersion of [1, 5, 2.5, "3", null]) {
+  for (const protocolVersion of [1, 6, 2.5, "3", null]) {
     expect(() =>
       parseReady({ type: "fungi.app.ready", protocolVersion }),
     ).toThrow(AppError);
@@ -64,6 +65,12 @@ it("negotiates only published 2 and 3 and current 4, with version-specific ready
   ).toThrow(AppError);
   expect(() =>
     parseReady({ type: "fungi.app.ready.v4", protocolVersion: 3 }),
+  ).toThrow(AppError);
+  expect(() =>
+    parseReady({ type: "fungi.app.ready.v4", protocolVersion: 5 }),
+  ).toThrow(AppError);
+  expect(() =>
+    parseReady({ type: "fungi.app.ready.v5", protocolVersion: 4 }),
   ).toThrow(AppError);
   expect(() =>
     parseReady({

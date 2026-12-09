@@ -20,8 +20,9 @@ import type {
   AppStatusAction,
   AppStatusItem,
   FileNavigationInput,
-  ToastInput,
 } from "../ui.js";
+import type { NoticeActivation, NoticeInput } from "../notices.js";
+import type { LegacyToast } from "./notice.js";
 import type {
   APP_NAVIGATION_CONTRACT_VERSION,
   AppNavigationActivation,
@@ -34,18 +35,22 @@ import type { WhistleFailure } from "@fungi.computer/whistle";
 /**
  * Current App protocol. Version 3 adds computerName to the strict context wire;
  * version 4 adds the Team's setup completion and a queued first Computer
- * (`setup.completion`, `setup.computer`).
+ * (`setup.completion`, `setup.computer`); version 5 replaces the bare toast
+ * with notices (`notify`, `clearNotice`, `activateNotice`).
  */
-export const APP_PROTOCOL_VERSION = 4 as const;
+export const APP_PROTOCOL_VERSION = 5 as const;
 /**
- * Published Apps and self-hosted Oysters can independently remain on protocol 2
- * or 3; each is sent only the context fields its strict grammar knows.
+ * Published Apps and self-hosted Oysters can independently remain on protocol 2,
+ * 3 or 4; each is sent only the context fields its strict grammar knows, and a
+ * peer below 5 speaks the bare toast in place of notices.
  */
-export const APP_PROTOCOL_VERSIONS = [2, 3, APP_PROTOCOL_VERSION] as const;
+export const APP_PROTOCOL_VERSIONS = [2, 3, 4, APP_PROTOCOL_VERSION] as const;
 /** A protocol version supported by both the App and host adapters. */
 export type AppProtocolVersion = (typeof APP_PROTOCOL_VERSIONS)[number];
-/** Older hosts ignore this tag rather than reject a v4 value in their strict messages. */
-export const APP_READY_TYPE = "fungi.app.ready.v4" as const;
+/** Older hosts ignore this tag rather than reject a v5 value in their strict messages. */
+export const APP_READY_TYPE = "fungi.app.ready.v5" as const;
+/** The exact readiness tag understood by published protocol-4 hosts. */
+export const APP_READY_V4_TYPE = "fungi.app.ready.v4" as const;
 /** The exact readiness tag understood by published protocol-3 hosts. */
 export const APP_READY_V3_TYPE = "fungi.app.ready.v3" as const;
 /** The exact readiness tag understood by published protocol-2 hosts. */
@@ -69,6 +74,8 @@ export type AppClientRpc = {
   ): Promise<RpcResult<boolean>>;
   /** The person used one of the App's status items; `true` when it acted. */
   activateStatus(action: AppStatusAction): Promise<RpcResult<boolean>>;
+  /** The person used a notice action the App declared; `true` when it acted. */
+  activateNotice(action: NoticeActivation): Promise<RpcResult<boolean>>;
   /** Publish a newer host context to the admitted App. */
   updateContext(context: VersionedFact<AppContext>): Promise<RpcResult<void>>;
   /** Replace the connection’s grants and context without replacing its App root. */
@@ -131,8 +138,12 @@ export type AppHostRpc = {
   reportAgentSessionSelection(
     selection: AgentSessionSelection | null,
   ): Promise<RpcResult<void>>;
-  /** Ask the host to present one decoded App toast. */
-  showToast(input: ToastInput): Promise<RpcResult<void>>;
+  /** Ask the host to tell the person one decoded notice. */
+  notify(input: NoticeInput): Promise<RpcResult<void>>;
+  /** Resolve the notice under this key. */
+  clearNotice(key: string): Promise<RpcResult<void>>;
+  /** Protocol 2 to 4 only: the bare toast those Apps send; the host reads it as a notice. */
+  showToast(input: LegacyToast): Promise<RpcResult<void>>;
   /** Withdraw an accepted command registration. */
   unregisterCommand(commandId: string): Promise<RpcResult<void>>;
 };
@@ -148,6 +159,10 @@ export type AppReadyMessage =
   | {
       readonly protocolVersion: typeof APP_PROTOCOL_VERSION;
       readonly type: typeof APP_READY_TYPE;
+    }
+  | {
+      readonly protocolVersion: 4;
+      readonly type: typeof APP_READY_V4_TYPE;
     }
   | {
       readonly protocolVersion: 3;

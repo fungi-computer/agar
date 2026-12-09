@@ -8,6 +8,7 @@
     "src/query.ts",
     "src/inbox-query.ts",
     "src/errors.ts",
+    "src/notices.ts",
     "src/rpc.ts",
     "src/backend.ts",
     "src/backend-definition.ts",

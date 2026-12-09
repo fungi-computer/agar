@@ -23,6 +23,10 @@ class DeferredClient extends RpcTarget implements AppClientRpc {
     });
   }
 
+  activateNotice() {
+    return Promise.resolve(rpcSuccess(false));
+  }
+
   requestClose() {
     return Promise.resolve(rpcSuccess(true));
   }

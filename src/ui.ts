@@ -1,4 +1,5 @@
 import type { SetupNeed, SetupOutcome } from "./lifecycle.js";
+import type { NoticeActivation, NoticeInput } from "./notices.js";
 
 /** Deliberately narrow shell affordances; domain work belongs to capabilities. */
 export type HostUi = {
@@ -46,8 +47,23 @@ export type HostUi = {
   reportAgentSessionSelection(
     selection: AgentSessionSelection | null,
   ): Promise<void>;
-  /** Ask the host to show a transient toast notification. */
-  showToast(input: ToastInput): Promise<void>;
+  /**
+   * Tell the person something while the App stays usable: a failed action, a
+   * finished job, work in flight. The host owns the toast and the notification
+   * menu and stamps your App's name on it. The same `key` updates in place;
+   * actions need a key and answer through {@link HostUi.onNoticeAction}.
+   * Hosts draw a notice's actions and honor `clearNotice` for the App's own
+   * toasts first; for `reach: "desktop"` they are draw-only until hosts wire
+   * desktop actions and clearing (lane N2).
+   */
+  notify(notice: NoticeInput): Promise<void>;
+  /** Resolve the notice under this key, such as a refresh that now succeeded. */
+  clearNotice(key: string): Promise<void>;
+  /**
+   * Hear the person use an action on one of this App's notices. One owner at a
+   * time; only an action the App declared on a live key reaches it.
+   */
+  onNoticeAction(handler: AppNoticeActionHandler): () => void;
 };
 
 /** The most readouts one App window's status bar shows. */
@@ -166,11 +182,8 @@ export type FileNavigationInput = {
   readonly path: string;
 };
 
-/** A transient notification an App asks its host to show. */
-export type ToastInput = {
-  readonly message: string;
-  readonly tone?: "error" | "info" | "success" | "warning";
-};
+/** Receives the person's use of a notice action; returns nothing. */
+export type AppNoticeActionHandler = (action: NoticeActivation) => void;
 
 /** Agent rights an App may ask its host to grant through consent. */
 export type AgentAccessOperation =

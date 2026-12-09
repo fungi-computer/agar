@@ -48,6 +48,19 @@ Only `SETUP_REQUIRED` carries one: what the person must set up.
 
 ---
 
+### LegacyToast
+
+```ts
+type LegacyToast = Readonly<{
+  message: string;
+  tone?: "error" | "info" | "success" | "warning";
+}>;
+```
+
+The protocol 2 to 4 toast wire.
+
+---
+
 ### AppClientRpc
 
 ```ts
@@ -143,6 +156,24 @@ The person used one of the App's status items; `true` when it acted.
 | Parameter | Type                                          |
 | --------- | --------------------------------------------- |
 | `action`  | [`AppStatusAction`](index.md#appstatusaction) |
+
+###### Returns
+
+`Promise`\<[`RpcResult`](#rpcresult)\<`boolean`\>\>
+
+##### activateNotice()
+
+```ts
+activateNotice(action): Promise<RpcResult<boolean>>;
+```
+
+The person used a notice action the App declared; `true` when it acted.
+
+###### Parameters
+
+| Parameter | Type                                              |
+| --------- | ------------------------------------------------- |
+| `action`  | [`NoticeActivation`](notices.md#noticeactivation) |
 
 ###### Returns
 
@@ -493,19 +524,56 @@ Report the selected Agent and Session, or clear the selection.
 
 `Promise`\<[`RpcResult`](#rpcresult)\<`void`\>\>
 
+##### notify()
+
+```ts
+notify(input): Promise<RpcResult<void>>;
+```
+
+Ask the host to tell the person one decoded notice.
+
+###### Parameters
+
+| Parameter | Type                                    |
+| --------- | --------------------------------------- |
+| `input`   | [`NoticeInput`](notices.md#noticeinput) |
+
+###### Returns
+
+`Promise`\<[`RpcResult`](#rpcresult)\<`void`\>\>
+
+##### clearNotice()
+
+```ts
+clearNotice(key): Promise<RpcResult<void>>;
+```
+
+Resolve the notice under this key.
+
+###### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `key`     | `string` |
+
+###### Returns
+
+`Promise`\<[`RpcResult`](#rpcresult)\<`void`\>\>
+
 ##### showToast()
 
 ```ts
 showToast(input): Promise<RpcResult<void>>;
 ```
 
-Ask the host to present one decoded App toast.
+Protocol 2 to 4 only: the bare toast those Apps send; the host reads it as a
+notice.
 
 ###### Parameters
 
-| Parameter | Type                                |
-| --------- | ----------------------------------- |
-| `input`   | [`ToastInput`](index.md#toastinput) |
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| `input`   | [`LegacyToast`](#legacytoast) |
 
 ###### Returns
 
@@ -893,6 +961,88 @@ A decoded RPC success value or the host’s bounded typed error data.
 
 ## Variables
 
+### parseNotice
+
+```ts
+const parseNotice: (...a) => C;
+```
+
+Both edges: one App notice, bounded and copied. Actions answer by key, so a
+notice without a key keeps none.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+`C`
+
+---
+
+### parseNoticeKey
+
+```ts
+const parseNoticeKey: (...a) => string;
+```
+
+App edge: a notice key, to resolve it.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+`string`
+
+---
+
+### parseNoticeActivation
+
+```ts
+const parseNoticeActivation: (...a) => C;
+```
+
+App edge: the notice action the person used, as the host relays it.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+`C`
+
+---
+
+### parseLegacyToast
+
+```ts
+const parseLegacyToast: (...a) => C;
+```
+
+Protocol 2 to 4 Apps send a bare toast. This is the one place that reads that
+shape: it is decoded here and handed on as a notice, never as an API.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+`C`
+
+---
+
 ### parseCommand
 
 ```ts
@@ -1257,26 +1407,6 @@ Decode a bounded theme identity published by the host.
 
 ---
 
-### parseToast
-
-```ts
-const parseToast: (...a) => C;
-```
-
-Decode an App toast before the host presents it.
-
-#### Parameters
-
-| Parameter | Type                          |
-| --------- | ----------------------------- |
-| ...`a`    | \[`unknown`, `ParseOptions`\] |
-
-#### Returns
-
-`C`
-
----
-
 ### parseReservedChords
 
 ```ts
@@ -1501,6 +1631,27 @@ Decode remote App error data and restore the local typed AppError.
 
 ---
 
+### legacyToastFor()
+
+```ts
+function legacyToastFor(notice, sender?): LegacyToast;
+```
+
+The bare toast a protocol 2 to 4 host understands, for a protocol 5 App.
+
+#### Parameters
+
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Description                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `notice`  | \| `Readonly`\<\{ `tone`: [`NoticeTone`](notices.md#noticetone); `title`: `string`; `cause?`: `string`; `reference?`: `string`; `key?`: `string`; `actions?`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; \}\>[]; `reach?`: [`NoticeReach`](notices.md#noticereach); \}\> \| `Readonly`\<\{ `entryId`: `string`; `sourceLabel`: `string`; `sourceIcon?`: `string`; `tone`: [`NoticeTone`](notices.md#noticetone); `title`: `string`; `cause?`: `string`; `reference?`: `string`; `actions`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; \}\>[]; `count`: `number`; `lifetimeMs`: `number` \| `null`; `announce`: `number`; \}\> | -                                                          |
+| `sender?` | `string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The App's name as the host knows it, put before the words. |
+
+#### Returns
+
+[`LegacyToast`](#legacytoast)
+
+---
+
 ### rpcSuccess()
 
 ```ts
@@ -1687,10 +1838,10 @@ function parseBrowserAction(input):
       reason:
         | "unavailable"
         | "denied"
+        | "busy"
         | "no-user-gesture"
         | "too-large"
-        | "invalid-request"
-        | "busy";
+        | "invalid-request";
     }>;
 ```
 
@@ -1705,8 +1856,8 @@ Decode before effects, and reject oversized data before copying or sending it.
 #### Returns
 
 \| [`AppBrowserAction`](index.md#appbrowseraction) \| `Readonly`\<\{ `kind`:
-`"refused"`; `reason`: \| `"unavailable"` \| `"denied"` \| `"no-user-gesture"`
-\| `"too-large"` \| `"invalid-request"` \| `"busy"`; \}\>
+`"refused"`; `reason`: \| `"unavailable"` \| `"denied"` \| `"busy"` \|
+`"no-user-gesture"` \| `"too-large"` \| `"invalid-request"`; \}\>
 
 ---
 
@@ -1761,6 +1912,12 @@ Re-exports [APP_READY_V2_TYPE](index.md#app_ready_v2_type)
 ### APP\_READY\_V3\_TYPE
 
 Re-exports [APP_READY_V3_TYPE](index.md#app_ready_v3_type)
+
+---
+
+### APP\_READY\_V4\_TYPE
+
+Re-exports [APP_READY_V4_TYPE](index.md#app_ready_v4_type)
 
 ---
 

@@ -256,6 +256,48 @@ the person use them. Items compare by value; the bar clears on unmount.
 
 ---
 
+### useNoticeFeed()
+
+```ts
+function useNoticeFeed(center): NoticeSnapshot;
+```
+
+Read the host's notice center: toasts to show, history, unread state.
+
+#### Parameters
+
+| Parameter | Type                                      |
+| --------- | ----------------------------------------- |
+| `center`  | [`NoticeCenter`](notices.md#noticecenter) |
+
+#### Returns
+
+[`NoticeSnapshot`](notices.md#noticesnapshot)
+
+---
+
+### useNoticeActions()
+
+```ts
+function useNoticeActions(app, onAction): void;
+```
+
+Hear the person use an action on one of this App's notices while mounted. Answer
+by the notice's `key` and the action's `id`; the newest handler wins.
+
+#### Parameters
+
+| Parameter  | Type                                                        |
+| ---------- | ----------------------------------------------------------- |
+| `app`      | [`AppRoot`](index.md#approot) \| `null` \| `undefined`      |
+| `onAction` | [`AppNoticeActionHandler`](index.md#appnoticeactionhandler) |
+
+#### Returns
+
+`void`
+
+---
+
 ### useAppCommandCatalog()
 
 ```ts

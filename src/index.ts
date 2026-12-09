@@ -129,6 +129,7 @@ export {
   APP_READY_TYPE,
   APP_READY_V2_TYPE,
   APP_READY_V3_TYPE,
+  APP_READY_V4_TYPE,
 } from "./internal/protocol.js";
 export type {
   AppProtocolVersion,
@@ -166,6 +167,12 @@ export type {
 } from "./lifecycle.js";
 export type { AppRoot } from "./root.js";
 export type { AgentSessionSelection } from "./ui.js";
+export type {
+  NoticeAction,
+  NoticeActivation,
+  NoticeInput,
+  NoticeTone,
+} from "./notices.js";
 export type { Disposer, ReadonlyStore } from "./store.js";
 export type {
   AppBrowserAction,
@@ -189,8 +196,8 @@ export type {
   FileNavigationInput,
   GenerationAccessOperation,
   GitAccessOperation,
+  AppNoticeActionHandler,
   HostUi,
-  ToastInput,
   WorkflowAccessOperation,
 } from "./ui.js";
 export { resultRowSchemaV1, type ResultRow } from "@fungi.computer/gills";
