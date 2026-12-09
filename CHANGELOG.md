@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.38.4
+
+### Patch Changes
+
+- Changes since 0.38.3:
+
+  - fix(hub): say a pending Team permission change plainly
+
 ## 0.38.3
 
 ### Patch Changes

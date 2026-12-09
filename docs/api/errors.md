@@ -109,6 +109,7 @@ readonly reason:
   | "backend_error"
   | "cancelled"
   | "restoring"
+  | "permissions_updating"
   | "request_too_large"
   | "not_offered"
   | "internal"

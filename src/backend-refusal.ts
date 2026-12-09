@@ -22,6 +22,8 @@ export const appFailureReasons = [
   "cancelled",
   /** The Team's Apps are being restored from storage; retrying shortly works. */
   "restoring",
+  /** A Team permission change is still being applied; retrying shortly works. */
+  "permissions_updating",
   /** The request was larger than the App accepts. */
   "request_too_large",
   /** The App does not offer what was asked for. */

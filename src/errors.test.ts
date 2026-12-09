@@ -374,6 +374,20 @@ describe("a host's stated failure reason", () => {
     expect(described.action).toBe("retry");
   });
 
+  it("says Team permissions being updated is temporary and offers a retry", () => {
+    const described = describeAppError(
+      new AppError("x", {
+        code: "HOST_FAILURE",
+        retryable: true,
+        reason: "permissions_updating",
+      }),
+    );
+    expect(described.message).toBe(
+      "This Team's permissions are being updated. Try again in a minute.",
+    );
+    expect(described.action).toBe("retry");
+  });
+
   it("shows the ref only for causes that are ours, once", () => {
     const worded = (reason: (typeof appFailureReasons)[number]) =>
       describeAppError(

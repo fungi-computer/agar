@@ -444,6 +444,11 @@ const reasonCopy = {
     message:
       "This Team's Apps are being restored from storage. Try again in a minute.",
   }),
+  permissions_updating: () => ({
+    title: "Permissions updating",
+    message:
+      "This Team's permissions are being updated. Try again in a minute.",
+  }),
   not_offered: () => ({
     title: "App can't do that",
     message: "This App doesn't offer that.",
@@ -576,6 +581,7 @@ const reasonCode = {
   cancelled: "CANCELLED",
   request_too_large: "HOST_FAILURE",
   restoring: "HOST_FAILURE",
+  permissions_updating: "HOST_FAILURE",
   not_offered: "HOST_FAILURE",
   internal: "HOST_FAILURE",
 } as const satisfies Readonly<Record<AppFailureReason, AppErrorCode>>;
