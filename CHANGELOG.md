@@ -1,5 +1,12 @@
 # @fungi.computer/agar
 
+## 0.38.3
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/sprite@0.2.4
+
 ## 0.38.2
 
 ### Patch Changes
