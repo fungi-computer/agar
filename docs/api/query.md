@@ -19,8 +19,13 @@ type FeedSnapshot<T> =
       data: T;
     }>
   | Readonly<{
-      status: "loading" | "error";
+      status: "loading";
       data?: T;
+    }>
+  | Readonly<{
+      status: "error";
+      data?: T;
+      error?: AppError;
     }>;
 ```
 

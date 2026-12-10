@@ -109,6 +109,53 @@ function harness(
 }
 
 describe("member inbox feed", () => {
+  it("fails with its cause when the host never answers, and a refresh recovers", async () => {
+    vi.useFakeTimers();
+    const failureLog = vi
+      .spyOn(globalThis.console, "error")
+      .mockImplementation(() => undefined);
+    const snapshots: MemberInboxSnapshot[] = [];
+    let hung = true;
+    const feed = watchMemberInbox({
+      baseUrl: "https://hub.test/api/teams/t",
+      fetch: () =>
+        hung
+          ? new Promise<Response>(() => undefined)
+          : Promise.resolve(
+              Response.json({
+                items: [row("back", "done", 2)],
+                next: null,
+                cursor: 3,
+              }),
+            ),
+      openEvents: (url) => new FakeEvents(url),
+      onChange: (snapshot) => snapshots.push(snapshot),
+      readDeadlineMs: 20_000,
+    });
+    try {
+      await vi.advanceTimersByTimeAsync(19_999);
+      expect(snapshots.map(({ status }) => status)).toEqual(["loading"]);
+      await vi.advanceTimersByTimeAsync(1);
+      const failed = snapshots.at(-1);
+      expect(failed?.status).toBe("error");
+      expect(failed?.status === "error" && failed.error.message).toBe(
+        "The inbox did not answer within 20 seconds",
+      );
+      expect(failed?.status === "error" && failed.error.code).toBe("TIMEOUT");
+
+      hung = false;
+      await feed.refresh();
+      expect(snapshots.at(-1)).toMatchObject({
+        status: "live",
+        items: [{ sessionId: "back" }],
+      });
+    } finally {
+      feed.close();
+      failureLog.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("loads a Workflow review beside Sessions without inventing an Agent identity", async () => {
     const review: WorkflowReviewInboxItem = {
       kind: "workflow-review",

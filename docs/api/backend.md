@@ -145,6 +145,7 @@ const appFailureReasons: readonly [
   "backend_error",
   "cancelled",
   "restoring",
+  "starting",
   "capacity",
   "permissions_updating",
   "request_too_large",
@@ -194,6 +195,7 @@ const appBackendRefusalSchema: ZodObject<
       backend_error: "backend_error";
       cancelled: "cancelled";
       restoring: "restoring";
+      starting: "starting";
       capacity: "capacity";
       permissions_updating: "permissions_updating";
       request_too_large: "request_too_large";

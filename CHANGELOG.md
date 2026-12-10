@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.40.2
+
+### Patch Changes
+
+- Changes since 0.40.1:
+
+  - fix(hub): say a starting shard is starting, not restoring
+  - fix(grove): keep the Team shell in budget and wait for retries by state
+  - fix(grove): satisfy the dead-code, docs and suppression checks
+  - fix(grove): show why a conversation or list is not loading
+
 ## 0.40.1
 
 ### Patch Changes

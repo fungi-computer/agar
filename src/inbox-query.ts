@@ -102,7 +102,9 @@ export function useMemberInbox(app: QueryApp | null) {
     status: query.isError
       ? ("error" as const)
       : (query.data?.status ?? ("loading" as const)),
-    error: query.error,
+    // The query's own failure (the watch could not start), else the feed's.
+    error:
+      query.error ?? (query.data?.status === "error" ? query.data.error : null),
     /** Restart the inbox watch; use after a change that the live feed
      * would not otherwise observe. */
     refresh,
@@ -162,7 +164,9 @@ async function watchInbox(
       onChange(
         snapshot.status === "live"
           ? { status: "live", data: snapshot.items }
-          : { status: snapshot.status },
+          : snapshot.status === "error"
+            ? { status: "error", error: snapshot.error }
+            : { status: "loading" },
       );
     },
     onAgentChanged: () => {

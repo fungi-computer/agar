@@ -444,6 +444,10 @@ const reasonCopy = {
     message:
       "This Team's Apps are being restored from storage. Try again in a minute.",
   }),
+  starting: () => ({
+    title: "Starting",
+    message: "Your Apps are starting. Try again in a moment.",
+  }),
   capacity: () => ({
     title: "At capacity",
     message:
@@ -587,6 +591,7 @@ const reasonCode = {
   request_too_large: "HOST_FAILURE",
   restoring: "HOST_FAILURE",
   capacity: "HOST_FAILURE",
+  starting: "HOST_FAILURE",
   permissions_updating: "HOST_FAILURE",
   not_offered: "HOST_FAILURE",
   internal: "HOST_FAILURE",

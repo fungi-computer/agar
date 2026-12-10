@@ -14,7 +14,9 @@ import { retryTransientRead, transientReadDelay } from "./transient-retry.js";
 /** A feed can lose its connection without losing its last owner snapshot. */
 export type FeedSnapshot<T> =
   | Readonly<{ status: "live"; data: T }>
-  | Readonly<{ status: "loading" | "error"; data?: T }>;
+  | Readonly<{ status: "loading"; data?: T }>
+  /** A failed feed says why: the typed failure its owner stated. */
+  | Readonly<{ status: "error"; data?: T; error?: AppError }>;
 
 /** Start a live feed, calling `onChange` with each snapshot until
  * `signal` aborts; the returned (or resolved) Disposer tears it down. */

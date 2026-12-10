@@ -374,6 +374,21 @@ describe("a host's stated failure reason", () => {
     expect(described.action).toBe("retry");
   });
 
+  it("says a starting shard is starting, not restoring, and offers a retry", () => {
+    const described = describeAppError(
+      new AppError("x", {
+        code: "HOST_FAILURE",
+        retryable: true,
+        reason: "starting",
+      }),
+    );
+    expect(described.message).toBe(
+      "Your Apps are starting. Try again in a moment.",
+    );
+    expect(described.message).not.toContain("restored");
+    expect(described.action).toBe("retry");
+  });
+
   it("says a full host is at capacity, to try again, with a retry", () => {
     const described = describeAppError(
       new AppError("x", {

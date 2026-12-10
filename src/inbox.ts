@@ -25,6 +25,7 @@ import type { AppAgentTransport } from "./agents.js";
 import * as Schema from "effect/Schema";
 import * as z from "zod";
 import { reportCatchFailure } from "./failure.js";
+import { AppError } from "./errors.js";
 
 /**
  * Client for one member's inbox feed. The host's member owner decides nothing
@@ -65,6 +66,19 @@ const decodeRows = Schema.decodeUnknownSync(
 
 /** Pages the first read loads; later rows arrive as deltas. */
 export const memberInboxInitialPages = 5;
+const inboxFailure = (
+  message: string,
+  code: AppError["code"],
+  cause?: unknown,
+) => new AppError(message, { code, retryable: true, cause });
+
+/**
+ * How long one inbox page read may take before the load gives up and says so.
+ * A healthy read answers in well under a second; this is generous so a slow
+ * host or a long first page never trips it, and it bounds a host that never
+ * answers so the list ends in a stated failure with Retry, never "loading".
+ */
+export const memberInboxReadDeadlineMs = 20_000;
 /** How long a stream may stay down before the outage is reported once. */
 const memberInboxOutageReportMs = 30_000;
 
@@ -77,10 +91,18 @@ export type InboxEventSource = {
   close(): void;
 };
 
-export type MemberInboxSnapshot = Readonly<{
-  items: readonly MemberInboxItem[];
-  status: "loading" | "live" | "error";
-}>;
+export type MemberInboxSnapshot = Readonly<
+  | {
+      items: readonly MemberInboxItem[];
+      status: "loading" | "live";
+    }
+  | {
+      items: readonly MemberInboxItem[];
+      status: "error";
+      /** The typed failure: what went wrong, in words fit to show once. */
+      error: AppError;
+    }
+>;
 
 export type MemberInboxFeed = Readonly<{
   /** Record that the member opened a Session; the owner moves its row. */
@@ -102,6 +124,8 @@ export function watchMemberInbox(
     fetch: typeof globalThis.fetch;
     openEvents: (url: string) => InboxEventSource;
     onChange: (snapshot: MemberInboxSnapshot) => void;
+    /** How long one page read may take; tests shorten it. */
+    readDeadlineMs?: number;
     /**
      * An Agent's name or avatar changed somewhere (another tab, the Members
      * page, the Agent itself). The signal carries no identity: re-read it.
@@ -131,8 +155,13 @@ export function watchMemberInbox(
     outage = undefined;
   };
 
-  const emit = (status: MemberInboxSnapshot["status"]) => {
+  const readDeadlineMs = options.readDeadlineMs ?? memberInboxReadDeadlineMs;
+  const emit = (status: "loading" | "live") => {
     if (!closed) options.onChange({ items: [...items.values()], status });
+  };
+  const emitError = (error: AppError) => {
+    if (!closed)
+      options.onChange({ items: [...items.values()], status: "error", error });
   };
   const upsert = (list: readonly MemberInboxDeltaItem[]) => {
     for (const item of list) {
@@ -171,7 +200,7 @@ export function watchMemberInbox(
           new Error("Member inbox stream disconnected"),
         );
       }, memberInboxOutageReportMs);
-      emit("error");
+      emitError(inboxFailure("The inbox stream disconnected", "DISCONNECTED"));
     });
     source.addEventListener("open", () => {
       if (closed || current !== generation || !disconnected) return;
@@ -214,6 +243,34 @@ export function watchMemberInbox(
     });
   };
 
+  /** One page read, bounded: past the deadline it fails with its cause. */
+  const readPage = (url: string) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        reject(
+          inboxFailure(
+            `The inbox did not answer within ${String(readDeadlineMs / 1000)} seconds`,
+            "TIMEOUT",
+          ),
+        );
+      }, readDeadlineMs);
+    });
+    const read = options
+      .fetch(url, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok)
+          throw inboxFailure(
+            `The inbox answered with status ${String(response.status)}`,
+            "HOST_FAILURE",
+          );
+        return decodePage(await response.json());
+      });
+    return Promise.race([read, limit]).finally(() => {
+      clearTimeout(timer);
+    });
+  };
+
   const load = async () => {
     const current = ++generation;
     events?.close();
@@ -226,14 +283,7 @@ export function watchMemberInbox(
       for (let page = 0; page < memberInboxInitialPages; page += 1) {
         const query: string =
           after === null ? "" : `?after=${encodeURIComponent(after)}`;
-        const response = await options.fetch(
-          `${options.baseUrl}/inbox${query}`,
-          {
-            cache: "no-store",
-          },
-        );
-        if (!response.ok) throw new Error("Inbox unavailable");
-        const read = decodePage(await response.json());
+        const read = await readPage(`${options.baseUrl}/inbox${query}`);
         if (closed || current !== generation) return;
         // Deltas resume after the first page's cursor; later pages only add.
         if (first) cursor = read.cursor;
@@ -249,7 +299,15 @@ export function watchMemberInbox(
     } catch (cause) {
       if (closed || current !== generation) return;
       reportCatchFailure("inbox.refresh", cause);
-      emit("error");
+      emitError(
+        cause instanceof AppError
+          ? cause
+          : inboxFailure(
+              "The inbox could not be loaded",
+              "HOST_FAILURE",
+              cause,
+            ),
+      );
     }
   };
 
