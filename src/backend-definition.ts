@@ -72,6 +72,12 @@ export type MethodPolicy = Readonly<{
    * refused in plain words instead of being put in front of a person.
    */
   precheck?: string;
+  /**
+   * The one read the Hub starts as soon as a shell's lease is prepared, so its
+   * answer is ready when the shell first asks. At most one per backend, and
+   * only a read with an empty input.
+   */
+  firstRead?: true;
   /** What a person reads when this write needs their approval: one short phrase such as "Save a file on your Computer". `description` stays for the Agent. */
   label?: string;
   /** Allow the shared Pending result while this method is still working. */
@@ -170,6 +176,19 @@ export function defineAppMethod<
   if (method.hidden === true) policy = { ...policy, hidden: true };
   if (method.precheck !== undefined)
     policy = { ...policy, precheck: method.precheck };
+  if (method.firstRead === true) {
+    if (method.effect !== "read")
+      throw new Error("An App first read must be a read method");
+    if (method.hidden === true || method.precheck !== undefined)
+      throw new Error("An App first read is a visible read, not a precheck");
+    const input = z.toJSONSchema(method.input, { io: "input" });
+    if (
+      Object.keys(input.properties ?? {}).length > 0 ||
+      (input.required ?? []).length > 0
+    )
+      throw new Error("An App first read takes no input");
+    policy = { ...policy, firstRead: true };
+  }
   if (method.label !== undefined) {
     if (!approvalLabelPattern.test(method.label))
       throw new Error(
@@ -354,6 +373,13 @@ export function defineAppBackend<Context = void>(
         `App method ${name} precheck ${precheck} must be a hidden read method`,
       );
   }
+  const firstReads = [...methods].filter(
+    ([, method]) => method.policy.firstRead === true,
+  );
+  if (firstReads.length > 1)
+    throw new Error(
+      `An App declares one first read, not ${firstReads.map(([name]) => name).join(", ")}`,
+    );
   if (
     !backgroundSyncAllowed(
       {

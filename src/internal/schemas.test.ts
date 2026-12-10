@@ -281,10 +281,21 @@ describe("AppContext open request", () => {
       text: "Make me a game about…",
     });
     expect(Object.isFrozen(parsed.openRequest)).toBe(true);
-    expect(() =>
+    // An empty compose is Quick chat asking an open App for a composer.
+    expect(
       parseContext({
         ...context,
         openRequest: { kind: "compose", requestId: "compose-2", text: "" },
+      }).openRequest,
+    ).toEqual({ kind: "compose", requestId: "compose-2", text: "" });
+    expect(() =>
+      parseContext({
+        ...context,
+        openRequest: {
+          kind: "compose",
+          requestId: "compose-3",
+          text: "x".repeat(2_001),
+        },
       }),
     ).toThrow(AppError);
   });

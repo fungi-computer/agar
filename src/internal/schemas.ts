@@ -108,7 +108,8 @@ const appOpenRequestSchema = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal("compose"),
     requestId: boundedText(160),
-    text: boundedText(2_000),
+    // Empty is Quick chat asking an open App for a composer; text is a draft.
+    text: Schema.String.pipe(Schema.check(Schema.isMaxLength(2_000))),
   }),
   Schema.Struct({
     kind: Schema.Literal("navigate"),

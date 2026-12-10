@@ -1,5 +1,22 @@
 # @fungi.computer/agar
 
+## 0.40.0
+
+### Minor Changes
+
+- Changes since 0.39.0:
+
+  - fix(agar): accept Quick chat's empty compose request
+  - feat(tourtois): show a failed desktop refresh as a notice and add the
+    notices bell
+  - fix(hub): confine the early first read to the shell and bound its wait
+  - perf(hub): start a shell's declared first read when its lease is prepared
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.22.4
+
 ## 0.39.0
 
 ### Minor Changes

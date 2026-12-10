@@ -260,6 +260,7 @@ type DesktopNoticeDoor = Readonly<{
         announce: number;
       }>
     | undefined;
+  clear: string;
   dispose: void;
 }>;
 ```

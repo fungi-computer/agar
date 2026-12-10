@@ -615,6 +615,11 @@ export type DesktopNoticeDoor = Readonly<{
    * is over its rate to the desktop or the notice is muted.
    */
   report(notice: NoticeInput): LiveNotice | undefined;
+  /**
+   * Resolve the notice under this key: its row stays as resolved, and the
+   * returned id names the toast to take down.
+   */
+  clear(key: string): string;
   /** Close the door when its window closes; asking for the id again opens a new one. */
   dispose(): void;
 }>;
@@ -630,9 +635,13 @@ export type DesktopNotices = Readonly<{
    * One App's door, stamped with the name and icon the host knows for it and
    * limited to {@link NOTICE_DESKTOP_RATE} for success, info and progress.
    * Asking again for the same id gives the same door with the newest label and
-   * icon.
+   * icon. `onAction` hears the person's use of an action on one of this door's
+   * notices; it is read when the door is first opened.
    */
-  app(info: NoticeSourceInfo): DesktopNoticeDoor;
+  app(
+    info: NoticeSourceInfo,
+    onAction?: (activation: NoticeActivation) => void,
+  ): DesktopNoticeDoor;
 }>;
 
 /**
@@ -656,11 +665,11 @@ export function createDesktopNotices(
   const infos = new Map<string, NoticeSourceInfo>();
   return Object.freeze({
     center,
-    app(info) {
+    app(info, onAction = () => undefined) {
       infos.set(info.id, info);
       const known = doors.get(info.id);
       if (known !== undefined) return known;
-      const source = center.source(info, () => undefined, NOTICE_DESKTOP_RATE);
+      const source = center.source(info, onAction, NOTICE_DESKTOP_RATE);
       // Repeats of an error or warning, counted so the host can show one toast.
       const repeats = new Map<string, number>();
       // When this App's recent new problems were given their own toast.
@@ -724,7 +733,7 @@ export function createDesktopNotices(
           const actions =
             notice.key === undefined ? [] : (notice.actions ?? []);
           return stamped({
-            entryId: `${info.id}\u0000${identity}`,
+            entryId: identityOf(info.id, notice).id,
             sourceLabel: info.label,
             sourceIcon: info.icon,
             tone: notice.tone,
@@ -736,6 +745,13 @@ export function createDesktopNotices(
             lifetimeMs: actions.length > 0 ? null : lifetimeMs[notice.tone],
             announce: count - 1,
           });
+        },
+        clear(key: string) {
+          source.clear(key);
+          // The thing it reported is fixed, so a later failure counts afresh.
+          for (const identity of repeats.keys())
+            if (identity.startsWith(`${key}\u0000`)) repeats.delete(identity);
+          return keyedId(info.id, key);
         },
         dispose() {
           source.dispose();

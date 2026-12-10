@@ -1612,3 +1612,39 @@ describe("a write's approval label", () => {
       ).toThrow(/label/u);
   });
 });
+
+describe("a first read", () => {
+  const method = (
+    options: Partial<{
+      effect: "read" | "write";
+      input: z.ZodType;
+    }> = {},
+  ) =>
+    defineAppMethod({
+      description: "Read",
+      effect: options.effect ?? "read",
+      requires: [],
+      input: options.input ?? z.strictObject({}),
+      output: z.object({}),
+      firstRead: true,
+      handler: () => ({}),
+    });
+
+  test("is carried into the generated API", () => {
+    const backend = defineAppBackend({ methods: { open: method() } });
+    expect(buildAppApi(backend).methods.open.firstRead).toBe(true);
+  });
+
+  test("is one method, a read, with an empty input", () => {
+    expect(() =>
+      defineAppBackend({ methods: { one: method(), two: method() } }),
+    ).toThrow(/one first read/u);
+    expect(() => method({ effect: "write" })).toThrow(/must be a read/u);
+    expect(() => method({ input: z.strictObject({ id: z.string() }) })).toThrow(
+      /takes no input/u,
+    );
+    expect(() =>
+      method({ input: z.strictObject({ id: z.string().optional() }) }),
+    ).toThrow(/takes no input/u);
+  });
+});
