@@ -161,9 +161,10 @@ subscribe to changes, and close when done watching.
 
 #### Type Declaration
 
-| Name      | Type         | Description                                                  |
-| --------- | ------------ | ------------------------------------------------------------ |
-| `close()` | () => `void` | Stop watching and release the underlying event subscription. |
+| Name          | Type                         | Description                                                                                                                                                                                                                                                                                                                                          |
+| ------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `close()`     | () => `void`                 | Stop watching and release the underlying event subscription.                                                                                                                                                                                                                                                                                         |
+| `onFailure()` | (`listener`) => () => `void` | Listen for the watch failing after its first snapshot: the stream or a later read was refused, or the host's capability went away. The watch has closed itself and the listener hears the cause once, replayed if it subscribes late. A `close()` from the owner is never a failure, so a watch the owner closed stays silent. The owner reports it. |
 
 ---
 

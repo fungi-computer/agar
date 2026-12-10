@@ -38,6 +38,14 @@ export type AppStorageWatch = ReadonlyStore<ResolvedAppStorage> &
   Disposable & {
     /** Stop watching and release the underlying event subscription. */
     close(): void;
+    /**
+     * Listen for the watch failing after its first snapshot: the stream or a
+     * later read was refused, or the host's capability went away. The watch
+     * has closed itself and the listener hears the cause once, replayed if it
+     * subscribes late. A `close()` from the owner is never a failure, so a
+     * watch the owner closed stays silent. The owner reports it.
+     */
+    onFailure(listener: (cause: AppStorageError) => void): () => void;
   };
 /** This App's storage client, scoped to its declared member/team data. */
 export type AppStorage = Readonly<{
@@ -150,6 +158,8 @@ function client(raw: AppStorageWire): AppStorage {
       const key = parseKey(input);
       const handle = await raw.openEvents(key);
       let closed = false;
+      let failed: AppStorageError | undefined;
+      const failureListeners = new Set<(cause: AppStorageError) => void>();
       const isClosed = () => closed;
       let loading: Promise<void> | undefined;
       let dirty = false;
@@ -203,7 +213,10 @@ function client(raw: AppStorageWire): AppStorage {
             ? cause
             : new AppStorageError("unavailable", { cause });
         rejectInitial(failure);
-        if (!closed) reportCatchFailure("storage.watch", failure);
+        if (!closed && failed === undefined) {
+          failed = failure;
+          for (const listener of failureListeners) listener(failure);
+        }
         close();
       };
       // Wait out a transient `unavailable` read with bounded backoff. Only a
@@ -243,6 +256,14 @@ function client(raw: AppStorageWire): AppStorage {
                 get: () => first.get(),
                 subscribe: (listener) => first.subscribe(listener),
                 close,
+                onFailure: (listener) => {
+                  if (failed !== undefined) {
+                    listener(failed);
+                    return () => undefined;
+                  }
+                  failureListeners.add(listener);
+                  return () => failureListeners.delete(listener);
+                },
                 [Symbol.dispose]: close,
               });
             } else store.update(next);

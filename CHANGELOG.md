@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.40.3
+
+### Patch Changes
+
+- Changes since 0.40.2:
+
+  - fix(agar): deliver a watch failure to its owner instead of printing it
+
 ## 0.40.2
 
 ### Patch Changes

@@ -296,7 +296,7 @@ it("recovers a live watch whose later read is transiently unavailable", async ()
   }
 });
 
-it("closes a watch once on a permanent refusal and names its code", async () => {
+it("tells the owner once when a permanent refusal closes the watch, and prints nothing", async () => {
   const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const { storage, ready } = watchFixture((n) =>
     n === 0 ? { value: "first" } : "denied",
@@ -304,15 +304,36 @@ it("closes a watch once on a permanent refusal and names its code", async () => 
   const pending = storage.watch("desktop");
   await ready();
   const watch = await pending;
+  const heard = vi.fn();
+  watch.onFailure(heard);
   await ready();
   await vi.waitFor(() => {
-    expect(report).toHaveBeenCalledOnce();
+    expect(heard).toHaveBeenCalledOnce();
   });
-  expect(JSON.parse(String(report.mock.calls[0]?.[0]))).toMatchObject({
-    operation: "storage.watch",
-    code: "undeclared_key",
-  });
+  expect(heard.mock.calls[0]?.[0]).toMatchObject({ code: "undeclared_key" });
+  // A listener that subscribes after the failure still hears it once.
+  const late = vi.fn();
+  watch.onFailure(late);
+  expect(late).toHaveBeenCalledOnce();
   expect(watch.get().value).toBe("first");
+  expect(report).not.toHaveBeenCalled();
+});
+
+it("does not report a failure to an owner that closed the watch", async () => {
+  const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { storage, ready } = watchFixture((n) =>
+    n === 0 ? { value: "first" } : "denied",
+  );
+  const pending = storage.watch("desktop");
+  await ready();
+  const watch = await pending;
+  const heard = vi.fn();
+  watch.onFailure(heard);
+  watch.close();
+  await ready();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(heard).not.toHaveBeenCalled();
+  expect(report).not.toHaveBeenCalled();
 });
 
 function failingOpenFixture(failures: number) {
@@ -361,7 +382,7 @@ it("reconnects when the event stream errors before the first read", async () => 
   }
 });
 
-it("names its code once when the event stream never comes back", async () => {
+it("rejects with its code, printing nothing, when the event stream never comes back", async () => {
   vi.useFakeTimers();
   const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
   try {
@@ -370,11 +391,7 @@ it("names its code once when the event stream never comes back", async () => {
     const settled = pending.catch((cause: unknown) => cause);
     await vi.advanceTimersByTimeAsync(120_000);
     expect(await settled).toMatchObject({ code: "unavailable" });
-    expect(report).toHaveBeenCalledOnce();
-    expect(JSON.parse(String(report.mock.calls[0]?.[0]))).toMatchObject({
-      operation: "storage.watch",
-      code: "unavailable",
-    });
+    expect(report).not.toHaveBeenCalled();
   } finally {
     vi.useRealTimers();
   }
