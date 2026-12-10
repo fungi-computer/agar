@@ -374,6 +374,20 @@ describe("a host's stated failure reason", () => {
     expect(described.action).toBe("retry");
   });
 
+  it("says a full host is at capacity, to try again, with a retry", () => {
+    const described = describeAppError(
+      new AppError("x", {
+        code: "HOST_FAILURE",
+        retryable: true,
+        reason: "capacity",
+      }),
+    );
+    expect(described.message).toBe(
+      "Fungi is at capacity right now. Your Apps will start as soon as space frees up. Try again in a minute.",
+    );
+    expect(described.action).toBe("retry");
+  });
+
   it("says Team permissions being updated is temporary and offers a retry", () => {
     const described = describeAppError(
       new AppError("x", {

@@ -444,6 +444,11 @@ const reasonCopy = {
     message:
       "This Team's Apps are being restored from storage. Try again in a minute.",
   }),
+  capacity: () => ({
+    title: "At capacity",
+    message:
+      "Fungi is at capacity right now. Your Apps will start as soon as space frees up. Try again in a minute.",
+  }),
   permissions_updating: () => ({
     title: "Permissions updating",
     message:
@@ -581,6 +586,7 @@ const reasonCode = {
   cancelled: "CANCELLED",
   request_too_large: "HOST_FAILURE",
   restoring: "HOST_FAILURE",
+  capacity: "HOST_FAILURE",
   permissions_updating: "HOST_FAILURE",
   not_offered: "HOST_FAILURE",
   internal: "HOST_FAILURE",

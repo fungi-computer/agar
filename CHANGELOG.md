@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.40.1
+
+### Patch Changes
+
+- Changes since 0.40.0:
+
+  - fix(hub): say plainly when every exec slot is in use
+
 ## 0.40.0
 
 ### Minor Changes

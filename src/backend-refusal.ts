@@ -22,6 +22,8 @@ export const appFailureReasons = [
   "cancelled",
   /** The Team's Apps are being restored from storage; retrying shortly works. */
   "restoring",
+  /** Every execution slot is in use right now; retrying shortly works. */
+  "capacity",
   /** A Team permission change is still being applied; retrying shortly works. */
   "permissions_updating",
   /** The request was larger than the App accepts. */
