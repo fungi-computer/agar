@@ -18,7 +18,7 @@ import {
   type AppFileRead,
   type AppFileWrite,
 } from "./files.js";
-import { restoringAppError } from "./internal/app-error.js";
+import { restoringAppError } from "./internal/app-error-restore.js";
 import { reportCatchFailure } from "./failure.js";
 import {
   AppError,

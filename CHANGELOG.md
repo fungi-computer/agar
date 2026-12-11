@@ -1,5 +1,15 @@
 # @fungi.computer/agar
 
+## 0.40.5
+
+### Patch Changes
+
+- Changes since 0.40.4:
+
+  - fix(agar): keep App error restoration out of the Team route's RPC closure
+  - fix(trellis): wait out a pending App delivery on first open and state the
+    cause once
+
 ## 0.40.4
 
 ### Patch Changes

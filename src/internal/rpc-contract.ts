@@ -56,27 +56,38 @@ export function rpcDataSchema<T>(result: z.ZodType<T>) {
   });
 }
 
+/** The promised reply: decoded, or a PROTOCOL AppError after releasing it. */
+function rpcReply<T>(result: z.ZodType<T>) {
+  return z.promise(
+    z.unknown().transform((value) => {
+      try {
+        return result.parse(value);
+      } catch (cause) {
+        disposeRpcValue(value);
+        if (cause instanceof AppError) throw cause;
+        throw new AppError("The capability returned a malformed result", {
+          cause,
+          code: "PROTOCOL",
+          retryable: false,
+        });
+      }
+    }),
+  );
+}
+
 /** Wrap an RPC method's result schema into a Zod function schema: the
  * decoded value resolves on success, and a malformed result is rethrown
  * as a PROTOCOL AppError after releasing the raw RPC envelope. */
 export function rpcMethod<T>(result: z.ZodType<T>) {
-  return z.function({
-    output: z.promise(
-      z.unknown().transform((value) => {
-        try {
-          return result.parse(value);
-        } catch (cause) {
-          disposeRpcValue(value);
-          if (cause instanceof AppError) throw cause;
-          throw new AppError("The capability returned a malformed result", {
-            cause,
-            code: "PROTOCOL",
-            retryable: false,
-          });
-        }
-      }),
-    ),
-  });
+  return z.function({ output: rpcReply(result) });
+}
+
+/** {@link rpcMethod} for a method whose positional arguments are typed. */
+export function rpcMethodWith<
+  T,
+  const Args extends readonly [z.ZodType, ...z.ZodType[]],
+>(result: z.ZodType<T>, input: Args) {
+  return z.function({ input, output: rpcReply(result) });
 }
 
 /** A method that decodes and releases an empty RPC result. */

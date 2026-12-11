@@ -5,8 +5,10 @@ import {
   rpcDataSchema,
   rpcHandleSchema,
   rpcMethod,
+  rpcMethodWith,
   rpcVoid,
 } from "./internal/rpc-contract.js";
+import { restoringAppError } from "./internal/app-error-restore.js";
 import type { CapabilityContract } from "./capabilities.js";
 import type { WhistleJsonValue } from "@fungi.computer/whistle";
 
@@ -39,13 +41,25 @@ export const appMethods: CapabilityContract<{
 }> = defineCapability(
   "app.methods",
   1,
-  z.lazy(() =>
-    rpcHandleSchema({
-      call: rpcMethod(
-        rpcDataSchema(z.unknown().transform((value) => parseJsonValue(value))),
-      ),
-    }),
-  ),
+  z
+    .lazy(() =>
+      rpcHandleSchema({
+        call: rpcMethodWith(
+          rpcDataSchema(
+            z.unknown().transform((value) => parseJsonValue(value)),
+          ),
+          [z.string(), z.string()],
+        ),
+      }),
+    )
+    .transform((handle) => ({
+      ...handle,
+      // The host throws an `AppError`; across RPC only its fields survive, so
+      // restore it for the App to read the stated cause (such as a delivery
+      // still pending) instead of an error the host did not describe.
+      call: (method: string, input: string) =>
+        restoringAppError(() => handle.call(method, input)),
+    })),
 );
 
 /** One host-held socket to this App's Region. The host keeps the socket and
