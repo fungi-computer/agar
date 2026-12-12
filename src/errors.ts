@@ -475,6 +475,11 @@ const reasonCopy = {
     title: "App can't do that",
     message: "This App doesn't offer that.",
   }),
+  free_storage_full: () => ({
+    title: "App storage is full",
+    message: "This App is out of free storage. Add credit to keep saving.",
+    action: "billing",
+  }),
   backend_error: (ref) => ({
     title: "The App failed",
     message: `The App's own code failed on this request${refSuffix(ref)}.`,
@@ -616,6 +621,7 @@ const reasonCode = {
   permission_changed: "CAPABILITY_REVOKED",
   binding_reply_invalid: "HOST_FAILURE",
   backend_error: "HOST_FAILURE",
+  free_storage_full: "INSUFFICIENT_CREDIT",
   cancelled: "CANCELLED",
   request_too_large: "HOST_FAILURE",
   restoring: "HOST_FAILURE",
@@ -655,7 +661,10 @@ export async function readAppFailure(response: Response): Promise<AppError> {
   const options: AppErrorOptions = {
     code: reasonCode[reason],
     // A timeout's outcome is unknown, so never invite a blind retry.
-    retryable: reason === "timed_out" ? false : retryable,
+    retryable:
+      reason === "timed_out" || reason === "free_storage_full"
+        ? false
+        : retryable,
     reason,
   };
   const detailed: AppErrorOptions =

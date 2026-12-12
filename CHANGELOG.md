@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.42.0
+
+### Minor Changes
+
+- Changes since 0.41.3:
+
+  - feat(apps): cap unfunded App SQLite storage
+
 ## 0.41.3
 
 ### Patch Changes

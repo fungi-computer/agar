@@ -18,6 +18,8 @@ export const appFailureReasons = [
   "binding_reply_invalid",
   /** The App's own backend failed on this request. */
   "backend_error",
+  /** The unfunded App has used its SQLite page allowance. */
+  "free_storage_full",
   /** The request was cancelled before it finished. */
   "cancelled",
   /** The Team's Apps are being restored from storage; retrying shortly works. */

@@ -110,6 +110,7 @@ readonly reason:
   | "permission_changed"
   | "binding_reply_invalid"
   | "backend_error"
+  | "free_storage_full"
   | "cancelled"
   | "restoring"
   | "starting"

@@ -143,6 +143,7 @@ const appFailureReasons: readonly [
   "permission_changed",
   "binding_reply_invalid",
   "backend_error",
+  "free_storage_full",
   "cancelled",
   "restoring",
   "starting",
@@ -194,6 +195,7 @@ const appBackendRefusalSchema: ZodObject<
       permission_changed: "permission_changed";
       binding_reply_invalid: "binding_reply_invalid";
       backend_error: "backend_error";
+      free_storage_full: "free_storage_full";
       cancelled: "cancelled";
       restoring: "restoring";
       starting: "starting";
