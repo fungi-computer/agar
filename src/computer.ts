@@ -725,8 +725,22 @@ export async function killComputerProcess(
   );
 }
 
+/** Optional raster preview; omission reads the original bytes. */
+export const computerImageResizeSchema = /* @__PURE__ */ z.lazy(() =>
+  z.object({
+    width: z.number().optional(),
+    quality: z.number().optional(),
+    format: z.enum(["jpeg", "png", "webp"]).optional(),
+  }),
+);
+/** Requested raster preview dimensions and encoding. */
+export type ComputerImageResize = z.infer<typeof computerImageResizeSchema>;
+
 export const computerReadFile: CapabilityContract<{
-  open(input: { path: string }): Promise<AppFileRead>;
+  open(input: {
+    path: string;
+    resize?: ComputerImageResize;
+  }): Promise<AppFileRead>;
 }> = defineCapability(
   "computer.readFile",
   1,
@@ -742,16 +756,32 @@ export const computerReadFile: CapabilityContract<{
   ),
 );
 
-/** The caller receives native file bytes; HTTP details stay in the SDK adapter. */
+/** Read native file bytes. A preview byte-limit refusal retries the bounded original. */
 export async function readComputerFile(
   capabilities: CapabilityDirectory,
   input: { path: string },
-  options: { signal?: AbortSignal },
+  options: { signal?: AbortSignal; resize?: ComputerImageResize },
 ): Promise<File> {
-  return await readAppFile(
-    await capabilities.require(computerReadFile).open(input),
-    { ...options, name: input.path.split("/").at(-1) ?? "file" },
-  );
+  const read = async (resize: ComputerImageResize | undefined) =>
+    readAppFile(
+      await capabilities
+        .require(computerReadFile)
+        .open(resize === undefined ? input : { ...input, resize }),
+      { ...options, name: input.path.split("/").at(-1) ?? "file" },
+    );
+  try {
+    return await read(options.resize);
+  } catch (cause) {
+    if (
+      options.resize === undefined ||
+      !(cause instanceof AppError) ||
+      cause.code !== "FILE_TOO_LARGE"
+    )
+      throw cause;
+    options.signal?.throwIfAborted();
+    // A source that exceeds the preview budget remains readable as a bounded original.
+    return await read(undefined);
+  }
 }
 
 /** Decode listing data at the SDK boundary, before the App consumes it. */

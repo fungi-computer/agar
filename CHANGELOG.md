@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.41.0
+
+### Minor Changes
+
+- Changes since 0.40.5:
+
+  - fix(media): bound computer image preview resources
+  - feat(media): resize private computer image previews
+
 ## 0.40.5
 
 ### Patch Changes
