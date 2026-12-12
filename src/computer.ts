@@ -756,7 +756,7 @@ export const computerReadFile: CapabilityContract<{
   ),
 );
 
-/** Read native file bytes. A preview byte-limit refusal retries the bounded original. */
+/** Read native file bytes. Oversized, busy or timed-out previews fall back once to the bounded original. */
 export async function readComputerFile(
   capabilities: CapabilityDirectory,
   input: { path: string },
@@ -774,12 +774,17 @@ export async function readComputerFile(
   } catch (cause) {
     if (
       options.resize === undefined ||
-      !(cause instanceof AppError) ||
-      cause.code !== "FILE_TOO_LARGE"
+      !(
+        (cause instanceof AppError &&
+          (cause.code === "FILE_TOO_LARGE" ||
+            cause.code === "COMPUTER_BUSY" ||
+            cause.code === "HOST_FAILURE")) ||
+        (cause instanceof DOMException && cause.name === "TimeoutError")
+      )
     )
       throw cause;
     options.signal?.throwIfAborted();
-    // A source that exceeds the preview budget remains readable as a bounded original.
+    // Original reads bypass the preview service; a failed fallback propagates.
     return await read(undefined);
   }
 }

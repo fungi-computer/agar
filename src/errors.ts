@@ -1,4 +1,9 @@
 import * as Schema from "effect/Schema";
+import {
+  appDeliveryRefusedMessage,
+  appDeliveryRefusedSchema,
+  unfundedAppDeliveryRefusedMessage,
+} from "./internal/delivery-pending.js";
 import * as Option from "effect/Option";
 import * as z from "zod";
 import { setupNeedSchema } from "./internal/setup-need.js";
@@ -118,6 +123,7 @@ export const appErrorCodes = [
   "CONFLICT",
   "DAILY_LIMIT_REACHED",
   "DELIVERY_PENDING",
+  "DELIVERY_REFUSED",
   "DESKTOP_OBSERVATION_LIMIT_REACHED",
   "DISCONNECTED",
   "FILE_TOO_LARGE",
@@ -150,6 +156,10 @@ export type AppDeliveryPending = Readonly<{
   code: Extract<AppErrorCode, "DELIVERY_PENDING">;
 }>;
 
+/** The reason carried only by a delivery refusal, owned by its wire schema. */
+export type AppDeliveryRefusalReason =
+  (typeof appDeliveryRefusedSchema)["Type"]["reason"];
+
 const describedAppErrorSchema = /* @__PURE__ */ Schema.Struct({
   name: /* @__PURE__ */ Schema.Literal("AppError"),
   code: /* @__PURE__ */ Schema.Literals(appErrorCodes),
@@ -178,7 +188,7 @@ export type AppErrorOptions = {
   /** What a `SETUP_REQUIRED` failure needs, in plain words such as "a model". */
   readonly need?: string;
   /** The host's stated cause; `describeAppError` words it in place of the code's copy. */
-  readonly reason?: AppFailureReason;
+  readonly reason?: AppFailureReason | AppDeliveryRefusalReason;
   /** Names this failure in the host's logs, shown with causes that are our bug. */
   readonly ref?: string;
   /**
@@ -200,7 +210,7 @@ export class AppError extends Error {
   /** Set only on `SETUP_REQUIRED`: the missing thing, for the copy. */
   readonly need: string | undefined;
   /** The host's stated cause, when it supplied one. */
-  readonly reason: AppFailureReason | undefined;
+  readonly reason: AppFailureReason | AppDeliveryRefusalReason | undefined;
   /** The log reference for this failure, when the host supplied one. */
   readonly ref: string | undefined;
   /** The host's own plain sentence for this failure, when it stated one. */
@@ -306,6 +316,10 @@ const errorCopy = {
   DELIVERY_PENDING: {
     title: "App delivery pending",
     message: "The App hasn't finished getting ready. Try opening it again.",
+  },
+  DELIVERY_REFUSED: {
+    title: "App delivery refused",
+    message: appDeliveryRefusedMessage,
   },
   DESKTOP_OBSERVATION_LIMIT_REACHED: {
     title: "Desktop observation limit reached",
@@ -449,9 +463,8 @@ const reasonCopy = {
     message: "Your Apps are starting. Try again in a moment.",
   }),
   capacity: () => ({
-    title: "At capacity",
-    message:
-      "Fungi is at capacity right now. Your Apps will start as soon as space frees up. Try again in a minute.",
+    title: "Fungi is busy",
+    message: appDeliveryRefusedMessage,
   }),
   permissions_updating: () => ({
     title: "Permissions updating",
@@ -491,6 +504,22 @@ export function describeAppError(
   if (Option.isNone(decoded)) return { ...errorCopy.UNKNOWN, retryable: false };
   const error = decoded.value;
   const entry: CopyEntry = errorCopy[error.code];
+  if (error.code === "DELIVERY_REFUSED") {
+    const delivery = Schema.decodeUnknownOption(appDeliveryRefusedSchema)(
+      error,
+    );
+    if (
+      Option.isSome(delivery) &&
+      delivery.value.reason === "unfunded_capacity"
+    )
+      return {
+        title: "App slots are in use",
+        message: unfundedAppDeliveryRefusedMessage,
+        action: "billing",
+        retryable: error.retryable,
+      };
+  }
+
   const reason = Option.getOrUndefined(
     Schema.decodeUnknownOption(appFailureReasonSchema)(error.reason),
   );

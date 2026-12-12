@@ -3565,6 +3565,61 @@ The pending-delivery refusal shared by admission and the shell.
 
 ---
 
+### appDeliveryRefusedSchema
+
+```ts
+const appDeliveryRefusedSchema: Struct<{
+  code: Literals<readonly ["DELIVERY_REFUSED"]>;
+  reason: Literals<readonly ["capacity", "unfunded_capacity"]>;
+}>;
+```
+
+A conclusive capacity refusal; clients stop the automatic preparation loop.
+
+---
+
+### appDeliveryErrorSchema
+
+```ts
+const appDeliveryErrorSchema: Union<
+  readonly [
+    Struct<{
+      code: Literals<readonly ["DELIVERY_PENDING"]>;
+    }>,
+    Struct<{
+      code: Literals<readonly ["DELIVERY_REFUSED"]>;
+      reason: Literals<readonly ["capacity", "unfunded_capacity"]>;
+    }>,
+  ]
+>;
+```
+
+Both delivery outcomes preserve their identity across host HTTP boundaries.
+
+---
+
+### appDeliveryRefusedMessage
+
+```ts
+const appDeliveryRefusedMessage: "Fungi is busy right now. Try opening the App again in a minute." =
+  "Fungi is busy right now. Try opening the App again in a minute.";
+```
+
+Host-owned capacity copy, shared with the SDK's error presentation.
+
+---
+
+### unfundedAppDeliveryRefusedMessage
+
+```ts
+const unfundedAppDeliveryRefusedMessage: "Teams without credit share a few App slots, and they're all in use. Add credit, or try again in a minute." =
+  "Teams without credit share a few App slots, and they're all in use. Add credit, or try again in a minute.";
+```
+
+Capacity copy for a Team whose funding admission is unfunded.
+
+---
+
 ### APP\_PROTOCOL\_VERSION
 
 ```ts

@@ -1,6 +1,7 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { appFailureReasons } from "../backend-refusal.js";
+import { appDeliveryRefusedSchema } from "./delivery-pending.js";
 import { AppError, appErrorCodes } from "../errors.js";
 
 /**
@@ -12,7 +13,12 @@ const receivedAppErrorSchema = Schema.Struct({
   code: Schema.Literals(appErrorCodes),
   retryable: Schema.Boolean,
   need: Schema.optional(Schema.String),
-  reason: Schema.optional(Schema.Literals(appFailureReasons)),
+  reason: Schema.optional(
+    Schema.Union([
+      Schema.Literals(appFailureReasons),
+      appDeliveryRefusedSchema.fields.reason,
+    ]),
+  ),
   ref: Schema.optional(Schema.String),
   detail: Schema.optional(Schema.String),
 });

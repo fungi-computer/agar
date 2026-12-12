@@ -1,3 +1,5 @@
+import { appBackendRefusalSchema } from "./backend-refusal.js";
+import { restoringAppError } from "./internal/app-error-restore.js";
 import { describe, expect, it } from "vitest";
 import { appErrorData, appErrorFromData } from "./internal/app-error.js";
 import * as Schema from "effect/Schema";
@@ -70,6 +72,48 @@ describe("describeAppError", () => {
     expect(describeAppError(crossed)).toEqual({
       title: "Not available here",
       message: "This host doesn't offer that.",
+      retryable: false,
+    });
+  });
+  it("keeps unfunded capacity out of backend refusal reasons", () => {
+    expect(
+      appBackendRefusalSchema.safeParse({
+        error: "App execution unavailable",
+        reason: "unfunded_capacity",
+      }).success,
+    ).toBe(false);
+  });
+  it("names unfunded capacity and offers billing without an automatic retry", async () => {
+    const received = Object.assign(new Error("capacity"), {
+      code: "DELIVERY_REFUSED",
+      reason: "unfunded_capacity",
+      retryable: false,
+    });
+    const decoded = await restoringAppError(() =>
+      Promise.reject(received),
+    ).catch((cause: unknown) => cause);
+    expect(describeAppError(decoded)).toEqual({
+      title: "App slots are in use",
+      message:
+        "Teams without credit share a few App slots, and they're all in use. Add credit, or try again in a minute.",
+      action: "billing",
+      retryable: false,
+    });
+  });
+  it("round-trips a delivery capacity refusal with its cause and terminal retry policy", () => {
+    const original = new AppError("delivery refused", {
+      code: "DELIVERY_REFUSED",
+      retryable: false,
+    });
+    const decoded = appErrorFromData(appErrorData(original));
+    expect(decoded).toMatchObject({
+      code: "DELIVERY_REFUSED",
+      retryable: false,
+    });
+    expect(describeAppError(decoded)).toMatchObject({
+      title: "App delivery refused",
+      message:
+        "Fungi is busy right now. Try opening the App again in a minute.",
       retryable: false,
     });
   });
@@ -398,7 +442,7 @@ describe("a host's stated failure reason", () => {
       }),
     );
     expect(described.message).toBe(
-      "Fungi is at capacity right now. Your Apps will start as soon as space frees up. Try again in a minute.",
+      "Fungi is busy right now. Try opening the App again in a minute.",
     );
     expect(described.action).toBe("retry");
   });

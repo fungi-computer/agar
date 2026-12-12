@@ -43,6 +43,14 @@ export async function readAppFile(
           retryable: false,
         });
       }
+      if (response.status === 503 || response.status === 429)
+        throw new AppError(
+          `App file unavailable (${String(response.status)})`,
+          {
+            code: response.status === 429 ? "COMPUTER_BUSY" : "HOST_FAILURE",
+            retryable: false,
+          },
+        );
       if (!response.ok)
         throw new Error(`App file unavailable (${String(response.status)})`);
       const blob = await response.blob();

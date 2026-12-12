@@ -51,6 +51,8 @@ Error.constructor;
 
 ```ts
 readonly code:
+  | "DELIVERY_PENDING"
+  | "DELIVERY_REFUSED"
   | "APP_CONFIGURATION_FAILED"
   | "CANCELLED"
   | "CAPABILITY_DENIED"
@@ -58,7 +60,6 @@ readonly code:
   | "COMMAND_NOT_DECLARED"
   | "CONFLICT"
   | "DAILY_LIMIT_REACHED"
-  | "DELIVERY_PENDING"
   | "DESKTOP_OBSERVATION_LIMIT_REACHED"
   | "DISCONNECTED"
   | "FILE_TOO_LARGE"
@@ -99,6 +100,8 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 
 ```ts
 readonly reason:
+  | "capacity"
+  | "unfunded_capacity"
   | "exec_isolation_required"
   | "execution_not_admitted"
   | "artifact_unavailable"
@@ -110,7 +113,6 @@ readonly reason:
   | "cancelled"
   | "restoring"
   | "starting"
-  | "capacity"
   | "permissions_updating"
   | "request_too_large"
   | "not_offered"
@@ -275,6 +277,17 @@ One pending-delivery refusal shared by admission and the shell.
 
 ---
 
+### AppDeliveryRefusalReason
+
+```ts
+type AppDeliveryRefusalReason =
+  (typeof appDeliveryRefusedSchema)["Type"]["reason"];
+```
+
+The reason carried only by a delivery refusal, owned by its wire schema.
+
+---
+
 ### AppErrorOptions
 
 ```ts
@@ -316,7 +329,9 @@ What a `SETUP_REQUIRED` failure needs, in plain words such as "a model".
 ##### reason?
 
 ```ts
-readonly optional reason?: AppFailureReason;
+readonly optional reason?:
+  | AppFailureReason
+  | AppDeliveryRefusalReason;
 ```
 
 The host's stated cause; `describeAppError` words it in place of the code's
@@ -403,6 +418,7 @@ const appErrorCodes: readonly [
   "CONFLICT",
   "DAILY_LIMIT_REACHED",
   "DELIVERY_PENDING",
+  "DELIVERY_REFUSED",
   "DESKTOP_OBSERVATION_LIMIT_REACHED",
   "DISCONNECTED",
   "FILE_TOO_LARGE",
@@ -502,10 +518,10 @@ prerequisites, so they can accompany a non-retryable operation.
 
 #### Parameters
 
-| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `overrides?` | `Partial`\<`Record`\< \| `"APP_CONFIGURATION_FAILED"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DELIVERY_PENDING"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_REFUSED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> |
+| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `overrides?` | `Partial`\<`Record`\< \| `"DELIVERY_PENDING"` \| `"DELIVERY_REFUSED"` \| `"APP_CONFIGURATION_FAILED"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_REFUSED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> |
 
 #### Returns
 

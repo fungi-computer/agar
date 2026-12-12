@@ -1,5 +1,17 @@
 # @fungi.computer/agar
 
+## 0.41.2
+
+### Patch Changes
+
+- Changes since 0.41.1:
+
+  - fix(hub): read fresh app delivery receipts after capacity retry
+  - fix(hub): explain app capacity by team funding and offer credit
+  - fix(hub): name capacity refusals when app delivery cannot start
+  - fix(agar): keep failed original reads out of automatic retries
+  - fix(agar): fall back when image previews are busy or time out
+
 ## 0.41.1
 
 ### Patch Changes

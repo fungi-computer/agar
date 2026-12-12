@@ -137,7 +137,13 @@ export type {
   AppReadyMessage,
 } from "./internal/protocol.js";
 export { AppError, readAppFailure } from "./errors.js";
-export { appDeliveryPendingSchema } from "./internal/delivery-pending.js";
+export {
+  appDeliveryPendingSchema,
+  appDeliveryRefusedSchema,
+  appDeliveryErrorSchema,
+  appDeliveryRefusedMessage,
+  unfundedAppDeliveryRefusedMessage,
+} from "./internal/delivery-pending.js";
 export type { AppDeliveryPending } from "./errors.js";
 export { statusActionAllowed, statusText } from "./status.js";
 export {
