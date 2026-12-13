@@ -4,6 +4,7 @@ import type { ApprovalView, AutoApproveInput } from "@fungi.computer/approvals";
 import { approvals } from "./approvals.js";
 
 const view: ApprovalView = {
+  inputJson: "{}",
   record: {
     recordId: "approval:one",
     requester: {

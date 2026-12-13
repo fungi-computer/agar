@@ -21,6 +21,7 @@ const teamAppBuildFailureCodeSchema: ZodEnum<{
   shell_not_approved: "shell_not_approved";
   conflict: "conflict";
   build_failed: "build_failed";
+  agent_build_running: "agent_build_running";
 }>;
 ```
 
@@ -57,7 +58,9 @@ const appBuildReplySchema: ZodUnion<
           shell_not_approved: "shell_not_approved";
           conflict: "conflict";
           build_failed: "build_failed";
+          agent_build_running: "agent_build_running";
         }>;
+        detail: ZodExactOptional<ZodString>;
       },
       $strict
     >,
@@ -100,7 +103,9 @@ const appBuildBrokerResultSchema: ZodUnion<
               shell_not_approved: "shell_not_approved";
               conflict: "conflict";
               build_failed: "build_failed";
+              agent_build_running: "agent_build_running";
             }>;
+            detail: ZodExactOptional<ZodString>;
           },
           $strict
         >,

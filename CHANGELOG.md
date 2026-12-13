@@ -1,5 +1,21 @@
 # @fungi.computer/agar
 
+## 0.43.0
+
+### Minor Changes
+
+- Changes since 0.42.1:
+
+  - feat(agents): require a pinned approval for every App build
+  - fix(approvals): migrate records and disclose complete reviewed input
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.5.0
+  - @fungi.computer/whistle@0.4.1
+
 ## 0.42.1
 
 ### Patch Changes

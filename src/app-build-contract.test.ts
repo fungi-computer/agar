@@ -10,6 +10,7 @@ describe("App build result contract", () => {
     const replies = [
       { kind: "pending", retryAfterMs: 1000 },
       { releaseId: "release_1", previewUrl: "https://preview.example.com" },
+      { error: "build_failed", detail: "npm ERR! 403 registry.npmjs.org" },
       ...[
         "invalid",
         "denied",
@@ -18,6 +19,7 @@ describe("App build result contract", () => {
         "conflict",
         "unavailable",
         "build_failed",
+        "agent_build_running",
       ].map((error) => ({ error })),
     ];
     for (const reply of replies) {
@@ -32,6 +34,7 @@ describe("App build result contract", () => {
       "conflict",
       "unavailable",
       "build_failed",
+      "agent_build_running",
     ]);
   });
 

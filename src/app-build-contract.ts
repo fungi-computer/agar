@@ -10,6 +10,7 @@ export const teamAppBuildFailureCodeSchema = z.enum([
   "conflict",
   "unavailable",
   "build_failed",
+  "agent_build_running",
 ]);
 
 /** Pending, completed or failed reply from the App build owner. */
@@ -19,7 +20,10 @@ export const appBuildReplySchema = z.union([
     releaseId: z.string().min(1).max(256),
     previewUrl: z.url(),
   }),
-  z.strictObject({ error: teamAppBuildFailureCodeSchema }),
+  z.strictObject({
+    error: teamAppBuildFailureCodeSchema,
+    detail: z.string().min(1).max(512).exactOptional(),
+  }),
 ]);
 
 /** Complete App build binding reply, including broker admission failures. */
