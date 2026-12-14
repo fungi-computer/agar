@@ -174,7 +174,7 @@ subscribe to changes, and close when done watching.
 type AppStorage = Readonly<{
   read: Promise<{
     value: Json;
-    source: "none" | "member" | "team";
+    source: "none" | "team" | "member";
     team: {
       value: Json;
       revision: number;
@@ -238,7 +238,7 @@ client-side input validation and error unwrapping.
 ```ts
 read(key): Promise<AppStorageResult<{
   value: Json;
-  source: "none" | "member" | "team";
+  source: "none" | "team" | "member";
   team:   | {
      value: Json;
      revision: number;
@@ -265,7 +265,7 @@ rejection code.
 ###### Returns
 
 `Promise`\<[`AppStorageResult`](#appstorageresult)\<\{ `value`: `Json`;
-`source`: `"none"` \| `"member"` \| `"team"`; `team`: \| \{ `value`: `Json`;
+`source`: `"none"` \| `"team"` \| `"member"`; `team`: \| \{ `value`: `Json`;
 `revision`: `number`; \} \| `null`; `member`: \| \{ `value`: `Json`; `revision`:
 `number`; \} \| `null`; `canWriteTeam`: `boolean`; \}\>\>
 
@@ -284,9 +284,9 @@ rejection code.
 
 | Parameter       | Type                                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------------------------- |
-| `input`         | \{ `key`: `string`; `scope`: `"member"` \| `"team"`; `basedOn`: `number` \| `null`; `value`: `Json`; \} |
+| `input`         | \{ `key`: `string`; `scope`: `"team"` \| `"member"`; `basedOn`: `number` \| `null`; `value`: `Json`; \} |
 | `input.key`     | `string`                                                                                                |
-| `input.scope`   | `"member"` \| `"team"`                                                                                  |
+| `input.scope`   | `"team"` \| `"member"`                                                                                  |
 | `input.basedOn` | `number` \| `null`                                                                                      |
 | `input.value`   | `Json`                                                                                                  |
 
@@ -310,9 +310,9 @@ rejection code.
 
 | Parameter       | Type                                                                                   |
 | --------------- | -------------------------------------------------------------------------------------- |
-| `input`         | \{ `key`: `string`; `scope`: `"member"` \| `"team"`; `basedOn`: `number` \| `null`; \} |
+| `input`         | \{ `key`: `string`; `scope`: `"team"` \| `"member"`; `basedOn`: `number` \| `null`; \} |
 | `input.key`     | `string`                                                                               |
-| `input.scope`   | `"member"` \| `"team"`                                                                 |
+| `input.scope`   | `"team"` \| `"member"`                                                                 |
 | `input.basedOn` | `number` \| `null`                                                                     |
 
 ###### Returns
@@ -337,9 +337,9 @@ rejection code.
 
 | Parameter     | Type                                                                     |
 | ------------- | ------------------------------------------------------------------------ |
-| `input`       | \{ `key`: `string`; `scope`: `"member"` \| `"team"`; `value`: `Json`; \} |
+| `input`       | \{ `key`: `string`; `scope`: `"team"` \| `"member"`; `value`: `Json`; \} |
 | `input.key`   | `string`                                                                 |
-| `input.scope` | `"member"` \| `"team"`                                                   |
+| `input.scope` | `"team"` \| `"member"`                                                   |
 | `input.value` | `Json`                                                                   |
 
 ###### Returns

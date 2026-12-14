@@ -36,6 +36,11 @@ export async function readAppFile(
       const response = Schema.decodeUnknownSync(Schema.instanceOf(Response))(
         result,
       );
+      if (response.status === 401 || response.status === 403)
+        throw new AppError("App file access is denied", {
+          code: "CAPABILITY_DENIED",
+          retryable: false,
+        });
       if (response.status === 413) {
         const failure = decodeTooLarge(await response.text());
         throw new AppError("App file exceeds the read bound", {

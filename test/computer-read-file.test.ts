@@ -1,3 +1,4 @@
+import { ComputerReadFileHost } from "../src/computer-read-file-host.js";
 import { expect, it, vi } from "vitest";
 import { createCapabilityRegistry } from "../src/capabilities.js";
 import { computerReadFile, readComputerFile } from "../src/computer.js";
@@ -114,4 +115,67 @@ it("does not fall back after caller cancellation", async () => {
     ),
   ).rejects.toBe(reason);
   expect(fixture.open).toHaveBeenCalledTimes(1);
+});
+
+it.each([401, 403])(
+  "reports denied native response %s without fallback",
+  async (status) => {
+    const fixture = reader(() =>
+      Promise.resolve(new Response(null, { status })),
+    );
+    await expect(
+      readComputerFile(
+        fixture.capabilities,
+        { path: "/photo.png" },
+        { resize: { width: 512 } },
+      ),
+    ).rejects.toMatchObject({ code: "CAPABILITY_DENIED", retryable: false });
+    expect(fixture.open).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("the shared host aborts an in-flight native read when its mount closes", async () => {
+  const mount = new AbortController();
+  const host = new ComputerReadFileHost((_query, { signal }) => {
+    signal.throwIfAborted();
+    return new Promise<Response>((_resolve, reject) => {
+      signal.addEventListener(
+        "abort",
+        () => {
+          reject(new DOMException("Mount closed", "AbortError"));
+        },
+        { once: true },
+      );
+    });
+  }, mount.signal);
+  const read = await host.open({
+    path: "/photo.png",
+    resize: { width: 512, format: "webp" },
+  });
+  const response = read.response();
+  mount.abort();
+  await expect(response).rejects.toMatchObject({ name: "AbortError" });
+  await read.close();
+});
+
+it("the shared host preserves native cache and content headers on refused reads", async () => {
+  const response = Response.json(
+    { error: "unavailable" },
+    {
+      status: 503,
+      headers: {
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    },
+  );
+  const host = new ComputerReadFileHost(() => Promise.resolve(response));
+  const read = await host.open({ path: "/photo.png", resize: { width: 512 } });
+  try {
+    expect(await read.response()).toBe(response);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  } finally {
+    await read.close();
+  }
 });

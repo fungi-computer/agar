@@ -84,7 +84,7 @@ it("closes a denied response instead of returning file bytes", async () => {
   try {
     await expect(
       readAppFile(await client.open(), { name: "denied.bin" }),
-    ).rejects.toThrow("403");
+    ).rejects.toMatchObject({ code: "CAPABILITY_DENIED", retryable: false });
     expect(closed).toBe(true);
   } finally {
     peer[Symbol.dispose]();

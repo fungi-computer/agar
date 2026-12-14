@@ -1435,3 +1435,8 @@ export function frameFocusRaiser(
     });
   };
 }
+
+export {
+  ComputerReadFileHost,
+  type ComputerReadFilePort,
+} from "./computer-read-file-host.js";

@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.43.2
+
+### Patch Changes
+
+- Changes since 0.43.1:
+
+  - fix(files): keep originals and preview refusals uncached
+
 ## 0.43.1
 
 ### Patch Changes
