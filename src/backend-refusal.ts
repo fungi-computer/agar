@@ -6,6 +6,12 @@ import * as z from "zod";
  * and guest-authored text never appear here.
  */
 export const appFailureReasons = [
+  /** Team App authority could not be read; retrying shortly may work. */
+  "unavailable",
+  /** The host could not check the Computer's command access. */
+  "command_access",
+  /** The host could not prepare the Computer permission. */
+  "authority_error",
   "exec_isolation_required",
   "execution_not_admitted",
   "artifact_unavailable",

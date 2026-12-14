@@ -102,6 +102,9 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 readonly reason:
   | "capacity"
   | "unfunded_capacity"
+  | "unavailable"
+  | "command_access"
+  | "authority_error"
   | "exec_isolation_required"
   | "execution_not_admitted"
   | "artifact_unavailable"

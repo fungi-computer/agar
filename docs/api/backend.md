@@ -135,6 +135,9 @@ read-only JSON.
 
 ```ts
 const appFailureReasons: readonly [
+  "unavailable",
+  "command_access",
+  "authority_error",
   "exec_isolation_required",
   "execution_not_admitted",
   "artifact_unavailable",
@@ -187,6 +190,9 @@ const appBackendRefusalSchema: ZodObject<
     error: ZodLiteral<"App execution unavailable">;
     reason: ZodEnum<{
       capacity: "capacity";
+      unavailable: "unavailable";
+      command_access: "command_access";
+      authority_error: "authority_error";
       exec_isolation_required: "exec_isolation_required";
       execution_not_admitted: "execution_not_admitted";
       artifact_unavailable: "artifact_unavailable";

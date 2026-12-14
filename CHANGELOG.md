@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.43.1
+
+### Patch Changes
+
+- Changes since 0.43.0:
+
+  - fix(hub): preserve Team App invocation refusals
+  - fix(hub): preserve staging failure causes
+
 ## 0.43.0
 
 ### Minor Changes

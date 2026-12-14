@@ -500,6 +500,19 @@ describe("a host's stated failure reason", () => {
     );
   });
 
+  it("retains Team App unavailability as a retryable stated cause", async () => {
+    const error = await stated({
+      error: "App execution unavailable",
+      reason: "unavailable",
+    });
+    expect(error).toMatchObject({
+      code: "HOST_FAILURE",
+      reason: "unavailable",
+      retryable: true,
+    });
+    expect(describeAppError(error).title).toBe("App access unavailable");
+  });
+
   it("reads a timed out refusal as a non-retryable timeout with its words", async () => {
     const error = await stated({
       error: "App execution unavailable",

@@ -408,6 +408,21 @@ function refSuffix(ref: string | undefined): string {
 // What the host said went wrong, in plain words. Each entry names the cause;
 // none carries exception text. Reviewed in this table with `errorCopy`.
 const reasonCopy = {
+  unavailable: () => ({
+    title: "App access unavailable",
+    message:
+      "The Team could not check this App’s access. Try again in a moment.",
+  }),
+  command_access: () => ({
+    title: "Computer access unavailable",
+    message:
+      "Computer command access could not be checked. Try again in a moment.",
+  }),
+  authority_error: () => ({
+    title: "Computer permission unavailable",
+    message:
+      "Computer permission could not be prepared. Try again in a moment.",
+  }),
   exec_isolation_required: () => ({
     title: "App can't run here",
     message: "This App needs a runtime this host doesn't have.",
@@ -613,6 +628,9 @@ export function typedFailureMessage(what: string, cause: unknown): string {
 
 /** The closed code each stated reason travels under; the reason words the copy. */
 const reasonCode = {
+  unavailable: "HOST_FAILURE",
+  command_access: "HOST_FAILURE",
+  authority_error: "HOST_FAILURE",
   exec_isolation_required: "HOST_FAILURE",
   execution_not_admitted: "HOST_FAILURE",
   artifact_unavailable: "HOST_FAILURE",
