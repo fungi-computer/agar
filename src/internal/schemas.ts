@@ -16,6 +16,7 @@ import {
 } from "@fungi.computer/whistle/wire";
 import type {
   AppContext,
+  AppSetup,
   AppIdentity,
   AppLifecycle,
   FocusState,
@@ -525,6 +526,11 @@ export const parseConnectRequest = decoder(
   connectRequestSchema,
   (value): ConnectRequestWire => frozen(value),
 );
+/** Decode the host's setup facts before publishing them to an App. */
+export const parseAppSetup = decoder(setupSchema, (value): AppSetup =>
+  frozen({ ...value }),
+);
+
 /** Decode the host’s current Computer, focus, visibility and open request. */
 export const parseContext = decoder(
   contextSchema,

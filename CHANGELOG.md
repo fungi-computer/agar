@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.43.5
+
+### Patch Changes
+
+- Changes since 0.43.4:
+
+  - fix(computer): isolate caller replay and explain terminal refusals
+  - fix(computer): finish page capability refusals
+
 ## 0.43.4
 
 ### Patch Changes

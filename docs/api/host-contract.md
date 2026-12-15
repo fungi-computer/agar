@@ -1144,6 +1144,26 @@ Decode the host handshake message and negotiated iframe epoch.
 
 ---
 
+### parseAppSetup
+
+```ts
+const parseAppSetup: (...a) => C;
+```
+
+Decode the host's setup facts before publishing them to an App.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+`C`
+
+---
+
 ### parseContext
 
 ```ts

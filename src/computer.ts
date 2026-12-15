@@ -946,7 +946,9 @@ export async function openComputerTerminal(
   options: { signal?: AbortSignal } = {},
 ): Promise<ComputerTerminal> {
   options.signal?.throwIfAborted();
-  const terminal = await capabilities.require(computerTerminal).open(size);
+  const terminal = await restoringAppError(() =>
+    capabilities.require(computerTerminal).open(size),
+  );
   let closing: Promise<void> | undefined;
   const close = () => {
     if (closing !== undefined) return closing;
@@ -967,11 +969,13 @@ export async function openComputerTerminal(
   };
   options.signal?.addEventListener("abort", abort, { once: true });
   try {
-    const [output, input, information] = await Promise.all([
-      terminal.output(),
-      terminal.input(),
-      terminal.information(),
-    ]);
+    const [output, input, information] = await restoringAppError(() =>
+      Promise.all([
+        terminal.output(),
+        terminal.input(),
+        terminal.information(),
+      ]),
+    );
     options.signal?.throwIfAborted();
     const outputStream: ReadableStream<Uint8Array> = output;
     const inputStream: WritableStream<Uint8Array> = input;
@@ -1143,6 +1147,17 @@ export async function readComputerFailure(
     return readAppFailure(response);
   }
   if (refused.success) {
+    if (
+      response.status === 400 &&
+      refused.data.error === "idempotency_key_required"
+    )
+      return new AppError(
+        "Process start refused: Idempotency-Key is required",
+        {
+          code: "PROCESS_REQUEST_ID_REQUIRED",
+          retryable: false,
+        },
+      );
     if (refused.data.error === "billing_denied") code = "BILLING_ACCESS_DENIED";
     if (refused.data.error === "busy") code = "COMPUTER_BUSY";
     if (refused.data.error === "selection_changed") code = "SELECTION_CHANGED";

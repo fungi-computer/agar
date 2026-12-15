@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
-import { readComputerFailure } from "./computer.js";
-import { describeAppError } from "./errors.js";
+import {
+  readComputerFailure,
+  openComputerTerminal,
+  computerTerminal,
+  describeComputerRefusal,
+} from "./computer.js";
+import { AppError, describeAppError } from "./errors.js";
 import { appErrorData, appErrorFromData } from "./internal/app-error.js";
 
 it.each([
@@ -73,3 +78,59 @@ it("retains generic host failure reasons and references", async () => {
     ref: "log-1",
   });
 });
+
+it("names a missing process replay header as a refusal across RPC", async () => {
+  const failure = await readComputerFailure(
+    Response.json({ error: "idempotency_key_required" }, { status: 400 }),
+  );
+  expect(failure.code).toBe("PROCESS_REQUEST_ID_REQUIRED");
+  for (const error of [failure, appErrorFromData(appErrorData(failure))]) {
+    expect(describeAppError(error)).toMatchObject({
+      title: "Process start refused",
+      message:
+        "The process was not started because its request ID is missing. Reopen the App and try again.",
+      retryable: false,
+    });
+  }
+});
+
+it.each(["open", "information"])(
+  "restores the terminal refusal crossing RPC at %s",
+  async (at) => {
+    const { createCapabilityRegistry } = await import("./capabilities.js");
+    const reason =
+      "This Computer is local-only and has no terminal. Use Commands instead.";
+    // Cap'n Web preserves the fields but reconstructs a plain Error.
+    const received = Object.assign(new Error(reason), {
+      code: "HOST_FAILURE",
+      retryable: false,
+      detail: reason,
+    });
+    const capabilities = createCapabilityRegistry();
+    capabilities.provide(computerTerminal, {
+      open: () =>
+        at === "open"
+          ? Promise.reject(received)
+          : Promise.resolve({
+              output: () => Promise.resolve(new ReadableStream<Uint8Array>()),
+              input: () => Promise.resolve(new WritableStream<Uint8Array>()),
+              information: () => Promise.reject(received),
+              resize: () => Promise.resolve(),
+              close: () => Promise.resolve(),
+              [Symbol.dispose]: () => undefined,
+            }),
+    });
+    const failure = await openComputerTerminal(capabilities, {
+      cols: 80,
+      rows: 24,
+    }).catch((cause: unknown) => cause);
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({
+      name: "AppError",
+      code: "HOST_FAILURE",
+      retryable: false,
+      detail: reason,
+    });
+    expect(describeComputerRefusal(failure).message).toBe(reason);
+  },
+);

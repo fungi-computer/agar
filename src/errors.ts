@@ -147,6 +147,7 @@ export const appErrorCodes = [
   "COMPUTER_SAVE_FAILED",
   "COMPUTER_STOP_FAILED",
   "COMPUTER_REFUSED",
+  "PROCESS_REQUEST_ID_REQUIRED",
 ] as const;
 /** One closed App error code from `appErrorCodes`. */
 export type AppErrorCode = (typeof appErrorCodes)[number];
@@ -281,6 +282,11 @@ const errorCopy = {
   COMPUTER_STOP_FAILED: {
     title: "Computer not stopped",
     message: "The Computer's runtime could not be stopped. Try Stop again.",
+  },
+  PROCESS_REQUEST_ID_REQUIRED: {
+    title: "Process start refused",
+    message:
+      "The process was not started because its request ID is missing. Reopen the App and try again.",
   },
   COMPUTER_REFUSED: {
     title: "Computer refused the request",

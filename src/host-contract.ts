@@ -33,6 +33,7 @@ export {
   parseBootstrapResult,
   parseHostReconfiguration,
   parseContext,
+  parseAppSetup,
   parseErrorData,
   parseFact,
   parseAgentSessionSelection,
