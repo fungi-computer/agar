@@ -159,6 +159,73 @@ describe("typed App backend exports", () => {
       ),
     ).rejects.toThrow();
   });
+  test("keeps runtime and declared result-row bounds on the canonical decoder", async () => {
+    for (const [title, accepted] of [
+      ["Panel", true],
+      ["", false],
+      ["x".repeat(4097), false],
+    ] as const) {
+      const decode = vi.fn(resultRows.decode);
+      const row = { id: "p1", title };
+      const backend = defineAppBackend({
+        methods: {
+          make: defineAppMethod({
+            description: "Make a panel",
+            effect: "read",
+            requires: [],
+            input: z.strictObject({}),
+            output: z.strictObject({}),
+            present: {
+              verb: "made",
+              rows: { ...resultRows, decode },
+              row: () => row,
+            },
+            handler: () => ({}),
+          }),
+        },
+      });
+      const declaration = buildAppApi(backend).methods.present;
+      const declared = z.fromJSONSchema(declaration.output);
+      expect(declared.safeParse(row).success).toBe(accepted);
+      const output = backend.call(
+        "present",
+        { method: "make", input: {}, output: {} },
+        undefined,
+        memberCaller,
+      );
+      if (accepted) await expect(output).resolves.toEqual(row);
+      else await expect(output).rejects.toThrow();
+      expect(decode).toHaveBeenCalledTimes(1);
+    }
+  });
+  test("refuses extra result-row fields at the runtime and declaration boundaries", async () => {
+    const row = { id: "p1", title: "Panel", unexpected: "private value" };
+    const backend = defineAppBackend({
+      methods: {
+        make: defineAppMethod({
+          description: "Make a panel",
+          effect: "read",
+          requires: [],
+          input: z.strictObject({}),
+          output: z.strictObject({}),
+          present: { verb: "made", rows: resultRows, row: () => row },
+          handler: () => ({}),
+        }),
+      },
+    });
+    const declaration = buildAppApi(backend).methods.present;
+    expect(z.fromJSONSchema(declaration.output).safeParse(row).success).toBe(
+      false,
+    );
+    await expect(
+      backend.call(
+        "present",
+        { method: "make", input: {}, output: {} },
+        undefined,
+        memberCaller,
+      ),
+    ).rejects.toThrow();
+  });
   test("regenerates the presentation method when a backend is rebuilt from another's methods", () => {
     const first = defineAppBackend({
       methods: {

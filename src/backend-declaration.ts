@@ -20,7 +20,11 @@ export function buildAppApi<Context>(
         {
           ...method.policy,
           input: z.toJSONSchema(method.input, { io: "input" }),
-          output: z.toJSONSchema(method.output, { io: "output" }),
+          output: Schema.isSchema(method.output)
+            ? Schema.toJsonSchemaDocument(method.output, {
+                onExcessProperty: "error",
+              }).schema
+            : z.toJSONSchema(method.output, { io: "output" }),
         },
       ]),
     ),

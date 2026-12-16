@@ -1,5 +1,21 @@
 # @fungi.computer/agar
 
+## 0.44.0
+
+### Minor Changes
+
+- Changes since 0.43.8:
+
+  - fix(prints): keep presentation converters out of backend artifacts
+  - fix(media): release refused assemblies and preserve voice facts
+  - feat(prints): assemble character dialogue with retained media
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.25.0
+  - @fungi.computer/approvals@0.5.3
+
 ## 0.43.8
 
 ### Patch Changes

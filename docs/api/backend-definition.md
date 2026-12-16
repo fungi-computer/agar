@@ -75,7 +75,7 @@ A method's schemas own both its TypeScript contract and JSON boundary.
 ```ts
 type ResultRowCodec = Readonly<{
   decode: (row) => ResultRow;
-  schema: z.ZodType;
+  schema: Schema.Schema<ResultRow>;
 }>;
 ```
 
@@ -114,9 +114,9 @@ decoder.
 type AppBackendMethod<Context> = Readonly<{
   policy: MethodPolicy;
   input: z.ZodType;
-  output: z.ZodType;
+  output: z.ZodType | Schema.Schema<ResultRow>;
   present?: (input, output) => ResultRow;
-  presentRow?: z.ZodType;
+  presentRow?: Schema.Schema<ResultRow>;
   call: (input, context, caller) => Promise<WhistleJsonValue>;
 }>;
 ```
@@ -290,7 +290,69 @@ App method names a hosted extension's backend serves.
 ### defineAppMethod()
 
 ```ts
-function defineAppMethod<I, O, Context>(method): AppBackendMethod<Context>;
+function defineAppMethod<I, O, Context>(
+  method,
+): Readonly<{
+  policy: MethodPolicy;
+  input: ZodType;
+  output:
+    | ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>
+    | Schema<{
+        media?: {
+          path: string;
+          format: "fungi:image" | "fungi:video";
+        };
+        id: string;
+        title: string;
+        detail?: string;
+        tone?: "error" | "running" | "attention" | "settled" | "muted";
+        status?: {
+          label: string;
+          tone:
+            | "error"
+            | "success"
+            | "warning"
+            | "info"
+            | "neutral"
+            | "primary"
+            | "secondary"
+            | "accent";
+        };
+        open?: {
+          params: readonly object[];
+        };
+      }>;
+  present?: (input, output) => object;
+  presentRow?: Schema<{
+    media?: {
+      path: string;
+      format: "fungi:image" | "fungi:video";
+    };
+    id: string;
+    title: string;
+    detail?: string;
+    tone?: "error" | "running" | "attention" | "settled" | "muted";
+    status?: {
+      label: string;
+      tone:
+        | "error"
+        | "success"
+        | "warning"
+        | "info"
+        | "neutral"
+        | "primary"
+        | "secondary"
+        | "accent";
+    };
+    open?: {
+      params: readonly object[];
+    };
+  }>;
+  call: (input, context, caller) => Promise<WhistleJsonValue>;
+}> &
+  Readonly<{
+    output: ZodType;
+  }>;
 ```
 
 Define a typed method once; neither discovery nor builds execute its handler.
@@ -311,7 +373,23 @@ Define a typed method once; neither discovery nor builds execute its handler.
 
 #### Returns
 
-[`AppBackendMethod`](#appbackendmethod)\<`Context`\>
+`Readonly`\<\{ `policy`: [`MethodPolicy`](#methodpolicy); `input`: `ZodType`;
+`output`: \| `ZodType`\<`unknown`, `unknown`, `$ZodTypeInternals`\<`unknown`,
+`unknown`\>\> \| `Schema`\<\{ `media?`: \{ `path`: `string`; `format`:
+`"fungi:image"` \| `"fungi:video"`; \}; `id`: `string`; `title`: `string`;
+`detail?`: `string`; `tone?`: `"error"` \| `"running"` \| `"attention"` \|
+`"settled"` \| `"muted"`; `status?`: \{ `label`: `string`; `tone`: \| `"error"`
+\| `"success"` \| `"warning"` \| `"info"` \| `"neutral"` \| `"primary"` \|
+`"secondary"` \| `"accent"`; \}; `open?`: \{ `params`: readonly `object`[]; \};
+\}\>; `present?`: (`input`, `output`) => `object`; `presentRow?`: `Schema`\<\{
+`media?`: \{ `path`: `string`; `format`: `"fungi:image"` \| `"fungi:video"`; \};
+`id`: `string`; `title`: `string`; `detail?`: `string`; `tone?`: `"error"` \|
+`"running"` \| `"attention"` \| `"settled"` \| `"muted"`; `status?`: \{ `label`:
+`string`; `tone`: \| `"error"` \| `"success"` \| `"warning"` \| `"info"` \|
+`"neutral"` \| `"primary"` \| `"secondary"` \| `"accent"`; \}; `open?`: \{
+`params`: readonly `object`[]; \}; \}\>; `call`: (`input`, `context`, `caller`)
+=> `Promise`\<`WhistleJsonValue`\>; \}\> & `Readonly`\<\{ `output`: `ZodType`;
+\}\>
 
 ---
 

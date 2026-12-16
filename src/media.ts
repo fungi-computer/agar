@@ -510,7 +510,7 @@ export const mediaGenerationSelectionSchema = /* @__PURE__ */ Schema.Struct({
     ),
   ),
   /** Speech models only: a catalog voice; the model's default when omitted. */
-  voiceId: /* @__PURE__ */ Schema.optional(/* @__PURE__ */ text(64)),
+  voice: /* @__PURE__ */ Schema.optional(/* @__PURE__ */ text(64)),
   steps: /* @__PURE__ */ Schema.optional(positiveInteger),
   durationSeconds: /* @__PURE__ */ Schema.optional(positiveInteger),
   /** Upscale only: the output size in megapixels, one of the model's offered sizes. */
@@ -906,8 +906,8 @@ function normalizeSelection(
   };
   if (selection.width !== undefined) normalized.width = selection.width;
   if (selection.height !== undefined) normalized.height = selection.height;
-  if (selection.voiceId !== undefined)
-    normalized.voiceId = trimmed(selection.voiceId, "voiceId");
+  if (selection.voice !== undefined)
+    normalized.voice = trimmed(selection.voice, "voice");
   if (selection.steps !== undefined) normalized.steps = selection.steps;
   if (selection.durationSeconds !== undefined)
     normalized.durationSeconds = selection.durationSeconds;

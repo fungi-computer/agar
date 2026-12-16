@@ -18,4 +18,5 @@ const resultRows: ResultRowCodec;
 
 The shared result row's decoder and JSON boundary, for
 `defineAppMethod({ present: { verb, row, rows: resultRows } })`. Only backends
-that present import this module, so the rest carry no decoder.
+that present import this module, so the rest carry no decoder. The canonical
+schema is build metadata; its JSON projection stays build-only.

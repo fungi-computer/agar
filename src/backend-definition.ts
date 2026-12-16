@@ -1,3 +1,4 @@
+import type * as Schema from "effect/Schema";
 import * as z from "zod";
 import type { GillCall, GillReply, ResultRow } from "@fungi.computer/gills";
 import type { AppBackendGill, AppSurfaceGill } from "./gills.js";
@@ -90,8 +91,8 @@ export type MethodPolicy = Readonly<{
 export type ResultRowCodec = Readonly<{
   /** Check one projected row against the shared row's bounds; throws when it breaks them. */
   decode: (row: ResultRow) => ResultRow;
-  /** The row's JSON boundary, as the generated `present` method's output. */
-  schema: z.ZodType;
+  /** Canonical row grammar, projected to JSON only during declaration builds. */
+  schema: Schema.Schema<ResultRow>;
 }>;
 
 /**
@@ -116,11 +117,11 @@ export const presentMethodName = "present";
 export type AppBackendMethod<Context = void> = Readonly<{
   policy: MethodPolicy;
   input: z.ZodType;
-  output: z.ZodType;
+  output: z.ZodType | Schema.Schema<ResultRow>;
   /** Parse a recorded call against this method's schemas and project its row. */
   present?: (input: WhistleJsonValue, output: WhistleJsonValue) => ResultRow;
-  /** The row's JSON boundary, present exactly when `present` is. */
-  presentRow?: z.ZodType;
+  /** Canonical row grammar, present exactly when `present` is. */
+  presentRow?: Schema.Schema<ResultRow>;
   /** Parse the raw input, run the handler, and return its JSON result. */
   call: (
     input: WhistleJsonValue,
@@ -162,7 +163,7 @@ export function defineAppMethod<
           ) => z.input<O> | Promise<z.input<O>>;
         }
     ),
-): AppBackendMethod<Context> {
+): AppBackendMethod<Context> & Readonly<{ output: z.ZodType }> {
   const output =
     method.pending === true
       ? z.union([method.output, pendingSchema])
@@ -337,7 +338,7 @@ function withPresentation<Context>(all: AppBackendMethods<Context>) {
           ?.present?.(request.input, request.output);
         if (row === undefined)
           throw new Error(`Undeclared App presentation: ${request.method}`);
-        return z.json().parse(presentRow.parse(row));
+        return z.json().parse(row);
       }),
   });
   generatedPresentMethods.add(present);
