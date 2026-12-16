@@ -3542,17 +3542,6 @@ and send to it, including the member's inbox feed.
 
 ---
 
-### approvals
-
-```ts
-const approvals: CapabilityContract<Approvals>;
-```
-
-Member-bound approval view. Authentication and current rights belong to the
-host.
-
----
-
 ### appDeliveryPendingSchema
 
 ```ts
@@ -5126,3 +5115,9 @@ Re-exports [AppStorageReset](storage.md#appstoragereset)
 ### ResolvedAppStorage
 
 Re-exports [ResolvedAppStorage](storage.md#resolvedappstorage)
+
+---
+
+### approvals
+
+Re-exports [approvals](approvals.md#approvals)

@@ -28,6 +28,7 @@
     "src/app-build-contract.ts",
     "src/run-observation.ts",
     "src/host-contract.ts",
+    "src/approvals.ts",
     "src/issues.ts"
   ],
   "tsconfig": "tsconfig.json",

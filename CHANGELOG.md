@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.43.8
+
+### Patch Changes
+
+- Changes since 0.43.7:
+
+  - fix(approvals): share app handles across hub and oyster
+
 ## 0.43.7
 
 ### Patch Changes

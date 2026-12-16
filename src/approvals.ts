@@ -16,15 +16,18 @@ import {
 export type { Approvals } from "@fungi.computer/approvals";
 
 const refusal = ApprovalRefusalSchema;
-const page = Schema.Struct({
+/** The canonical bounded approval page returned to Apps. */
+export const approvalPageSchema = Schema.Struct({
   items: Schema.Array(ApprovalViewSchema),
   nextCursor: Schema.NullOr(Schema.String),
 });
-const answer = Schema.Union([
+/** A revision-pinned approval decision or its native refusal. */
+export const approvalAnswerResultSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("answered"), view: ApprovalViewSchema }),
   refusal,
 ]);
-const policy = Schema.Union([
+/** A persisted approval family rule or its native refusal. */
+export const approvalPolicyResultSchema = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal("updated"),
     rule: AutoApproveInputSchema,
@@ -49,10 +52,10 @@ export const approvals: CapabilityContract<Approvals> = defineCapability(
   1,
   z.lazy(() =>
     rpcHandleSchema({
-      list: rpcMethod(data(page)),
+      list: rpcMethod(data(approvalPageSchema)),
       get: rpcMethod(data(Schema.NullOr(ApprovalViewSchema))),
-      answer: rpcMethod(data(answer)),
-      setAutoApprove: rpcMethod(data(policy)),
+      answer: rpcMethod(data(approvalAnswerResultSchema)),
+      setAutoApprove: rpcMethod(data(approvalPolicyResultSchema)),
     }),
   ),
 );

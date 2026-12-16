@@ -11,6 +11,7 @@
 | Module                                        | Description |
 | --------------------------------------------- | ----------- |
 | [app-build-contract](app-build-contract.md)   | -           |
+| [approvals](approvals.md)                     | -           |
 | [backend-declaration](backend-declaration.md) | -           |
 | [backend-definition](backend-definition.md)   | -           |
 | [backend](backend.md)                         | -           |
