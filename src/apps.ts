@@ -40,13 +40,16 @@ export type AppIntent = Schema.Schema.Type<typeof appIntentSchema>;
 /** The navigate form of an App intent, whose params a role contract defines. */
 export type AppNavigateIntent = Extract<AppIntent, { kind: "navigate" }>;
 
+/** The bounded role name shared by opening and role lookup. */
+export const appRoleNameSchema = Schema.String.pipe(
+  Schema.check(Schema.isMinLength(1)),
+  Schema.check(Schema.isMaxLength(80)),
+);
+
 export const appOpenInputSchema = Schema.Union(
   [
     Schema.Struct({
-      role: Schema.String.pipe(
-        Schema.check(Schema.isMinLength(1)),
-        Schema.check(Schema.isMaxLength(80)),
-      ),
+      role: appRoleNameSchema,
       intent: appIntentSchema,
     }),
     Schema.Struct({
@@ -67,15 +70,20 @@ export const appRoleChoiceSchema = z
   .nullable();
 export type AppRoleChoice = z.output<typeof appRoleChoiceSchema>;
 
+/** The embedding shell chooses the recipient and owns the resulting window. */
+export type AppOpenRouting = Readonly<{
+  /** Deliver a bounded presentation intent; never send a composed message. */
+  open(input: AppOpenInput): Promise<void>;
+  /** Resolve the shell's current role choice without opening it. */
+  role(role: string): Promise<AppRoleChoice>;
+}>;
+
 /**
  * Open the Team's chosen App for a role with a bounded presentation intent.
  * `role` answers which App that open would reach (null when none fills it),
  * so a caller can name or hide its entry without hard-coding another App.
  */
-export const appsOpen: CapabilityContract<{
-  open(input: AppOpenInput): Promise<void>;
-  role(role: string): Promise<AppRoleChoice>;
-}> = defineCapability(
+export const appsOpen: CapabilityContract<AppOpenRouting> = defineCapability(
   "apps.open",
   1,
   z.lazy(() =>

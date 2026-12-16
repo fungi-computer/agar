@@ -1440,3 +1440,5 @@ export {
   ComputerReadFileHost,
   type ComputerReadFilePort,
 } from "./computer-read-file-host.js";
+
+export { AppOpenHost, type AppOpenHostOptions } from "./app-open-host.js";

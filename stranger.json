@@ -8,6 +8,8 @@
     "package/dist/agents.js",
     "package/dist/app-build-contract.d.ts",
     "package/dist/app-build-contract.js",
+    "package/dist/app-open-host.d.ts",
+    "package/dist/app-open-host.js",
     "package/dist/approvals.d.ts",
     "package/dist/approvals.js",
     "package/dist/apps.d.ts",

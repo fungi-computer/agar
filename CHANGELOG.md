@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.44.2
+
+### Patch Changes
+
+- Changes since 0.44.1:
+
+  - fix(agar): accept an optional app mount signal
+  - fix(agar): share app opening validation and lifetime
+
 ## 0.44.1
 
 ### Patch Changes
