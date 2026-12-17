@@ -1,5 +1,21 @@
 # @fungi.computer/agar
 
+## 0.45.0
+
+### Minor Changes
+
+- Changes since 0.44.4:
+
+  - fix(approvals): truthful Full access, audit, human-only methods
+  - feat(approvals): per-Agent Full access on Hub and Oyster
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.6.0
+  - @fungi.computer/puffball@0.25.3
+
 ## 0.44.4
 
 ### Patch Changes

@@ -64,9 +64,18 @@ class ApprovalHost extends RpcTarget {
   setAutoApprove(rule: AutoApproveInput) {
     return { kind: "updated", rule };
   }
+  getFullAccess({ agentId }: { agentId: string }) {
+    return { agentId, enabled: false, exceptions: [], canSet: true };
+  }
+  setFullAccess({ agentId, enabled }: { agentId: string; enabled: boolean }) {
+    return {
+      kind: "updated",
+      state: { agentId, enabled, exceptions: [], canSet: true },
+    };
+  }
 }
 
-it("decodes all four approval methods through a native RPC handle without inventing holder rights", async () => {
+it("decodes all six approval methods through a native RPC handle without inventing holder rights", async () => {
   using remote = new RpcStub(new ApprovalHost());
   const handle = approvals.schema.parse(remote);
   expect(await handle.list({ limit: 1 })).toEqual({
@@ -87,6 +96,18 @@ it("decodes all four approval methods through a native RPC handle without invent
     enabled: false,
   };
   expect(await handle.setAutoApprove(rule)).toEqual({ kind: "updated", rule });
+  expect(await handle.getFullAccess({ agentId: "agent" })).toEqual({
+    agentId: "agent",
+    enabled: false,
+    exceptions: [],
+    canSet: true,
+  });
+  expect(
+    await handle.setFullAccess({ agentId: "agent", enabled: true }),
+  ).toEqual({
+    kind: "updated",
+    state: { agentId: "agent", enabled: true, exceptions: [], canSet: true },
+  });
 });
 
 it("preserves a human denial note across the native approval RPC result", async () => {

@@ -4,6 +4,7 @@ import {
   ApprovalViewSchema,
   ApprovalRefusalSchema,
   AutoApproveInputSchema,
+  FullAccessStateSchema,
   type Approvals,
 } from "@fungi.computer/approvals";
 import { defineCapability, type CapabilityContract } from "./capabilities.js";
@@ -35,6 +36,15 @@ export const approvalPolicyResultSchema = Schema.Union([
   refusal,
 ]);
 
+/** One Agent's Full access after a change, or the native refusal. */
+export const fullAccessResultSchema = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("updated"),
+    state: FullAccessStateSchema,
+  }),
+  refusal,
+]);
+
 // Match the existing storage/Agent capability adapters: the maintained RPC
 // helpers bind native stub receivers, decode data and release result envelopes.
 const data = <A>(schema: Schema.Codec<A, unknown>) =>
@@ -56,6 +66,8 @@ export const approvals: CapabilityContract<Approvals> = defineCapability(
       get: rpcMethod(data(Schema.NullOr(ApprovalViewSchema))),
       answer: rpcMethod(data(approvalAnswerResultSchema)),
       setAutoApprove: rpcMethod(data(approvalPolicyResultSchema)),
+      getFullAccess: rpcMethod(data(FullAccessStateSchema)),
+      setFullAccess: rpcMethod(data(fullAccessResultSchema)),
     }),
   ),
 );

@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.44.4",
+  "version": "0.45.0",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
@@ -211,7 +211,7 @@
     "prepack": "node scripts/prepare-package.mjs"
   },
   "dependencies": {
-    "@fungi.computer/puffball": "0.25.2",
+    "@fungi.computer/puffball": "0.25.3",
     "@fungi.computer/whistle": "0.4.1",
     "@fungi.computer/capnweb": "0.12.0-fungi.0",
     "effect": "4.0.2",
@@ -222,7 +222,7 @@
     "@fungi.computer/gills": "0.4.0",
     "@fungi.computer/cairn": "0.1.1",
     "@fungi.computer/sprite": "0.2.4",
-    "@fungi.computer/approvals": "0.5.5",
+    "@fungi.computer/approvals": "0.6.0",
     "@fungi.computer/issues": "0.4.0"
   },
   "peerDependencies": {

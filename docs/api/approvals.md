@@ -89,6 +89,29 @@ type Approvals = Readonly<{
      kind: "updated";
      rule: AutoApproveInput;
   }>>;
+  getFullAccess: Promise<{
+     agentId: Schema.String;
+     enabled: Schema.Boolean;
+     exceptions: Schema.$Array<Schema.Struct<{
+        module: Schema.String;
+        access: Schema.Literals<readonly ["write", "external"]>;
+        enabled: Schema.Boolean;
+        scope: Schema.Literals<readonly ["agent", "home"]>;
+     }>>;
+     canSet: Schema.Boolean;
+  }>;
+  setFullAccess: Promise<
+     | Readonly<{
+     kind: "refused";
+     reason: typeof ApprovalRefusalReasonSchema.Type;
+     denialNote?: typeof ApprovalDenialNoteSchema.Type;
+     refusalDetail?: typeof ApprovalRefusalDetailSchema.Type;
+     refusalCode?: typeof ApprovalRefusalCodeSchema.Type;
+   }>
+     | Readonly<{
+     kind: "updated";
+     state: FullAccessState;
+  }>>;
 }>;
 ```
 
@@ -258,6 +281,35 @@ const approvalPolicyResultSchema: Union<
 ```
 
 A persisted approval family rule or its native refusal.
+
+---
+
+### fullAccessResultSchema
+
+```ts
+const fullAccessResultSchema: Union<readonly [Struct<{
+  kind: Literal<"updated">;
+  state: Struct<{
+     agentId: String;
+     enabled: Boolean;
+     exceptions: $Array<Struct<{
+        module: String;
+        access: Literals<readonly [..., ...]>;
+        enabled: Boolean;
+        scope: Literals<readonly [..., ...]>;
+     }>>;
+     canSet: Boolean;
+  }>;
+}>, Struct<{
+  kind: Literal<"refused">;
+  reason: Literals<readonly ["not-found", "not-eligible", "already-answered", "stale-revision", "expired", "declined", "fenced", "not-granted", "read-only", "not-executed", "pending", "in-flight", "outcome-unknown", "identity-conflict"]>;
+  denialNote: optionalKey<String>;
+  refusalDetail: optionalKey<String>;
+  refusalCode: optionalKey<Literal<"too_large">>;
+}>]>;
+```
+
+One Agent's Full access after a change, or the native refusal.
 
 ---
 
