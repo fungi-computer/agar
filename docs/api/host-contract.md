@@ -46,6 +46,18 @@ readonly optional need?: string;
 
 Only `SETUP_REQUIRED` carries one: what the person must set up.
 
+##### reason?
+
+```ts
+readonly optional reason?: AppError["reason"];
+```
+
+##### gitStorage?
+
+```ts
+readonly optional gitStorage?: AppGitStorageUsage;
+```
+
 ---
 
 ### LegacyToast

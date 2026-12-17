@@ -18,6 +18,56 @@ type NativeGitOperation = "create" | "fork" | "read" | "write" | "exchange";
 
 Host operation required before a native Git effect.
 
+---
+
+### NativeGitValue
+
+```ts
+type NativeGitValue = z.output<typeof nativeGitValueSchema>;
+```
+
+Decoded native Git value; the selected method applies its narrower codec.
+
+---
+
+### NativeGitResult
+
+```ts
+type NativeGitResult = Awaited<ReturnType<GitBinding[keyof GitBinding]>>;
+```
+
+One native Git method's domain result, shared by both host transports.
+
+---
+
+### AppGitStorageResult
+
+```ts
+type AppGitStorageResult =
+  | Readonly<{
+      kind: "value";
+      value: NativeGitResult;
+    }>
+  | Readonly<{
+      kind: "git_storage_full";
+      usage: z.output<typeof appGitStorageUsageSchema>;
+    }>;
+```
+
+The native result envelope before RPC can erase a typed storage refusal.
+
+---
+
+### NativeGitTransport
+
+```ts
+type NativeGitTransport = Readonly<{
+  call: Promise<AppGitStorageResult>;
+}>;
+```
+
+The host-held native port; Apps receive the admitted GitBinding instead.
+
 ## Variables
 
 ### nativeGitCodecs
@@ -147,6 +197,209 @@ const nativeGitMethodNameSchema: ZodEnum<{
 
 Native method identity is a source-owned refinement, not a transport parser.
 
+---
+
+### nativeGitValueSchema
+
+```ts
+const nativeGitValueSchema: ZodUnion<
+  (
+    | ZodBoolean
+    | ZodURL
+    | ZodLazy<
+        ZodObject<
+          {
+            name: ZodString;
+            defaultBranch: ZodString;
+            lastPushAt: ZodNullable<ZodString>;
+            source: ZodNullable<ZodString>;
+          },
+          $strict
+        >
+      >
+    | ZodNullable<
+        ZodLazy<ZodCustom<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>>
+      >
+    | ZodObject<
+        {
+          status: ZodNumber;
+          headers: ZodLazy<ZodRecord<ZodString, ZodString>>;
+          body: ZodLazy<
+            ZodCustom<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>
+          >;
+        },
+        $strict
+      >
+    | ZodNullable<
+        ZodLazy<
+          ZodObject<
+            {
+              name: ZodString;
+              defaultBranch: ZodString;
+              lastPushAt: ZodNullable<ZodString>;
+              source: ZodNullable<ZodString>;
+            },
+            $strict
+          >
+        >
+      >
+    | ZodArray<
+        ZodLazy<
+          ZodObject<
+            {
+              hash: ZodString;
+              treeHash: ZodString;
+              message: ZodString;
+              author: ZodObject<
+                {
+                  name: ZodString;
+                  email: ZodString;
+                },
+                $strict
+              >;
+              committer: ZodObject<
+                {
+                  name: ZodString;
+                  email: ZodString;
+                },
+                $strict
+              >;
+              parents: ZodArray<ZodString>;
+              authoredAt: ZodNumber;
+              committedAt: ZodNumber;
+            },
+            $strict
+          >
+        >
+      >
+    | ZodNullable<
+        ZodLazy<
+          ZodObject<
+            {
+              hash: ZodString;
+              treeHash: ZodString;
+              message: ZodString;
+              author: ZodObject<
+                {
+                  name: ZodString;
+                  email: ZodString;
+                },
+                $strict
+              >;
+              committer: ZodObject<
+                {
+                  name: ZodString;
+                  email: ZodString;
+                },
+                $strict
+              >;
+              parents: ZodArray<ZodString>;
+              authoredAt: ZodNumber;
+              committedAt: ZodNumber;
+            },
+            $strict
+          >
+        >
+      >
+    | ZodNullable<
+        ZodArray<
+          ZodLazy<
+            ZodObject<
+              {
+                name: ZodString;
+                mode: ZodString;
+                hash: ZodString;
+                type: ZodEnum<{
+                  tree: "tree";
+                  blob: "blob";
+                  commit: "commit";
+                }>;
+              },
+              $strict
+            >
+          >
+        >
+      >
+    | ZodArray<
+        ZodObject<
+          {
+            name: ZodString;
+            hash: ZodString;
+          },
+          $strict
+        >
+      >
+  )[]
+>;
+```
+
+The maintained Git method result grammars, combined for the native transport.
+
+---
+
+### appGitStorageResultSchema
+
+```ts
+const appGitStorageResultSchema: ZodDiscriminatedUnion<[ZodObject<{
+  kind: ZodLiteral<"value">;
+  value: ZodUnion<(
+     | ZodBoolean
+     | ZodURL
+     | ZodLazy<ZodObject<{
+     name: ZodString;
+     defaultBranch: ZodString;
+     lastPushAt: ZodNullable<...>;
+     source: ZodNullable<...>;
+   }, $strict>>
+     | ZodNullable<ZodLazy<ZodCustom<Uint8Array<...>, Uint8Array<...>>>>
+     | ZodObject<{
+     status: ZodNumber;
+     headers: ZodLazy<ZodRecord<..., ...>>;
+     body: ZodLazy<ZodCustom<..., ...>>;
+   }, $strict>
+     | ZodNullable<ZodLazy<ZodObject<{
+     name: ...;
+     defaultBranch: ...;
+     lastPushAt: ...;
+     source: ...;
+   }, $strict>>>
+     | ZodArray<ZodLazy<ZodObject<{
+     hash: ...;
+     treeHash: ...;
+     message: ...;
+     author: ...;
+     committer: ...;
+     parents: ...;
+     authoredAt: ...;
+     committedAt: ...;
+   }, $strict>>>
+     | ZodNullable<ZodLazy<ZodObject<{
+     hash: ...;
+     treeHash: ...;
+     message: ...;
+     author: ...;
+     committer: ...;
+     parents: ...;
+     authoredAt: ...;
+     committedAt: ...;
+   }, $strict>>>
+     | ZodNullable<ZodArray<ZodLazy<ZodObject<..., ...>>>>
+     | ZodArray<ZodObject<{
+     name: ZodString;
+     hash: ZodString;
+  }, $strict>>)[]>;
+}, $strict>, ZodObject<{
+  kind: ZodLiteral<"git_storage_full">;
+  usage: ZodObject<{
+     usedBytes: ZodNumber;
+     writeBytes: ZodNumber;
+     limitBytes: ZodNumber;
+  }, $strict>;
+}, $strict>], "kind">;
+```
+
+A storage refusal is data before native RPC can discard Error properties.
+
 ## Functions
 
 ### invokeNativeGit()
@@ -241,3 +494,84 @@ conversion.
 `authoredAt`: `number`; `committedAt`: `number`; \}\>[] \| `Readonly`\<\{
 `name`: `string`; `mode`: `string`; `hash`: `string`; `type`: `"tree"` \|
 `"blob"` \| `"commit"`; \}\>[] \| `null`\>
+
+---
+
+### captureAppGitStorageResult()
+
+```ts
+function captureAppGitStorageResult(run): Promise<AppGitStorageResult>;
+```
+
+Capture only the typed quota refusal; unrelated failures retain their cause.
+
+#### Parameters
+
+| Parameter | Type                                                     |
+| --------- | -------------------------------------------------------- |
+| `run`     | () => `Promise`\<[`NativeGitResult`](#nativegitresult)\> |
+
+#### Returns
+
+`Promise`\<[`AppGitStorageResult`](#appgitstorageresult)\>
+
+---
+
+### unwrapAppGitStorageResult()
+
+```ts
+function unwrapAppGitStorageResult(raw):
+  | string
+  | boolean
+  | Uint8Array<ArrayBuffer>
+  | {
+      hash: string;
+      treeHash: string;
+      message: string;
+      author: {
+        name: string;
+        email: string;
+      };
+      committer: {
+        name: string;
+        email: string;
+      };
+      parents: string[];
+      authoredAt: number;
+      committedAt: number;
+    }
+  | {
+      name: string;
+      defaultBranch: string;
+      lastPushAt: string | null;
+      source: string | null;
+    }
+  | object[]
+  | object[]
+  | object[]
+  | {
+      status: number;
+      headers: Record<string, string>;
+      body: Uint8Array<ArrayBuffer>;
+    }
+  | null;
+```
+
+Restore the typed quota error from its closed, measured representation.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `raw`     | `unknown` |
+
+#### Returns
+
+\| `string` \| `boolean` \| `Uint8Array`\<`ArrayBuffer`\> \| \{ `hash`:
+`string`; `treeHash`: `string`; `message`: `string`; `author`: \{ `name`:
+`string`; `email`: `string`; \}; `committer`: \{ `name`: `string`; `email`:
+`string`; \}; `parents`: `string`[]; `authoredAt`: `number`; `committedAt`:
+`number`; \} \| \{ `name`: `string`; `defaultBranch`: `string`; `lastPushAt`:
+`string` \| `null`; `source`: `string` \| `null`; \} \| `object`[] \| `object`[]
+\| `object`[] \| \{ `status`: `number`; `headers`: `Record`\<`string`,
+`string`\>; `body`: `Uint8Array`\<`ArrayBuffer`\>; \} \| `null`

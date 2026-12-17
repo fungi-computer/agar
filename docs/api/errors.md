@@ -20,6 +20,11 @@ the message or exception shape.
 
 - `Error`
 
+#### Extended by
+
+- [`AppStorageFullError`](#appstoragefullerror)
+- [`AppGitStorageFullError`](#appgitstoragefullerror)
+
 #### Constructors
 
 ##### Constructor
@@ -157,6 +162,410 @@ readonly where:
 
 Which connection's reply was unreadable, when the host said.
 
+##### gitStorage
+
+```ts
+readonly gitStorage:
+  | {
+  usedBytes: number;
+  writeBytes: number;
+  limitBytes: number;
+}
+  | undefined;
+```
+
+---
+
+### AppStorageFullError
+
+Host-owned storage refusal; the original quota/provider failure stays in cause.
+
+#### Extends
+
+- [`AppError`](#apperror)
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new AppStorageFullError(cause): AppStorageFullError;
+```
+
+###### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `cause`   | `unknown` |
+
+###### Returns
+
+[`AppStorageFullError`](#appstoragefullerror)
+
+###### Overrides
+
+[`AppError`](#apperror).[`constructor`](#constructor)
+
+#### Properties
+
+##### code
+
+```ts
+readonly code:
+  | "DELIVERY_PENDING"
+  | "DELIVERY_REFUSED"
+  | "APP_CONFIGURATION_FAILED"
+  | "CANCELLED"
+  | "CAPABILITY_DENIED"
+  | "CAPABILITY_REVOKED"
+  | "COMMAND_NOT_DECLARED"
+  | "CONFLICT"
+  | "DAILY_LIMIT_REACHED"
+  | "DESKTOP_OBSERVATION_LIMIT_REACHED"
+  | "DISCONNECTED"
+  | "FILE_TOO_LARGE"
+  | "HOST_FAILURE"
+  | "HOST_UNSUPPORTED"
+  | "IDENTITY"
+  | "INSUFFICIENT_CREDIT"
+  | "INVALID_ARGUMENT"
+  | "MEDIA_PROVIDER_FAILURE"
+  | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+  | "PROTOCOL"
+  | "SAFETY_FILTER_REFUSED"
+  | "SELECTION_CHANGED"
+  | "SETUP_REQUIRED"
+  | "TIMEOUT"
+  | "BILLING_ACCESS_DENIED"
+  | "COMPUTER_BUSY"
+  | "COMPUTER_SAVE_FAILED"
+  | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_REFUSED"
+  | "PROCESS_REQUEST_ID_REQUIRED";
+```
+
+###### Inherited from
+
+[`AppError`](#apperror).[`code`](#code-1)
+
+##### retryable
+
+```ts
+readonly retryable: boolean;
+```
+
+###### Inherited from
+
+[`AppError`](#apperror).[`retryable`](#retryable-1)
+
+##### need
+
+```ts
+readonly need: string | undefined;
+```
+
+Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`need`](#need-1)
+
+##### reason
+
+```ts
+readonly reason:
+  | "capacity"
+  | "unfunded_capacity"
+  | "unavailable"
+  | "command_access"
+  | "authority_error"
+  | "exec_isolation_required"
+  | "execution_not_admitted"
+  | "artifact_unavailable"
+  | "disabled"
+  | "timed_out"
+  | "permission_changed"
+  | "binding_reply_invalid"
+  | "backend_error"
+  | "free_storage_full"
+  | "cancelled"
+  | "restoring"
+  | "starting"
+  | "permissions_updating"
+  | "request_too_large"
+  | "not_offered"
+  | "internal"
+  | undefined;
+```
+
+The host's stated cause, when it supplied one.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`reason`](#reason-1)
+
+##### ref
+
+```ts
+readonly ref: string | undefined;
+```
+
+The log reference for this failure, when the host supplied one.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`ref`](#ref-1)
+
+##### detail
+
+```ts
+readonly detail: string | undefined;
+```
+
+The host's own plain sentence for this failure, when it stated one.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`detail`](#detail-1)
+
+##### where
+
+```ts
+readonly where:
+  | {
+  binding: string;
+  method: string;
+  path: string;
+}
+  | undefined;
+```
+
+Which connection's reply was unreadable, when the host said.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`where`](#where-1)
+
+##### gitStorage
+
+```ts
+readonly gitStorage:
+  | {
+  usedBytes: number;
+  writeBytes: number;
+  limitBytes: number;
+}
+  | undefined;
+```
+
+###### Inherited from
+
+[`AppError`](#apperror).[`gitStorage`](#gitstorage-1)
+
+---
+
+### AppGitStorageFullError
+
+Git ingress refused before mutation; the reservation's measurements remain its
+cause.
+
+#### Extends
+
+- [`AppError`](#apperror)
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new AppGitStorageFullError(usage): AppGitStorageFullError;
+```
+
+###### Parameters
+
+| Parameter          | Type                                                                         |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `usage`            | \{ `usedBytes`: `number`; `writeBytes`: `number`; `limitBytes`: `number`; \} |
+| `usage.usedBytes`  | `number`                                                                     |
+| `usage.writeBytes` | `number`                                                                     |
+| `usage.limitBytes` | `number`                                                                     |
+
+###### Returns
+
+[`AppGitStorageFullError`](#appgitstoragefullerror)
+
+###### Overrides
+
+[`AppError`](#apperror).[`constructor`](#constructor)
+
+#### Properties
+
+##### code
+
+```ts
+readonly code:
+  | "DELIVERY_PENDING"
+  | "DELIVERY_REFUSED"
+  | "APP_CONFIGURATION_FAILED"
+  | "CANCELLED"
+  | "CAPABILITY_DENIED"
+  | "CAPABILITY_REVOKED"
+  | "COMMAND_NOT_DECLARED"
+  | "CONFLICT"
+  | "DAILY_LIMIT_REACHED"
+  | "DESKTOP_OBSERVATION_LIMIT_REACHED"
+  | "DISCONNECTED"
+  | "FILE_TOO_LARGE"
+  | "HOST_FAILURE"
+  | "HOST_UNSUPPORTED"
+  | "IDENTITY"
+  | "INSUFFICIENT_CREDIT"
+  | "INVALID_ARGUMENT"
+  | "MEDIA_PROVIDER_FAILURE"
+  | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+  | "PROTOCOL"
+  | "SAFETY_FILTER_REFUSED"
+  | "SELECTION_CHANGED"
+  | "SETUP_REQUIRED"
+  | "TIMEOUT"
+  | "BILLING_ACCESS_DENIED"
+  | "COMPUTER_BUSY"
+  | "COMPUTER_SAVE_FAILED"
+  | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_REFUSED"
+  | "PROCESS_REQUEST_ID_REQUIRED";
+```
+
+###### Inherited from
+
+[`AppError`](#apperror).[`code`](#code-1)
+
+##### retryable
+
+```ts
+readonly retryable: boolean;
+```
+
+###### Inherited from
+
+[`AppError`](#apperror).[`retryable`](#retryable-1)
+
+##### need
+
+```ts
+readonly need: string | undefined;
+```
+
+Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`need`](#need-1)
+
+##### reason
+
+```ts
+readonly reason:
+  | "capacity"
+  | "unfunded_capacity"
+  | "unavailable"
+  | "command_access"
+  | "authority_error"
+  | "exec_isolation_required"
+  | "execution_not_admitted"
+  | "artifact_unavailable"
+  | "disabled"
+  | "timed_out"
+  | "permission_changed"
+  | "binding_reply_invalid"
+  | "backend_error"
+  | "free_storage_full"
+  | "cancelled"
+  | "restoring"
+  | "starting"
+  | "permissions_updating"
+  | "request_too_large"
+  | "not_offered"
+  | "internal"
+  | undefined;
+```
+
+The host's stated cause, when it supplied one.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`reason`](#reason-1)
+
+##### ref
+
+```ts
+readonly ref: string | undefined;
+```
+
+The log reference for this failure, when the host supplied one.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`ref`](#ref-1)
+
+##### detail
+
+```ts
+readonly detail: string | undefined;
+```
+
+The host's own plain sentence for this failure, when it stated one.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`detail`](#detail-1)
+
+##### where
+
+```ts
+readonly where:
+  | {
+  binding: string;
+  method: string;
+  path: string;
+}
+  | undefined;
+```
+
+Which connection's reply was unreadable, when the host said.
+
+###### Inherited from
+
+[`AppError`](#apperror).[`where`](#where-1)
+
+##### gitStorage
+
+```ts
+readonly gitStorage: object;
+```
+
+###### usedBytes
+
+```ts
+usedBytes: number;
+```
+
+###### writeBytes
+
+```ts
+writeBytes: number;
+```
+
+###### limitBytes
+
+```ts
+limitBytes: number;
+```
+
+###### Overrides
+
+[`AppError`](#apperror).[`gitStorage`](#gitstorage-1)
+
 ---
 
 ### NetworkRequestError
@@ -192,6 +601,16 @@ Error.constructor;
 ```
 
 ## Type Aliases
+
+### AppGitStorageUsage
+
+```ts
+type AppGitStorageUsage = z.output<typeof appGitStorageUsageSchema>;
+```
+
+Decoded canonical Git byte measurements.
+
+---
 
 ### MediaProviderReason
 
@@ -368,6 +787,12 @@ readonly optional where?: AppFailureWhere;
 
 For `binding_reply_invalid`: which connection, method and field.
 
+##### gitStorage?
+
+```ts
+readonly optional gitStorage?: AppGitStorageUsage;
+```
+
 ---
 
 ### ErrorCopy
@@ -397,6 +822,23 @@ Recovery hints are for the caller's UI, never an instruction to retry
 automatically.
 
 ## Variables
+
+### appGitStorageUsageSchema
+
+```ts
+const appGitStorageUsageSchema: ZodObject<
+  {
+    usedBytes: ZodNumber;
+    writeBytes: ZodNumber;
+    limitBytes: ZodNumber;
+  },
+  $strict
+>;
+```
+
+Canonical Git storage measurements safe to carry through a host refusal.
+
+---
 
 ### mediaProviderDiagnosticWireSchema
 
@@ -509,6 +951,29 @@ Decode an ordinary Error name without retaining arbitrary upstream text.
 
 \| `"InferenceUpstreamError"` \| `"AiInternalError"` \| `"TypeError"` \|
 `"AbortError"` \| `"TimeoutError"` \| `"Error"`
+
+---
+
+### appGitStorageFullMessage()
+
+```ts
+function appGitStorageFullMessage(usage): string;
+```
+
+Approved Git quota copy, shared by native errors and the Add credit toast.
+
+#### Parameters
+
+| Parameter          | Type                                                                         |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `usage`            | \{ `usedBytes`: `number`; `writeBytes`: `number`; `limitBytes`: `number`; \} |
+| `usage.usedBytes`  | `number`                                                                     |
+| `usage.writeBytes` | `number`                                                                     |
+| `usage.limitBytes` | `number`                                                                     |
+
+#### Returns
+
+`string`
 
 ---
 

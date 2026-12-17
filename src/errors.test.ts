@@ -1,3 +1,4 @@
+import { AppGitStorageFullError } from "./errors.js";
 import { appBackendRefusalSchema } from "./backend-refusal.js";
 import { restoringAppError } from "./internal/app-error-restore.js";
 import { describe, expect, it } from "vitest";
@@ -7,6 +8,7 @@ import * as z from "zod";
 import { MediaGenerationError, mediaGenerationFailureSchema } from "./media.js";
 import {
   AppError,
+  AppStorageFullError,
   describeAppError,
   failureCause,
   failureMessage,
@@ -19,6 +21,17 @@ import {
 import { appFailureReasons } from "./backend-refusal.js";
 
 describe("describeAppError", () => {
+  it("keeps a storage quota's original cause and names credit recovery without retrying", () => {
+    const cause = new Error("database or disk is full");
+    const error = new AppStorageFullError(cause);
+    expect(error.cause).toBe(cause);
+    expect(error).toBeInstanceOf(AppError);
+    expect(describeAppError(error)).toMatchObject({
+      message: "This App is out of free storage. Add credit to keep saving.",
+      retryable: false,
+      action: "billing",
+    });
+  });
   it.each([
     {
       code: "APP_CONFIGURATION_FAILED",
@@ -667,4 +680,24 @@ describe("typedFailureMessage", () => {
     );
     expect(message).not.toContain("secret");
   });
+});
+
+it("carries Git storage measurements through the ordinary App RPC error decoder", () => {
+  const failure = new AppGitStorageFullError({
+    usedBytes: 8388608,
+    writeBytes: 1,
+    limitBytes: 8388608,
+  });
+  const restored = appErrorFromData(appErrorData(failure));
+  expect(restored).toBeInstanceOf(AppGitStorageFullError);
+  expect(restored.cause).toEqual({
+    store: "git",
+    usedBytes: 8388608,
+    writeBytes: 1,
+    limitBytes: 8388608,
+  });
+  expect(describeAppError(restored).message).toContain(
+    "currently uses 8388608 bytes",
+  );
+  expect(describeAppError(restored).action).toBe("billing");
 });

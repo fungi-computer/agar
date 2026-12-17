@@ -1,3 +1,9 @@
+import { appDeliveryRefusedSchema } from "./delivery-pending.js";
+import {
+  appFailureReasons,
+  appGitStorageUsageSchema,
+  type AppGitStorageUsage,
+} from "../backend-refusal.js";
 import { boundedText, decoder } from "./decode.js";
 import { RpcStub, RpcTarget } from "@fungi.computer/capnweb";
 /**
@@ -407,6 +413,18 @@ const errorSchema = Schema.Struct({
   message: boundedText(512),
   retryable: Schema.Boolean,
   need: Schema.optionalKey(setupNeedSchema),
+  reason: Schema.optionalKey(
+    Schema.Union([
+      Schema.Literals(appFailureReasons),
+      appDeliveryRefusedSchema.fields.reason,
+    ]),
+  ),
+  gitStorage: Schema.optionalKey(
+    Schema.declare<AppGitStorageUsage>(
+      (input): input is AppGitStorageUsage =>
+        appGitStorageUsageSchema.safeParse(input).success,
+    ),
+  ),
 });
 const readySchema = Schema.Union([
   Schema.Struct({

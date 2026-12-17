@@ -10,6 +10,8 @@ import { setupNeedSchema } from "./internal/setup-need.js";
 import {
   appBackendRefusalSchema,
   appFailureReasons,
+  appGitStorageUsageSchema,
+  type AppGitStorageUsage,
   type AppFailureReason,
   type AppFailureWhere,
 } from "./backend-refusal.js";
@@ -20,6 +22,10 @@ import {
   mediaProviderErrorCategorySchema,
 } from "./internal/media-diagnostic.js";
 
+export {
+  appGitStorageUsageSchema,
+  type AppGitStorageUsage,
+} from "./backend-refusal.js";
 export { mediaProviderDetailMax };
 
 /** Why a provider call failed, in the closed set Prints can explain. */
@@ -170,6 +176,7 @@ const describedAppErrorSchema = /* @__PURE__ */ Schema.Struct({
   reason: /* @__PURE__ */ Schema.optional(Schema.String),
   ref: /* @__PURE__ */ Schema.optional(Schema.String),
   where: /* @__PURE__ */ Schema.optional(Schema.Unknown),
+  gitStorage: /* @__PURE__ */ Schema.optional(Schema.Unknown),
 });
 
 const appFailureReasonSchema =
@@ -200,7 +207,11 @@ export type AppErrorOptions = {
   readonly detail?: string;
   /** For `binding_reply_invalid`: which connection, method and field. */
   readonly where?: AppFailureWhere;
+  readonly gitStorage?: AppGitStorageUsage;
 };
+
+const freeStorageFullMessage =
+  "This App is out of free storage. Add credit to keep saving.";
 
 /** The SDK's one typed failure. Carries a closed `code` naming the failure
  * kind and an explicit `retryable` verdict, instead of leaving callers to
@@ -218,6 +229,7 @@ export class AppError extends Error {
   readonly detail: string | undefined;
   /** Which connection's reply was unreadable, when the host said. */
   readonly where: AppFailureWhere | undefined;
+  readonly gitStorage: AppGitStorageUsage | undefined;
 
   constructor(message: string, options: AppErrorOptions) {
     super(message, { cause: options.cause });
@@ -229,6 +241,39 @@ export class AppError extends Error {
     this.ref = options.ref;
     this.detail = options.detail;
     this.where = options.where;
+    this.gitStorage = options.gitStorage;
+  }
+}
+
+/** Host-owned storage refusal; the original quota/provider failure stays in cause. */
+export class AppStorageFullError extends AppError {
+  constructor(cause: unknown) {
+    super(freeStorageFullMessage, {
+      code: "INSUFFICIENT_CREDIT",
+      reason: "free_storage_full",
+      retryable: false,
+      cause,
+    });
+  }
+}
+
+/** Approved Git quota copy, shared by native errors and the Add credit toast. */
+export function appGitStorageFullMessage(usage: AppGitStorageUsage): string {
+  return `This App's total pushed Git data limit is ${String(usage.limitBytes)} bytes (${String(usage.limitBytes / (1024 * 1024))} MiB). It currently uses ${String(usage.usedBytes)} bytes of total pushed data; this push needs ${String(usage.writeBytes)} more bytes. Add credit to keep saving.`;
+}
+
+/** Git ingress refused before mutation; the reservation's measurements remain its cause. */
+export class AppGitStorageFullError extends AppError {
+  declare readonly gitStorage: AppGitStorageUsage;
+  constructor(usage: AppGitStorageUsage) {
+    const parsed = appGitStorageUsageSchema.parse(usage);
+    super(appGitStorageFullMessage(parsed), {
+      code: "INSUFFICIENT_CREDIT",
+      reason: "free_storage_full",
+      retryable: false,
+      gitStorage: parsed,
+      cause: { store: "git", ...parsed },
+    });
   }
 }
 
@@ -498,7 +543,7 @@ const reasonCopy = {
   }),
   free_storage_full: () => ({
     title: "App storage is full",
-    message: "This App is out of free storage. Add credit to keep saving.",
+    message: freeStorageFullMessage,
     action: "billing",
   }),
   backend_error: (ref) => ({
@@ -549,6 +594,16 @@ export function describeAppError(
   const reason = Option.getOrUndefined(
     Schema.decodeUnknownOption(appFailureReasonSchema)(error.reason),
   );
+  if (reason === "free_storage_full") {
+    const usage = appGitStorageUsageSchema.safeParse(error.gitStorage);
+    if (usage.success)
+      return {
+        title: "App Git storage is full",
+        message: appGitStorageFullMessage(usage.data),
+        action: "billing",
+        retryable: false,
+      };
+  }
   if (reason !== undefined) {
     const where = Option.getOrUndefined(
       Schema.decodeUnknownOption(failureWhereSchema)(error.where),
@@ -681,7 +736,9 @@ export async function readAppFailure(response: Response): Promise<AppError> {
         retryable,
       },
     );
-  const { reason, ref, where } = stated.data;
+  const { reason, ref, where, gitStorage } = stated.data;
+  if (reason === "free_storage_full" && gitStorage !== undefined)
+    return new AppGitStorageFullError(gitStorage);
   const options: AppErrorOptions = {
     code: reasonCode[reason],
     // A timeout's outcome is unknown, so never invite a blind retry.

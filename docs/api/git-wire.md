@@ -33,6 +33,7 @@ type ReceivePack =
       kind: "ok";
       updates: readonly GitRefUpdate[];
       capabilities: readonly string[];
+      pack: Uint8Array;
     }>
   | Readonly<{
       kind: "probe";
@@ -58,7 +59,7 @@ function readPacketLines(
 ): Uint8Array<ArrayBufferLike>[];
 ```
 
-Split pkt-lines from the start of `bytes`; stops at the first flush when asked.
+Split pkt-lines using the same framing owner as receive-pack ingress.
 
 #### Parameters
 
@@ -190,6 +191,27 @@ Whole-push refusal in report-status, including the negotiated side-band framing.
 
 ---
 
+### sideBandChunks()
+
+```ts
+function sideBandChunks(body): AsyncGenerator<Uint8Array<ArrayBufferLike>>;
+```
+
+Stream upload-pack data through the existing pkt-line decoder, buffering only an
+unfinished packet.
+
+#### Parameters
+
+| Parameter | Type                                                            |
+| --------- | --------------------------------------------------------------- |
+| `body`    | `ReadableStream`\<`Uint8Array`\<`ArrayBufferLike`\>\> \| `null` |
+
+#### Returns
+
+`AsyncGenerator`\<`Uint8Array`\<`ArrayBufferLike`\>\>
+
+---
+
 ### sideBandData()
 
 ```ts
@@ -247,3 +269,50 @@ Capabilities from the ref advertisement's first NUL-delimited capability list.
 #### Returns
 
 `ReadonlySet`\<`string`\>
+
+---
+
+### advertiseNoThin()
+
+```ts
+function advertiseNoThin(body): Uint8Array;
+```
+
+Require self-contained pushes in receive-pack's first advertised capability
+list.
+
+#### Parameters
+
+| Parameter | Type         |
+| --------- | ------------ |
+| `body`    | `Uint8Array` |
+
+#### Returns
+
+`Uint8Array`
+
+---
+
+### receivePackRefusal()
+
+```ts
+function receivePackRefusal(
+  message,
+  updates,
+  capabilities,
+): GitExchangeResponse;
+```
+
+One protocol refusal response for native bindings and both hosts' HTTP doors.
+
+#### Parameters
+
+| Parameter      | Type                |
+| -------------- | ------------------- |
+| `message`      | `string`            |
+| `updates`      | readonly `object`[] |
+| `capabilities` | readonly `string`[] |
+
+#### Returns
+
+[`GitExchangeResponse`](git.md#gitexchangeresponse)

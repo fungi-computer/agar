@@ -1,5 +1,21 @@
 # @fungi.computer/agar
 
+## 0.44.4
+
+### Patch Changes
+
+- Changes since 0.44.3:
+
+  - fix(apps): serialize unfunded pack decoding and recheck funding
+  - fix(apps): close unfunded git refusal checks
+  - fix(apps): bound git inflation before unfunded admission
+  - fix(apps): defer pack admission and align git boundary proofs
+  - fix(apps): own pack refusal in the typed error module
+  - fix(apps): refuse thin packs before unfunded git ingress
+  - fix(apps): reconcile git quota evidence and report push refusals
+  - fix(apps): cap canonical installation git storage
+  - fix(apps): cap unfunded App event facts
+
 ## 0.44.3
 
 ### Patch Changes

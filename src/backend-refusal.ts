@@ -55,6 +55,15 @@ export const appFailureWhereSchema = z.strictObject({
 /** A decoded {@link appFailureWhereSchema} value. */
 export type AppFailureWhere = z.output<typeof appFailureWhereSchema>;
 
+/** Canonical Git storage measurements safe to carry through a host refusal. */
+export const appGitStorageUsageSchema = z.strictObject({
+  usedBytes: z.number().int().nonnegative(),
+  writeBytes: z.number().int().nonnegative(),
+  limitBytes: z.number().int().positive(),
+});
+/** Decoded canonical Git byte measurements. */
+export type AppGitStorageUsage = z.output<typeof appGitStorageUsageSchema>;
+
 /** Closed host refusal vocabulary. Private backend messages never reach callers. */
 export const appBackendRefusalSchema = z.strictObject({
   error: z.literal("App execution unavailable"),
@@ -63,4 +72,5 @@ export const appBackendRefusalSchema = z.strictObject({
   ref: z.string().min(1).max(64).optional(),
   /** For `binding_reply_invalid`: which connection, method and field. */
   where: appFailureWhereSchema.optional(),
+  gitStorage: appGitStorageUsageSchema.optional(),
 });

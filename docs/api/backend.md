@@ -221,6 +221,16 @@ const appBackendRefusalSchema: ZodObject<
         $strict
       >
     >;
+    gitStorage: ZodOptional<
+      ZodObject<
+        {
+          usedBytes: ZodNumber;
+          writeBytes: ZodNumber;
+          limitBytes: ZodNumber;
+        },
+        $strict
+      >
+    >;
   },
   $strict
 >;

@@ -1,3 +1,4 @@
+import { AppGitStorageFullError, appGitStorageUsageSchema } from "./errors.js";
 import * as z from "zod";
 import { type GitBinding } from "./git.js";
 import {
@@ -200,4 +201,53 @@ export async function invokeNativeGit(
     case "exchange":
       return await git.exchange(...nativeGitCodecs.exchange.args.parse(raw));
   }
+}
+
+/** The maintained Git method result grammars, combined for the native transport. */
+export const nativeGitValueSchema = z.union(
+  Object.values(nativeGitCodecs).map((codec) => codec.result),
+);
+/** Decoded native Git value; the selected method applies its narrower codec. */
+export type NativeGitValue = z.output<typeof nativeGitValueSchema>;
+
+/** A storage refusal is data before native RPC can discard Error properties. */
+export const appGitStorageResultSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("value"), value: nativeGitValueSchema }),
+  z.strictObject({
+    kind: z.literal("git_storage_full"),
+    usage: appGitStorageUsageSchema,
+  }),
+]);
+/** One native Git method's domain result, shared by both host transports. */
+export type NativeGitResult = Awaited<ReturnType<GitBinding[keyof GitBinding]>>;
+/** The native result envelope before RPC can erase a typed storage refusal. */
+export type AppGitStorageResult =
+  | Readonly<{ kind: "value"; value: NativeGitResult }>
+  | Readonly<{
+      kind: "git_storage_full";
+      usage: z.output<typeof appGitStorageUsageSchema>;
+    }>;
+/** The host-held native port; Apps receive the admitted GitBinding instead. */
+export type NativeGitTransport = Readonly<{
+  /** Invoke one closed Git method, preserving quota measurements as data. */
+  call(method: string, args: readonly unknown[]): Promise<AppGitStorageResult>;
+}>;
+/** Capture only the typed quota refusal; unrelated failures retain their cause. */
+export async function captureAppGitStorageResult(
+  run: () => Promise<NativeGitResult>,
+): Promise<AppGitStorageResult> {
+  try {
+    return { kind: "value", value: await run() };
+  } catch (cause) {
+    if (cause instanceof AppGitStorageFullError)
+      return { kind: "git_storage_full", usage: cause.gitStorage };
+    throw cause;
+  }
+}
+/** Restore the typed quota error from its closed, measured representation. */
+export function unwrapAppGitStorageResult(raw: unknown): NativeGitValue {
+  const result = appGitStorageResultSchema.parse(raw);
+  if (result.kind === "git_storage_full")
+    throw new AppGitStorageFullError(result.usage);
+  return result.value;
 }

@@ -5,6 +5,7 @@ import {
   readReceivePackReport,
   readPacketLines,
   refusalReport,
+  sideBandChunks,
 } from "./git-wire.js";
 
 const pkt = (line: string) =>
@@ -60,6 +61,7 @@ test("receive-pack reads the commands after a shallow repository's graft boundar
   );
   expect(parseReceivePack(bytes)).toEqual({
     kind: "ok",
+    pack: new TextEncoder().encode("PACK"),
     updates: [
       { before: base, after: head, ref: "refs/heads/storyboard-drafts" },
     ],
@@ -238,3 +240,43 @@ test("v2 can report multiple real refs for the same pseudo-ref", () => {
     },
   ]);
 });
+
+test.each([1, 3, 1024])(
+  "streams upload-pack data across %i-byte producer chunks",
+  async (chunkSize) => {
+    const body = new TextEncoder().encode(
+      pkt("NAK\n") + pkt("\x01PACKdata") + "0000",
+    );
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let offset = 0; offset < body.byteLength; offset += chunkSize)
+          controller.enqueue(body.subarray(offset, offset + chunkSize));
+        controller.close();
+      },
+    });
+    let data = "";
+    for await (const chunk of sideBandChunks(stream))
+      data += new TextDecoder().decode(chunk);
+    expect(data).toBe("PACKdata");
+  },
+);
+
+test.each([
+  [pkt("\x03provider refused snapshot"), "provider refused snapshot"],
+  ["0009\x01pac", "Truncated Git side-band packet"],
+])(
+  "keeps the provider or framing cause while streaming %s",
+  async (body, reason) => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(body));
+        controller.close();
+      },
+    });
+    const read = async () => {
+      for await (const chunk of sideBandChunks(stream))
+        expect(chunk).toBeInstanceOf(Uint8Array);
+    };
+    await expect(read()).rejects.toThrow(reason);
+  },
+);
