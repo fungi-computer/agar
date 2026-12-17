@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.45.1
+
+### Patch Changes
+
+- Changes since 0.45.0:
+
+  - fix(agar): name the code and command in a refused command sync
+
 ## 0.45.0
 
 ### Minor Changes

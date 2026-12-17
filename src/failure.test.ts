@@ -1,6 +1,7 @@
 import { inspect } from "node:util";
 import * as Redacted from "effect/Redacted";
 import { afterEach, expect, it, vi } from "vitest";
+import { AppError } from "./errors.js";
 import { reportCatchFailure } from "./failure.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -55,5 +56,34 @@ it("names an owned failure code and never a free-form message", () => {
     failureKind: "Error",
     code: "unavailable",
   });
+  expect(JSON.stringify(report.mock.calls)).not.toContain(marker);
+});
+
+it("names an AppError's closed code and a plain subject, never its message", () => {
+  const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const refusal = new AppError(`secret ${marker}`, {
+    code: "COMMAND_NOT_DECLARED",
+    retryable: false,
+  });
+  reportCatchFailure("fixture.sync", refusal, "app_inkcap/go-to-file");
+  reportCatchFailure("fixture.sync", refusal, `app_inkcap/leaks ${marker}`);
+  reportCatchFailure(
+    "fixture.sync",
+    Object.assign(new Error("x"), { code: "NOT_AN_APP_CODE" }),
+  );
+  const line = {
+    source: "agar",
+    operation: "fixture.sync",
+    failureKind: "Error",
+  };
+  expect(report.mock.calls.map(([entry]) => String(entry))).toEqual([
+    JSON.stringify({
+      ...line,
+      code: "COMMAND_NOT_DECLARED",
+      subject: "app_inkcap/go-to-file",
+    }),
+    JSON.stringify({ ...line, code: "COMMAND_NOT_DECLARED" }),
+    JSON.stringify(line),
+  ]);
   expect(JSON.stringify(report.mock.calls)).not.toContain(marker);
 });

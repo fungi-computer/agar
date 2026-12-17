@@ -1623,12 +1623,14 @@ Decode a save, copy or explicit browser-action refusal returned by the host.
 ### reportCatchFailure()
 
 ```ts
-function reportCatchFailure(operation, cause): void;
+function reportCatchFailure(operation, cause, subject?): void;
 ```
 
 Retain the original Agar failure without printing exception or request data. The
 line names the operation and, when the failure carries one, its owned code, so a
-console reader sees the cause without secrets or payloads.
+console reader sees the cause without secrets or payloads. A `subject` names the
+App command concerned and is printed only when it is a plain `app/command`
+identifier.
 
 #### Parameters
 
@@ -1636,6 +1638,7 @@ console reader sees the cause without secrets or payloads.
 | ----------- | --------- |
 | `operation` | `string`  |
 | `cause`     | `unknown` |
+| `subject?`  | `string`  |
 
 #### Returns
 

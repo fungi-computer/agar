@@ -574,8 +574,8 @@ class MountedHost extends RpcTarget implements AppHostRpc {
   }
 
   #registerPendingCommand(registration: PendingRegistration): Promise<void> {
-    return this.#enqueueSync(async () => {
-      const { commandId, command } = registration;
+    const { commandId, command } = registration;
+    return this.#enqueueSync(commandId, async () => {
       this.#assertConnected();
       if (this.#pendingCommands.get(commandId) !== command)
         throw disconnected();
@@ -598,7 +598,7 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     commandId: string,
     command: RetainedCommand,
   ): Promise<void> {
-    return this.#enqueueSync(async () => {
+    return this.#enqueueSync(commandId, async () => {
       this.#assertConnected();
       if (this.#commands.get(commandId) !== command) throw disconnected();
       const next = new Map(this.#commands);
@@ -615,10 +615,21 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     });
   }
 
-  #enqueueSync(operation: () => Promise<void>): Promise<void> {
+  #enqueueSync(
+    commandId: string,
+    operation: () => Promise<void>,
+  ): Promise<void> {
     const queued = this.#sync.then(operation);
     this.#sync = queued.catch((cause: unknown) => {
-      reportCatchFailure("host.command-sync", cause);
+      // Closing an App ends its queued command changes; the caller still hears
+      // DISCONNECTED, but nothing failed.
+      if (
+        this.#disposed &&
+        cause instanceof AppError &&
+        cause.code === "DISCONNECTED"
+      )
+        return;
+      reportCatchFailure("host.command-sync", cause, commandId);
     });
     return queued;
   }
