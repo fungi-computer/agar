@@ -8,7 +8,7 @@
  */
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
-import { failureCause } from "./errors.js";
+import { failureCause, typedFailureCause } from "./errors.js";
 
 /** The longest notice title: what happened, no trailing period. */
 export const NOTICE_TITLE_MAX = 120;
@@ -109,6 +109,33 @@ export function failureNotice(
   return finish(draft, extra);
 }
 
+/**
+ * A failed call as a notice for an App whose host may put private text in an
+ * untyped error, as `typedFailureMessage` words it. The title and the
+ * cause stay separate fields, so a name with a colon in it is never split.
+ * `after` is one sentence the App adds after the cause, such as what it kept.
+ */
+export function typedFailureNotice(
+  what: string,
+  cause: unknown,
+  extra: NoticeExtra & Readonly<{ after?: string }> = {},
+): NoticeInput {
+  const stated = typedFailureCause(cause);
+  // The cause reads as its own sentence under the title.
+  const why = `${stated.charAt(0).toUpperCase()}${stated.slice(1)}.`;
+  return finish(
+    {
+      tone: "error",
+      title: within(what, NOTICE_TITLE_MAX),
+      cause: within(
+        extra.after === undefined ? why : `${why} ${extra.after}`,
+        NOTICE_CAUSE_MAX,
+      ),
+    },
+    extra,
+  );
+}
+
 /** Shorten to a bound with an ellipsis. */
 function within(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
@@ -117,8 +144,8 @@ function within(text: string, max: number): string {
 /**
  * A plain sentence as a notice, for a caller that has words and no separate
  * cause. A sentence longer than a title keeps all of its words: the head is
- * the title and the rest the cause. Prefer {@link failureNotice} when you have
- * the failure itself.
+ * the title and the rest the cause. Prefer {@link failureNotice} or
+ * {@link typedFailureNotice} when you have the failure itself.
  */
 export function messageNotice(
   message: string,

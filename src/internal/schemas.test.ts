@@ -4,6 +4,7 @@ import { rpcFailure, unwrapRpcResult } from "./result.js";
 import { AppError } from "../errors.js";
 import {
   parseBrowserAction,
+  parseFileSave,
   parseVoidResult,
   parseContext,
   parseNavigationState,
@@ -487,6 +488,11 @@ it("bounds browser actions by actual bytes and rejects filenames with a path", (
   expect(
     parseBrowserAction({ kind: "copyText", text: "Pond", surprise: true }),
   ).toEqual({ kind: "refused", reason: "invalid-request" });
+  // An App's frame copies by itself; the host takes no text from it.
+  expect(parseFileSave({ kind: "copyText", text: "Pond" })).toEqual({
+    kind: "refused",
+    reason: "invalid-request",
+  });
   const bytes = new Uint8Array([0, 255]);
   const parsed = parseBrowserAction({
     kind: "saveFile",

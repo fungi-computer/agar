@@ -6,6 +6,7 @@ import {
   failureNotice,
   createDesktopNotices,
   messageNotice,
+  typedFailureNotice,
   NOTICE_CAUSE_MAX,
   NOTICE_TITLE_MAX,
   noticeLine,
@@ -258,6 +259,37 @@ describe("messageNotice", () => {
     expect(notice.title).toHaveLength(120);
     expect(notice.title.endsWith("…")).toBe(true);
     expect(notice.cause).toBe(`${"a".repeat(11)} ${"b".repeat(50)}`);
+  });
+});
+
+describe("typedFailureNotice", () => {
+  it("keeps the title and the cause apart, even when a file name has a colon", () => {
+    const failure = new AppError("Computer operation refused", {
+      code: "COMPUTER_MACHINE_UNREACHABLE",
+      retryable: false,
+    });
+    expect(
+      typedFailureNotice("Couldn't save a: b.ts", failure, {
+        after: "Your edits are still here.",
+        reach: "desktop",
+      }),
+    ).toEqual({
+      tone: "error",
+      title: "Couldn't save a: b.ts",
+      cause:
+        "A machine attached to this Computer is offline, so saving could overwrite its newer changes. Reconnect it, then save again. Your edits are still here.",
+      reach: "desktop",
+    });
+  });
+
+  it("never shows an untyped error's own words", () => {
+    expect(
+      typedFailureNotice("Couldn't save a: b.ts", new Error("/home/me/secret")),
+    ).toEqual({
+      tone: "error",
+      title: "Couldn't save a: b.ts",
+      cause: "The host returned an error it did not describe.",
+    });
   });
 });
 

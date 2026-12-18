@@ -113,6 +113,23 @@ export const appComputerNamedRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   ]),
 );
 
+/**
+ * The file refusals a Computer names for itself, each with its own words: a
+ * folder moved into itself, the Workspace folder moved or deleted, a
+ * read-only folder, full storage, and an attached machine that is offline
+ * when a write must not replace its newer changes. Like the named refusals,
+ * they reach only an App released at or after
+ * {@link appComputerNamedRefusalsDate}; an older App gets `invalid`, the code
+ * it already words.
+ */
+export const appComputerNamedFileRefusalSchema = /* @__PURE__ */ z.enum([
+  "into_itself",
+  "workspace_folder",
+  "read_only",
+  "storage_full",
+  "unsynced",
+]);
+
 /** An execution wait can time out while its durable request remains identifiable. */
 export const appComputerExecTimeoutSchema = /* @__PURE__ */ z.lazy(() =>
   z.strictObject({
@@ -138,6 +155,12 @@ export const appComputerRefusalCodeSchema = /* @__PURE__ */ z.enum([
   "unfunded",
   "admission_unavailable",
   "backend_unavailable",
+  "binding_unavailable",
+  "into_itself",
+  "workspace_folder",
+  "read_only",
+  "storage_full",
+  "unsynced",
   "unavailable",
 ]);
 export type AppComputerRefusalCode = z.output<
@@ -171,6 +194,13 @@ export const appComputerPlainRefusalSchema = /* @__PURE__ */ z.lazy(() =>
 export const computerUnreachableMessage =
   "Your Computer isn't answering right now.";
 
+/**
+ * Why a save was refused while a machine attached to the Computer is offline.
+ * An App never learns which machine: its name is the member's, not the App's.
+ */
+export const unsyncedMessage =
+  "A machine attached to this Computer is offline, so saving could overwrite its newer changes. Reconnect it, then save again.";
+
 /** " (ref abc)" for an unknown cause, so a report maps to its log line. */
 function refSuffix(ref: string | undefined): string {
   return ref === undefined || ref === "" ? "" : ` (ref ${ref})`;
@@ -202,8 +232,16 @@ const computerRefusalCopy = {
     "This Team is out of Computer credit. Add credit to keep using it.",
   admission_unavailable: () =>
     "We couldn't check this Computer's access just now. Try again shortly.",
+  binding_unavailable: () => "This host doesn't offer this Computer operation.",
   backend_unavailable: () =>
     "The machine behind this Computer isn't available right now. Try again shortly.",
+  into_itself: () => "A folder can't move into itself.",
+  workspace_folder: () =>
+    "The Computer's workspace folder can't be moved or deleted.",
+  read_only: () => "That folder is read-only. Choose another folder.",
+  storage_full: () =>
+    "The Computer's storage is full. Delete files you don't need, then try again.",
+  unsynced: () => unsyncedMessage,
   unavailable: (ref) =>
     `${computerUnreachableMessage.replace(/\.$/u, "")}${refSuffix(ref)}.`,
 } satisfies Readonly<

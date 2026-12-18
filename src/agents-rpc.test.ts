@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 import * as z from "zod";
 
 import { agentSessionRead, openAppAgent, openAppInbox } from "./agents.js";
+import { AgentPageTransport } from "./agent-page-host.js";
 import { createCapabilityRegistry } from "./capabilities.js";
 
 it.each([
@@ -32,26 +33,16 @@ it.each([
       .parse(server.address());
     const origin = `http://127.0.0.1:${String(port)}`;
 
-    // Like Oyster's transport handle, this owns whole-connection cancellation.
-    // Request/Response and stream cancellation cross the real RPC serializer.
-    class Transport extends RpcTarget {
-      readonly abort = new AbortController();
-      fetch(request: Request): Promise<Response> {
-        return fetch(`${origin}${new URL(request.url).pathname}`, {
-          signal: AbortSignal.any([request.signal, this.abort.signal]),
-        });
-      }
-      close(): Promise<void> {
-        this.abort.abort();
-        return Promise.resolve();
-      }
-    }
+    const connect = () =>
+      new AgentPageTransport(true, (url, init) =>
+        fetch(origin + url.pathname, init),
+      );
     class Directory extends RpcTarget {
       open() {
-        return new Transport();
+        return connect();
       }
       openInbox() {
-        return new Transport();
+        return connect();
       }
     }
     const channel = new MessageChannel();
@@ -102,3 +93,23 @@ it.each([
     }
   },
 );
+
+it("closing one Agent connection never closes its sibling or reopens it", async () => {
+  const send = vi.fn(() =>
+    Promise.resolve(new Response(null, { status: 204 })),
+  );
+  const mount = new AbortController();
+  const first = new AgentPageTransport(true, send, mount.signal);
+  const second = new AgentPageTransport(true, send, mount.signal);
+  const request = new Request("https://agent-session.fungi.invalid/sessions");
+  await first.close();
+  await expect(first.fetch(request)).rejects.toMatchObject({
+    name: "AbortError",
+  });
+  expect((await second.fetch(request)).status).toBe(204);
+  mount.abort();
+  await expect(second.fetch(request)).rejects.toMatchObject({
+    name: "AbortError",
+  });
+  expect(send).toHaveBeenCalledOnce();
+});

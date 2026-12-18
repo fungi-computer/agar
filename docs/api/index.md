@@ -769,7 +769,7 @@ attach(input): Promise<
   available: object[];
 }
   | {
-  error: "not_found" | "not_granted" | "not_extension";
+  error: "not_granted" | "not_found" | "not_extension";
 }>;
 ```
 
@@ -786,7 +786,7 @@ Attach an installed extension to this Agent.
 ###### Returns
 
 `Promise`\< \| \{ `agentId`: `string`; `attached`: `object`[]; `available`:
-`object`[]; \} \| \{ `error`: `"not_found"` \| `"not_granted"` \|
+`object`[]; \} \| \{ `error`: `"not_granted"` \| `"not_found"` \|
 `"not_extension"`; \}\>
 
 ##### detach()
@@ -799,7 +799,7 @@ detach(input): Promise<
   available: object[];
 }
   | {
-  error: "not_found" | "not_granted" | "not_extension";
+  error: "not_granted" | "not_found" | "not_extension";
 }>;
 ```
 
@@ -816,7 +816,7 @@ Detach it. Detaching only ever removes authority.
 ###### Returns
 
 `Promise`\< \| \{ `agentId`: `string`; `attached`: `object`[]; `available`:
-`object`[]; \} \| \{ `error`: `"not_found"` \| `"not_granted"` \|
+`object`[]; \} \| \{ `error`: `"not_granted"` \| `"not_found"` \|
 `"not_extension"`; \}\>
 
 ---
@@ -1049,11 +1049,17 @@ promise resolves only after the host accepts the registration.
 ##### register()
 
 ```ts
-register(command, handler): Promise<Disposer>;
+register(
+   command,
+   handler,
+   availability?
+): Promise<Disposer>;
 ```
 
 Register one command and its handler with the host; resolves once the host
-accepts it. Call the returned Disposer to unregister.
+accepts it. Call the returned Disposer to unregister. `availability` is read
+when the command's key is pressed, so a key never acts on the snapshot
+`command.availability` published at registration.
 
 ###### Parameters
 
@@ -1062,12 +1068,13 @@ accepts it. Call the returned Disposer to unregister.
 | `command`               | \{ `id`: `z.ZodLazy`\<`z.ZodString`\>; `title`: `z.ZodLazy`\<`z.ZodString`\>; `category`: `z.ZodLazy`\<`z.ZodString`\>; `description?`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodString`\>\>; `projections?`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `bindings`: `z.ZodOptional`\<`z.ZodObject`\<\{ `order`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; `values`: `z.ZodArray`\<`z.ZodLazy`\<...\>\>; \}, `z.core.$strict`\>\>; `agent`: `z.ZodOptional`\<`z.ZodObject`\<\{ `keybind`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; `order`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; \}, `z.core.$strict`\>\>; `help`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `order`: `z.ZodOptional`\<...\>; \}, `z.core.$strict`\>\>\>; `menu`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `order`: `z.ZodOptional`\<...\>; \}, `z.core.$strict`\>\>\>; `palette`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `order`: `z.ZodOptional`\<...\>; \}, `z.core.$strict`\>\>\>; `slash`: `z.ZodOptional`\<`z.ZodObject`\<\{ `aliases`: `z.ZodArray`\<`z.ZodLazy`\<...\>\>; `consumesDraft`: `z.ZodOptional`\<`z.ZodBoolean`\>; `order`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; `arguments`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; \}, `z.core.$strict`\>\>; \}, `z.core.$strict`\>\>\>; `action?`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `inputSchema`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodRecord`\<`z.ZodString`, `z.ZodJSONSchema`\>\>\>; `outputSchema`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodRecord`\<`z.ZodString`, `z.ZodJSONSchema`\>\>\>; `presentation`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodUnion`\<readonly \[..., ..., ..., ..., ...\]\>\>\>; \}, `z.core.$strict`\>\>\>; `availability?`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodDiscriminatedUnion`\<\[`z.ZodObject`\<\{ `status`: `z.ZodLiteral`\<`"available"`\>; \}, `z.core.$strict`\>, `z.ZodObject`\<\{ `status`: `z.ZodLiteral`\<`"unavailable"`\>; `reason`: `z.ZodString`; \}, `z.core.$strict`\>\], `"status"`\>\>\>; \} |
 | `command.id`            | `z.ZodLazy`\<`z.ZodString`\>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `command.title`         | `z.ZodLazy`\<`z.ZodString`\>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `command.category`      | `z.ZodLazy`\<`z.ZodString`\>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `command.category?`     | `z.ZodLazy`\<`z.ZodString`\>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `command.description?`  | `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodString`\>\>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `command.projections?`  | `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `bindings`: `z.ZodOptional`\<`z.ZodObject`\<\{ `order`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; `values`: `z.ZodArray`\<`z.ZodLazy`\<...\>\>; \}, `z.core.$strict`\>\>; `agent`: `z.ZodOptional`\<`z.ZodObject`\<\{ `keybind`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; `order`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; \}, `z.core.$strict`\>\>; `help`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `order`: `z.ZodOptional`\<...\>; \}, `z.core.$strict`\>\>\>; `menu`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `order`: `z.ZodOptional`\<...\>; \}, `z.core.$strict`\>\>\>; `palette`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `order`: `z.ZodOptional`\<...\>; \}, `z.core.$strict`\>\>\>; `slash`: `z.ZodOptional`\<`z.ZodObject`\<\{ `aliases`: `z.ZodArray`\<`z.ZodLazy`\<...\>\>; `consumesDraft`: `z.ZodOptional`\<`z.ZodBoolean`\>; `order`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; `arguments`: `z.ZodOptional`\<`z.ZodLazy`\<...\>\>; \}, `z.core.$strict`\>\>; \}, `z.core.$strict`\>\>\>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `command.action?`       | `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodObject`\<\{ `inputSchema`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodRecord`\<`z.ZodString`, `z.ZodJSONSchema`\>\>\>; `outputSchema`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodRecord`\<`z.ZodString`, `z.ZodJSONSchema`\>\>\>; `presentation`: `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodUnion`\<readonly \[..., ..., ..., ..., ...\]\>\>\>; \}, `z.core.$strict`\>\>\>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `command.availability?` | `z.ZodOptional`\<`z.ZodLazy`\<`z.ZodDiscriminatedUnion`\<\[`z.ZodObject`\<\{ `status`: `z.ZodLiteral`\<`"available"`\>; \}, `z.core.$strict`\>, `z.ZodObject`\<\{ `status`: `z.ZodLiteral`\<`"unavailable"`\>; `reason`: `z.ZodString`; \}, `z.core.$strict`\>\], `"status"`\>\>\>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `handler`               | [`AppCommandHandler`](#appcommandhandler)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `handler?`              | [`AppCommandHandler`](#appcommandhandler)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `availability?`         | () => `WhistleAvailability`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ###### Returns
 
@@ -2522,23 +2529,35 @@ said not now. `customize`: the host opened its full permission settings.
 
 ---
 
+### AppFileSave
+
+```ts
+type AppFileSave = Readonly<{
+  kind: "saveFile";
+  name: string;
+  mime: string;
+  bytes: Uint8Array;
+}>;
+```
+
+A file the host saves for the App, whose frame may not download by itself.
+
+---
+
 ### AppBrowserAction
 
 ```ts
 type AppBrowserAction =
-  | Readonly<{
-      kind: "saveFile";
-      name: string;
-      mime: string;
-      bytes: Uint8Array;
-    }>
+  | AppFileSave
   | Readonly<{
       kind: "copyText";
       text: string;
     }>;
 ```
 
-Data only; browser authority and the gesture check belong to the host.
+A browser effect an App starts from a click or key press. The App's own frame
+writes the clipboard, so the browser itself checks the press; the host saves
+files and decides whether the press was the App's.
 
 ---
 
@@ -3487,8 +3506,8 @@ const appAgentExtensionsResultSchema: ZodLazy<
         ZodObject<
           {
             error: ZodEnum<{
-              not_found: "not_found";
               not_granted: "not_granted";
+              not_found: "not_found";
               not_extension: "not_extension";
             }>;
           },
@@ -3559,7 +3578,7 @@ The pending-delivery refusal shared by admission and the shell.
 ```ts
 const appDeliveryRefusedSchema: Struct<{
   code: Literals<readonly ["DELIVERY_REFUSED"]>;
-  reason: Literals<readonly ["capacity", "unfunded_capacity"]>;
+  reason: Literals<readonly ["capacity", "unfunded_capacity_full"]>;
 }>;
 ```
 
@@ -3577,7 +3596,7 @@ const appDeliveryErrorSchema: Union<
     }>,
     Struct<{
       code: Literals<readonly ["DELIVERY_REFUSED"]>;
-      reason: Literals<readonly ["capacity", "unfunded_capacity"]>;
+      reason: Literals<readonly ["capacity", "unfunded_capacity_full"]>;
     }>,
   ]
 >;
@@ -3601,8 +3620,8 @@ Host-owned capacity copy, shared with the SDK's error presentation.
 ### unfundedAppDeliveryRefusedMessage
 
 ```ts
-const unfundedAppDeliveryRefusedMessage: "Teams without credit share a few App slots, and they're all in use. Add credit, or try again in a minute." =
-  "Teams without credit share a few App slots, and they're all in use. Add credit, or try again in a minute.";
+const unfundedAppDeliveryRefusedMessage: "This App can't start right now: free capacity is full. Add credit to run it." =
+  "This App can't start right now: free capacity is full. Add credit to run it.";
 ```
 
 Capacity copy for a Team whose funding admission is unfunded.
@@ -4153,7 +4172,7 @@ Maximum file size sent through the user-initiated host browser door.
 const APP_BROWSER_COPY_MAX_BYTES: number;
 ```
 
-Maximum UTF-8 text size sent to the host clipboard.
+Maximum UTF-8 text size an App copies in one action.
 
 ---
 
@@ -4854,8 +4873,9 @@ function registerCatalog(commands, catalog): Disposer;
 Register one App's Whistle catalog with its host. An App defines each command
 once, contributes the same catalog to its own composer runtime for slash
 commands, and registers it here so the shell projects it into the palette,
-menus, keys and the agent view. Availability is read once at registration;
-register again to publish a change.
+menus, keys and the agent view. The palette and menus show the availability read
+at registration; register again to publish a change. Keys read it live when
+pressed.
 
 #### Parameters
 

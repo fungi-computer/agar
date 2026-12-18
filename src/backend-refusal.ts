@@ -20,6 +20,8 @@ export const appFailureReasons = [
   "timed_out",
   /** The App's access was revoked or narrowed while it was working. */
   "permission_changed",
+  /** A declared operation lacks the installation owner's approval. */
+  "approval_required",
   /** A reply from one of the App's connections did not match its contract: our bug. */
   "binding_reply_invalid",
   /** The App's own backend failed on this request. */
@@ -55,6 +57,13 @@ export const appFailureWhereSchema = z.strictObject({
 /** A decoded {@link appFailureWhereSchema} value. */
 export type AppFailureWhere = z.output<typeof appFailureWhereSchema>;
 
+/** Host-known App and capability whose declared operation awaits consent. */
+export const appApprovalRequiredSchema = z.strictObject({
+  appName: z.string().min(1).max(128),
+  capability: z.string().min(1).max(128),
+});
+/** The approval a refused binding needs; no guest-authored exception text. */
+export type AppApprovalRequired = z.output<typeof appApprovalRequiredSchema>;
 /** Canonical Git storage measurements safe to carry through a host refusal. */
 export const appGitStorageUsageSchema = z.strictObject({
   usedBytes: z.number().int().nonnegative(),
@@ -72,5 +81,6 @@ export const appBackendRefusalSchema = z.strictObject({
   ref: z.string().min(1).max(64).optional(),
   /** For `binding_reply_invalid`: which connection, method and field. */
   where: appFailureWhereSchema.optional(),
+  approval: appApprovalRequiredSchema.optional(),
   gitStorage: appGitStorageUsageSchema.optional(),
 });

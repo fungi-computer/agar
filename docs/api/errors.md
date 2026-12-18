@@ -67,6 +67,9 @@ readonly code:
   | "DAILY_LIMIT_REACHED"
   | "DESKTOP_OBSERVATION_LIMIT_REACHED"
   | "DISCONNECTED"
+  | "FILE_EXISTS"
+  | "FILE_NOT_FOUND"
+  | "FILE_READ_ONLY"
   | "FILE_TOO_LARGE"
   | "HOST_FAILURE"
   | "HOST_UNSUPPORTED"
@@ -82,8 +85,11 @@ readonly code:
   | "TIMEOUT"
   | "BILLING_ACCESS_DENIED"
   | "COMPUTER_BUSY"
+  | "COMPUTER_UNRESPONSIVE"
   | "COMPUTER_SAVE_FAILED"
   | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_STORAGE_FULL"
+  | "COMPUTER_MACHINE_UNREACHABLE"
   | "COMPUTER_REFUSED"
   | "PROCESS_REQUEST_ID_REQUIRED";
 ```
@@ -107,7 +113,7 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 ```ts
 readonly reason:
   | "capacity"
-  | "unfunded_capacity"
+  | "unfunded_capacity_full"
   | "unavailable"
   | "command_access"
   | "authority_error"
@@ -117,6 +123,7 @@ readonly reason:
   | "disabled"
   | "timed_out"
   | "permission_changed"
+  | "approval_required"
   | "binding_reply_invalid"
   | "backend_error"
   | "free_storage_full"
@@ -161,6 +168,17 @@ readonly where:
 ```
 
 Which connection's reply was unreadable, when the host said.
+
+##### approval
+
+```ts
+readonly approval:
+  | {
+  appName: string;
+  capability: string;
+}
+  | undefined;
+```
 
 ##### gitStorage
 
@@ -223,6 +241,9 @@ readonly code:
   | "DAILY_LIMIT_REACHED"
   | "DESKTOP_OBSERVATION_LIMIT_REACHED"
   | "DISCONNECTED"
+  | "FILE_EXISTS"
+  | "FILE_NOT_FOUND"
+  | "FILE_READ_ONLY"
   | "FILE_TOO_LARGE"
   | "HOST_FAILURE"
   | "HOST_UNSUPPORTED"
@@ -238,8 +259,11 @@ readonly code:
   | "TIMEOUT"
   | "BILLING_ACCESS_DENIED"
   | "COMPUTER_BUSY"
+  | "COMPUTER_UNRESPONSIVE"
   | "COMPUTER_SAVE_FAILED"
   | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_STORAGE_FULL"
+  | "COMPUTER_MACHINE_UNREACHABLE"
   | "COMPUTER_REFUSED"
   | "PROCESS_REQUEST_ID_REQUIRED";
 ```
@@ -275,7 +299,7 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 ```ts
 readonly reason:
   | "capacity"
-  | "unfunded_capacity"
+  | "unfunded_capacity_full"
   | "unavailable"
   | "command_access"
   | "authority_error"
@@ -285,6 +309,7 @@ readonly reason:
   | "disabled"
   | "timed_out"
   | "permission_changed"
+  | "approval_required"
   | "binding_reply_invalid"
   | "backend_error"
   | "free_storage_full"
@@ -345,6 +370,21 @@ Which connection's reply was unreadable, when the host said.
 ###### Inherited from
 
 [`AppError`](#apperror).[`where`](#where-1)
+
+##### approval
+
+```ts
+readonly approval:
+  | {
+  appName: string;
+  capability: string;
+}
+  | undefined;
+```
+
+###### Inherited from
+
+[`AppError`](#apperror).[`approval`](#approval-1)
 
 ##### gitStorage
 
@@ -415,6 +455,9 @@ readonly code:
   | "DAILY_LIMIT_REACHED"
   | "DESKTOP_OBSERVATION_LIMIT_REACHED"
   | "DISCONNECTED"
+  | "FILE_EXISTS"
+  | "FILE_NOT_FOUND"
+  | "FILE_READ_ONLY"
   | "FILE_TOO_LARGE"
   | "HOST_FAILURE"
   | "HOST_UNSUPPORTED"
@@ -430,8 +473,11 @@ readonly code:
   | "TIMEOUT"
   | "BILLING_ACCESS_DENIED"
   | "COMPUTER_BUSY"
+  | "COMPUTER_UNRESPONSIVE"
   | "COMPUTER_SAVE_FAILED"
   | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_STORAGE_FULL"
+  | "COMPUTER_MACHINE_UNREACHABLE"
   | "COMPUTER_REFUSED"
   | "PROCESS_REQUEST_ID_REQUIRED";
 ```
@@ -467,7 +513,7 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 ```ts
 readonly reason:
   | "capacity"
-  | "unfunded_capacity"
+  | "unfunded_capacity_full"
   | "unavailable"
   | "command_access"
   | "authority_error"
@@ -477,6 +523,7 @@ readonly reason:
   | "disabled"
   | "timed_out"
   | "permission_changed"
+  | "approval_required"
   | "binding_reply_invalid"
   | "backend_error"
   | "free_storage_full"
@@ -537,6 +584,21 @@ Which connection's reply was unreadable, when the host said.
 ###### Inherited from
 
 [`AppError`](#apperror).[`where`](#where-1)
+
+##### approval
+
+```ts
+readonly approval:
+  | {
+  appName: string;
+  capability: string;
+}
+  | undefined;
+```
+
+###### Inherited from
+
+[`AppError`](#apperror).[`approval`](#approval-1)
 
 ##### gitStorage
 
@@ -601,6 +663,16 @@ Error.constructor;
 ```
 
 ## Type Aliases
+
+### AppApprovalRequired
+
+```ts
+type AppApprovalRequired = z.output<typeof appApprovalRequiredSchema>;
+```
+
+The approval a refused binding needs; no guest-authored exception text.
+
+---
 
 ### AppGitStorageUsage
 
@@ -787,6 +859,14 @@ readonly optional where?: AppFailureWhere;
 
 For `binding_reply_invalid`: which connection, method and field.
 
+##### approval?
+
+```ts
+readonly optional approval?: AppApprovalRequired;
+```
+
+The App and capability requiring owner approval.
+
 ##### gitStorage?
 
 ```ts
@@ -868,6 +948,9 @@ const appErrorCodes: readonly [
   "DELIVERY_REFUSED",
   "DESKTOP_OBSERVATION_LIMIT_REACHED",
   "DISCONNECTED",
+  "FILE_EXISTS",
+  "FILE_NOT_FOUND",
+  "FILE_READ_ONLY",
   "FILE_TOO_LARGE",
   "HOST_FAILURE",
   "HOST_UNSUPPORTED",
@@ -883,8 +966,11 @@ const appErrorCodes: readonly [
   "TIMEOUT",
   "BILLING_ACCESS_DENIED",
   "COMPUTER_BUSY",
+  "COMPUTER_UNRESPONSIVE",
   "COMPUTER_SAVE_FAILED",
   "COMPUTER_STOP_FAILED",
+  "COMPUTER_STORAGE_FULL",
+  "COMPUTER_MACHINE_UNREACHABLE",
   "COMPUTER_REFUSED",
   "PROCESS_REQUEST_ID_REQUIRED",
 ];
@@ -989,10 +1075,10 @@ prerequisites, so they can accompany a non-retryable operation.
 
 #### Parameters
 
-| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `overrides?` | `Partial`\<`Record`\< \| `"DELIVERY_PENDING"` \| `"DELIVERY_REFUSED"` \| `"APP_CONFIGURATION_FAILED"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_REFUSED"` \| `"PROCESS_REQUEST_ID_REQUIRED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> |
+| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `overrides?` | `Partial`\<`Record`\< \| `"DELIVERY_PENDING"` \| `"DELIVERY_REFUSED"` \| `"APP_CONFIGURATION_FAILED"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_EXISTS"` \| `"FILE_NOT_FOUND"` \| `"FILE_READ_ONLY"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_UNRESPONSIVE"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_STORAGE_FULL"` \| `"COMPUTER_MACHINE_UNREACHABLE"` \| `"COMPUTER_REFUSED"` \| `"PROCESS_REQUEST_ID_REQUIRED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> |
 
 #### Returns
 
@@ -1063,6 +1149,28 @@ that the host returned an error it did not describe.
 | Parameter | Type      |
 | --------- | --------- |
 | `what`    | `string`  |
+| `cause`   | `unknown` |
+
+#### Returns
+
+`string`
+
+---
+
+### typedFailureCause()
+
+```ts
+function typedFailureCause(cause): string;
+```
+
+Why a call failed, for an App whose host may put private text in an untyped
+error: a typed App error states its cause, anything else says only that the host
+returned an error it did not describe. No trailing period.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
 | `cause`   | `unknown` |
 
 #### Returns

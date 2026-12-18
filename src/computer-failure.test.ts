@@ -10,6 +10,12 @@ import { appErrorData, appErrorFromData } from "./internal/app-error.js";
 
 it.each([
   {
+    error: "computer_unresponsive",
+    code: "COMPUTER_UNRESPONSIVE",
+    message:
+      "The Computer stopped responding. Try again or ask its owner to restart it. Restarting loses unsaved files.",
+  },
+  {
     error: "save_failed",
     code: "COMPUTER_SAVE_FAILED",
     message:

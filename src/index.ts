@@ -182,6 +182,7 @@ export type {
 export type { Disposer, ReadonlyStore } from "./store.js";
 export type {
   AppBrowserAction,
+  AppFileSave,
   AppBrowserActionOutcome,
   AppBrowserActionRefusal,
   AgentAccessOperation,

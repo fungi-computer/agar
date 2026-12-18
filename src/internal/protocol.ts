@@ -12,7 +12,7 @@ import type {
   SetupOutcome,
 } from "../lifecycle.js";
 import type {
-  AppBrowserAction,
+  AppFileSave,
   AppBrowserActionOutcome,
   AgentSessionSelection,
   AppPermissionOutcome,
@@ -49,6 +49,11 @@ export const APP_PROTOCOL_VERSIONS = [2, 3, 4, APP_PROTOCOL_VERSION] as const;
 export type AppProtocolVersion = (typeof APP_PROTOCOL_VERSIONS)[number];
 /** Older hosts ignore this tag rather than reject a v5 value in their strict messages. */
 export const APP_READY_TYPE = "fungi.app.ready.v5" as const;
+/**
+ * Sent from the App's window just before a file save, with the browser's own
+ * `includeUserActivation` evidence. `request` is the save it belongs to.
+ */
+export const APP_ACTIVATION_TYPE = "fungi.app.activation" as const;
 /** The exact readiness tag understood by published protocol-4 hosts. */
 export const APP_READY_V4_TYPE = "fungi.app.ready.v4" as const;
 /** The exact readiness tag understood by published protocol-3 hosts. */
@@ -103,9 +108,13 @@ export type AppConnectMessage = {
 export type AppHostRpc = {
   /** Ask the host to open its Computer selector. */
   requestComputerChoice(): Promise<RpcResult<void>>;
-  /** Ask the host to perform a bounded clipboard or file action. */
+  /**
+   * Ask the host to save a bounded file. `request` names the one activation
+   * message that goes with it; Apps built before it existed send none.
+   */
   requestBrowserAction(
-    input: AppBrowserAction,
+    input: AppFileSave,
+    request?: number,
   ): Promise<RpcResult<AppBrowserActionOutcome>>;
   /** Complete the admitted epoch’s handshake and receive its initial live facts. */
   connect(request: ConnectRequestWire): Promise<RpcResult<HostBootstrapWire>>;

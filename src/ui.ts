@@ -268,18 +268,24 @@ export type AppPermissionOutcome = "granted" | "declined" | "customize";
 
 /** Maximum file size sent through the user-initiated host browser door. */
 export const APP_BROWSER_SAVE_MAX_BYTES = 32 * 1024 * 1024;
-/** Maximum UTF-8 text size sent to the host clipboard. */
+/** Maximum UTF-8 text size an App copies in one action. */
 export const APP_BROWSER_COPY_MAX_BYTES = 1024 * 1024;
 
-/** Data only; browser authority and the gesture check belong to the host. */
+/** A file the host saves for the App, whose frame may not download by itself. */
+export type AppFileSave = Readonly<{
+  kind: "saveFile";
+  name: string;
+  mime: string;
+  bytes: Uint8Array;
+}>;
+
+/**
+ * A browser effect an App starts from a click or key press. The App's own frame
+ * writes the clipboard, so the browser itself checks the press; the host saves
+ * files and decides whether the press was the App's.
+ */
 export type AppBrowserAction =
-  | Readonly<{
-      kind: "saveFile";
-      name: string;
-      mime: string;
-      bytes: Uint8Array;
-    }>
-  | Readonly<{ kind: "copyText"; text: string }>;
+  AppFileSave | Readonly<{ kind: "copyText"; text: string }>;
 
 /** A browser action can be refused without disconnecting the App. */
 export type AppBrowserActionRefusal = Readonly<{

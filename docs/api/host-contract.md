@@ -308,16 +308,18 @@ Ask the host to open its Computer selector.
 ##### requestBrowserAction()
 
 ```ts
-requestBrowserAction(input): Promise<RpcResult<AppBrowserActionOutcome>>;
+requestBrowserAction(input, request?): Promise<RpcResult<AppBrowserActionOutcome>>;
 ```
 
-Ask the host to perform a bounded clipboard or file action.
+Ask the host to save a bounded file. `request` names the one activation message
+that goes with it; Apps built before it existed send none.
 
 ###### Parameters
 
-| Parameter | Type                                            |
-| --------- | ----------------------------------------------- |
-| `input`   | [`AppBrowserAction`](index.md#appbrowseraction) |
+| Parameter  | Type                                  |
+| ---------- | ------------------------------------- |
+| `input`    | [`AppFileSave`](index.md#appfilesave) |
+| `request?` | `number`                              |
 
 ###### Returns
 
@@ -1052,6 +1054,17 @@ shape: it is decoded here and handed on as a notice, never as an API.
 #### Returns
 
 `C`
+
+---
+
+### APP\_ACTIVATION\_TYPE
+
+```ts
+const APP_ACTIVATION_TYPE: "fungi.app.activation";
+```
+
+Sent from the App's window just before a file save, with the browser's own
+`includeUserActivation` evidence. `request` is the save it belongs to.
 
 ---
 
@@ -1860,6 +1873,31 @@ Compose a fact decoder from the maintained decoder of its domain value.
 #### Returns
 
 (...`a`) => `C`
+
+---
+
+### parseAppActivation()
+
+```ts
+function parseAppActivation(input):
+  | {
+      type: "fungi.app.activation";
+      request: number;
+    }
+  | undefined;
+```
+
+Decode the window message that carries one save's activation evidence.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `input`   | `unknown` |
+
+#### Returns
+
+\| \{ `type`: `"fungi.app.activation"`; `request`: `number`; \} \| `undefined`
 
 ---
 

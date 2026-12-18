@@ -230,5 +230,28 @@ export function useComputerTreePages({
       queryKey: queryKeys.of(app, "tree", version),
     });
   };
-  return { scope, snapshot, focusedPath, requestPage, reload };
+  /** A directory was moved or deleted: stop listing it, and re-read the rest. */
+  const forget = (path: string) => {
+    const gone = path.replace(/\/+$/, "");
+    const under = (page: PageRequest) =>
+      page.path === gone || page.path.startsWith(`${gone}/`);
+    for (const page of pages.filter(under))
+      client.removeQueries({
+        queryKey: key(page.path, page.offset),
+        exact: true,
+      });
+    setSelection((previous) =>
+      previous === null
+        ? null
+        : {
+            ...previous,
+            path: under({ path: previous.path, offset: 0 })
+              ? rootPath
+              : previous.path,
+            pages: previous.pages.filter((page) => !under(page)),
+          },
+    );
+    reload();
+  };
+  return { scope, snapshot, focusedPath, requestPage, reload, forget };
 }

@@ -23,6 +23,7 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "appComputerDispatchRefusalSchema",
       "appComputerExecTimeoutSchema",
       "appComputerInputRefusalSchema",
+      "appComputerNamedFileRefusalSchema",
       "appComputerNamedRefusalSchema",
       "appComputerNamedRefusalsDate",
       "appComputerPlainRefusalSchema",
@@ -41,6 +42,7 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "computerRefusalMessage",
       "computerUnreachableMessage",
       "connectorOperationBudgetRefusalSchema",
+      "unsyncedMessage",
     ].sort(),
   );
 });

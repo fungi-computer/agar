@@ -8,7 +8,10 @@ export const appDeliveryPendingSchema = /* @__PURE__ */ Schema.Struct({
 /** A conclusive capacity refusal; clients stop the automatic preparation loop. */
 export const appDeliveryRefusedSchema = /* @__PURE__ */ Schema.Struct({
   code: /* @__PURE__ */ Schema.Literals(["DELIVERY_REFUSED"]),
-  reason: /* @__PURE__ */ Schema.Literals(["capacity", "unfunded_capacity"]),
+  reason: /* @__PURE__ */ Schema.Literals([
+    "capacity",
+    "unfunded_capacity_full",
+  ]),
 });
 /** Both delivery outcomes preserve their identity across host HTTP boundaries. */
 export const appDeliveryErrorSchema = /* @__PURE__ */ Schema.Union([
@@ -22,4 +25,4 @@ export const appDeliveryRefusedMessage =
 
 /** Capacity copy for a Team whose funding admission is unfunded. */
 export const unfundedAppDeliveryRefusedMessage =
-  "Teams without credit share a few App slots, and they're all in use. Add credit, or try again in a minute.";
+  "This App can't start right now: free capacity is full. Add credit to run it.";

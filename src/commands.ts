@@ -1,6 +1,7 @@
 import { parseJsonValue } from "@fungi.computer/whistle/wire";
 import type { Disposer } from "./store.js";
 import type {
+  WhistleAvailability,
   WhistleCommand,
   WhistleCommandDefinition,
   WhistleExecutionInput,
@@ -29,8 +30,14 @@ export type AppCommandInvocation = {
  */
 export type AppCommands = {
   /** Register one command and its handler with the host; resolves once
-   * the host accepts it. Call the returned Disposer to unregister. */
-  register(command: AppCommand, handler: AppCommandHandler): Promise<Disposer>;
+   * the host accepts it. Call the returned Disposer to unregister.
+   * `availability` is read when the command's key is pressed, so a key never
+   * acts on the snapshot `command.availability` published at registration. */
+  register(
+    command: AppCommand,
+    handler: AppCommandHandler,
+    availability?: () => WhistleAvailability,
+  ): Promise<Disposer>;
 };
 
 /**
@@ -45,8 +52,9 @@ const lastRegistration = new WeakMap<AppCommands, Map<string, Promise<void>>>();
  * Register one App's Whistle catalog with its host. An App defines each
  * command once, contributes the same catalog to its own composer runtime for
  * slash commands, and registers it here so the shell projects it into the
- * palette, menus, keys and the agent view. Availability is read once at
- * registration; register again to publish a change.
+ * palette, menus, keys and the agent view. The palette and menus show the
+ * availability read at registration; register again to publish a change.
+ * Keys read it live when pressed.
  *
  * @param commands - The App's host command door, `app.commands`.
  * @param catalog - The App's Whistle commands, handlers included.
@@ -80,6 +88,7 @@ export function registerCatalog(
           const result = await run(input);
           return result === undefined ? undefined : parseJsonValue(result);
         },
+        availability,
       );
     const settled = (previous ? previous.then(start) : start()).then(
       (release) => {

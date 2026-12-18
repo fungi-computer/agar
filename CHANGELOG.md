@@ -1,5 +1,48 @@
 # @fungi.computer/agar
 
+## 0.45.2
+
+### Patch Changes
+
+- Changes since 0.45.1:
+
+  - fix(agents): bind descriptor transports to page lifetime and validate agent
+    data
+  - fix(apps): report a full unfunded shard at delivery
+  - fix(agents): share page handles and restore granted oyster actions
+  - fix(agar-browser): read a command's availability when its key is pressed
+  - fix(packages): list the packed files that drifted from the stranger
+    inventories
+  - fix(agar): keep a failure notice's title and cause apart
+  - fix(hub): keep an attached machine's name from apps
+  - fix(agar): split a long failure notice at its colon
+  - fix(computer): preserve running guests and process history across upgrades
+  - fix(computer): delete, sync and save without losing linked or newer files
+  - fix(computer): name why a save was refused
+  - fix(tourtois): offer restart when a computer stops responding
+  - fix(computer): retry cold launches and preserve restart identity
+  - fix(agar): an App copies in its own frame and proves the press behind a save
+  - fix(approvals): refuse a denied origin, name the App on its card, regenerate
+    Agar docs
+  - fix(apps): hold an update that asks for more access until a person accepts
+    it
+  - fix(computer): delete folders whole and create files without replacing
+  - fix(approvals): derive guidance and defer sqlite decoders
+  - fix(oyster): explain each preview configuration refusal
+  - fix(oyster): serve git changes through shared computer owner
+  - fix(shed): explain disabled oyster previews
+  - fix(apps): carry default app approval across upgrades
+  - fix(oyster): share package staging and preserve setup failures
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.6.1
+  - @fungi.computer/gills@0.4.1
+  - @fungi.computer/issues@0.4.1
+  - @fungi.computer/puffball@0.26.0
+
 ## 0.45.1
 
 ### Patch Changes

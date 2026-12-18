@@ -309,8 +309,8 @@ function defineAppMethod<I, O, Context>(
         status?: {
           label: string;
           tone:
-            | "error"
             | "success"
+            | "error"
             | "warning"
             | "info"
             | "neutral"
@@ -335,8 +335,8 @@ function defineAppMethod<I, O, Context>(
     status?: {
       label: string;
       tone:
-        | "error"
         | "success"
+        | "error"
         | "warning"
         | "info"
         | "neutral"
@@ -367,9 +367,9 @@ Define a typed method once; neither discovery nor builds execute its handler.
 
 #### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `method`  | `Omit`\<`Readonly`\<\{ `description`: `string`; `effect`: `"external"` \| `"read"` \| `"write"`; `requires`: readonly ( \| `"agent.read"` \| `"agent.send"` \| `"agent.manage"` \| `"agent.list"` \| `"agent.rename"` \| `"agent.stop"` \| `"agent.avatar"` \| `"agent.instructions"` \| `"agent.toolPolicy"` \| `"agent.extensions"` \| `"apps.open"` \| `"apps.call"` \| `"computer.list"` \| `"computer.readFile"` \| `"computer.writeFile"` \| `"computer.execute"` \| `"computer.create"` \| `"git.repository"` \| `"workflow.publish"` \| `"workflow.arm"` \| `"workflow.run"` \| `"app.events.emit"` \| `"llm.generation"` \| `"media.generation"` \| `"media.share"` \| `"approvals"` \| `"team.issue-index.read"` \| `"games:servers"` \| `"app.storage"` \| `"team.shell"` \| `"marketplace.browse"` \| `"marketplace.purchase"` \| `"world"` \| `"channels.read"` \| `"channels.personal.manage"`)[]; `hidden?`: `true`; `precheck?`: `string`; `firstRead?`: `true`; `label?`: `string`; `pending?`: `true`; `present?`: `Readonly`\<\{ `verb`: `string`; \}\>; \}\>, `"present"`\> & \{ input: I; output: O; present?: Readonly\<\{ verb: string; row: (call: Readonly\<\{ input: output\<I\>; output: output\<O\>; \}\>) =\> \{ readonly id: string; readonly title: string; ... 4 more ...; readonly media?: \{ ...; \} \| undefined; \}; rows: Readonly\<...\>; \}\> \| undefined; \} & (\{ ...; \} \| \{ ...; \}) |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `method`  | `Omit`\<`Readonly`\<\{ `description`: `string`; `effect`: `"write"` \| `"external"` \| `"read"`; `requires`: readonly ( \| `"agent.read"` \| `"agent.send"` \| `"agent.manage"` \| `"agent.list"` \| `"agent.rename"` \| `"agent.stop"` \| `"agent.avatar"` \| `"agent.instructions"` \| `"agent.toolPolicy"` \| `"agent.extensions"` \| `"apps.open"` \| `"apps.call"` \| `"computer.list"` \| `"computer.readFile"` \| `"computer.writeFile"` \| `"computer.execute"` \| `"computer.create"` \| `"git.repository"` \| `"workflow.publish"` \| `"workflow.arm"` \| `"workflow.run"` \| `"app.events.emit"` \| `"llm.generation"` \| `"media.generation"` \| `"media.share"` \| `"approvals"` \| `"team.issue-index.read"` \| `"games:servers"` \| `"app.storage"` \| `"team.shell"` \| `"marketplace.browse"` \| `"marketplace.purchase"` \| `"world"` \| `"channels.read"` \| `"channels.personal.manage"`)[]; `hidden?`: `true`; `precheck?`: `string`; `firstRead?`: `true`; `label?`: `string`; `pending?`: `true`; `present?`: `Readonly`\<\{ `verb`: `string`; \}\>; \}\>, `"present"`\> & \{ input: I; output: O; present?: Readonly\<\{ verb: string; row: (call: Readonly\<\{ input: output\<I\>; output: output\<O\>; \}\>) =\> \{ readonly id: string; readonly title: string; ... 4 more ...; readonly tone?: "error" \| ... 4 more ... \| undefined; \}; rows: Readonly\<...\>; \}\> \| undefined; \} & (\{ ...; \} \| \{ ...; \}) |
 
 #### Returns
 
@@ -378,18 +378,18 @@ Define a typed method once; neither discovery nor builds execute its handler.
 `unknown`\>\> \| `Schema`\<\{ `media?`: \{ `path`: `string`; `format`:
 `"fungi:image"` \| `"fungi:video"`; \}; `id`: `string`; `title`: `string`;
 `detail?`: `string`; `tone?`: `"error"` \| `"running"` \| `"attention"` \|
-`"settled"` \| `"muted"`; `status?`: \{ `label`: `string`; `tone`: \| `"error"`
-\| `"success"` \| `"warning"` \| `"info"` \| `"neutral"` \| `"primary"` \|
-`"secondary"` \| `"accent"`; \}; `open?`: \{ `params`: readonly `object`[]; \};
-\}\>; `present?`: (`input`, `output`) => `object`; `presentRow?`: `Schema`\<\{
-`media?`: \{ `path`: `string`; `format`: `"fungi:image"` \| `"fungi:video"`; \};
-`id`: `string`; `title`: `string`; `detail?`: `string`; `tone?`: `"error"` \|
-`"running"` \| `"attention"` \| `"settled"` \| `"muted"`; `status?`: \{ `label`:
-`string`; `tone`: \| `"error"` \| `"success"` \| `"warning"` \| `"info"` \|
-`"neutral"` \| `"primary"` \| `"secondary"` \| `"accent"`; \}; `open?`: \{
-`params`: readonly `object`[]; \}; \}\>; `call`: (`input`, `context`, `caller`)
-=> `Promise`\<`WhistleJsonValue`\>; \}\> & `Readonly`\<\{ `output`: `ZodType`;
-\}\>
+`"settled"` \| `"muted"`; `status?`: \{ `label`: `string`; `tone`: \|
+`"success"` \| `"error"` \| `"warning"` \| `"info"` \| `"neutral"` \|
+`"primary"` \| `"secondary"` \| `"accent"`; \}; `open?`: \{ `params`: readonly
+`object`[]; \}; \}\>; `present?`: (`input`, `output`) => `object`;
+`presentRow?`: `Schema`\<\{ `media?`: \{ `path`: `string`; `format`:
+`"fungi:image"` \| `"fungi:video"`; \}; `id`: `string`; `title`: `string`;
+`detail?`: `string`; `tone?`: `"error"` \| `"running"` \| `"attention"` \|
+`"settled"` \| `"muted"`; `status?`: \{ `label`: `string`; `tone`: \|
+`"success"` \| `"error"` \| `"warning"` \| `"info"` \| `"neutral"` \|
+`"primary"` \| `"secondary"` \| `"accent"`; \}; `open?`: \{ `params`: readonly
+`object`[]; \}; \}\>; `call`: (`input`, `context`, `caller`) =>
+`Promise`\<`WhistleJsonValue`\>; \}\> & `Readonly`\<\{ `output`: `ZodType`; \}\>
 
 ---
 

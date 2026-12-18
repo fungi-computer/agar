@@ -418,6 +418,31 @@ A failed call as a notice: `what` is the title, the cause comes from
 
 ---
 
+### typedFailureNotice()
+
+```ts
+function typedFailureNotice(what, cause, extra?): NoticeInput;
+```
+
+A failed call as a notice for an App whose host may put private text in an
+untyped error, as `typedFailureMessage` words it. The title and the cause stay
+separate fields, so a name with a colon in it is never split. `after` is one
+sentence the App adds after the cause, such as what it kept.
+
+#### Parameters
+
+| Parameter | Type                                                                                                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `what`    | `string`                                                                                                                                                                                                |
+| `cause`   | `unknown`                                                                                                                                                                                               |
+| `extra`   | `Readonly`\<\{ `key?`: `string`; `actions?`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; \}\>[]; `reach?`: [`NoticeReach`](#noticereach); \}\> & `Readonly`\<\{ `after?`: `string`; \}\> |
+
+#### Returns
+
+[`NoticeInput`](#noticeinput)
+
+---
+
 ### messageNotice()
 
 ```ts
@@ -426,8 +451,8 @@ function messageNotice(message, tone?, extra?): NoticeInput;
 
 A plain sentence as a notice, for a caller that has words and no separate cause.
 A sentence longer than a title keeps all of its words: the head is the title and
-the rest the cause. Prefer [failureNotice](#failurenotice) when you have the
-failure itself.
+the rest the cause. Prefer [failureNotice](#failurenotice) or
+[typedFailureNotice](#typedfailurenotice) when you have the failure itself.
 
 #### Parameters
 

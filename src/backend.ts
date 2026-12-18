@@ -107,6 +107,8 @@ export {
   appBackendRefusalSchema,
   appFailureReasons,
   appFailureWhereSchema,
+  appApprovalRequiredSchema,
+  type AppApprovalRequired,
   type AppFailureReason,
   type AppFailureWhere,
 } from "./backend-refusal.js";

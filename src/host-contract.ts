@@ -1,5 +1,6 @@
 /** Shared host/browser wire decoding and capability lifetime primitives. */
 export {
+  APP_ACTIVATION_TYPE,
   APP_CONNECT_TYPE,
   APP_PROTOCOL_VERSION,
   APP_READY_TYPE,
@@ -28,6 +29,7 @@ export type {
 export {
   appInvocation,
   parseConnect,
+  parseAppActivation,
   parseBrowserAction,
   parseBrowserActionOutcomeResult,
   parseBootstrapResult,

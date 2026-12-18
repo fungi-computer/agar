@@ -37,7 +37,7 @@ import type {
 } from "./lifecycle.js";
 import type { AppNavigationActivation, AppNavigationState } from "./window.js";
 import type {
-  AppBrowserAction,
+  AppFileSave,
   AppBrowserActionOutcome,
   AgentSessionSelection,
   AppPermissionOutcome,
@@ -78,7 +78,7 @@ import {
   type RpcResult,
 } from "./internal/result.js";
 import {
-  parseBrowserAction,
+  parseFileSave,
   parseChordInvocation,
   parseCommandResultRpc,
   parseBackDecisionResult,
@@ -143,7 +143,8 @@ export type AppHostHandlers = {
   /** Open the embedding host's picker, without accepting an App-selected Computer. */
   readonly requestComputerChoice?: () => Promise<void>;
   readonly requestBrowserAction?: (
-    input: AppBrowserAction,
+    input: AppFileSave,
+    request?: number,
   ) => Promise<AppBrowserActionOutcome>;
   readonly invokeReservedChord: (input: {
     readonly id: string;
@@ -335,12 +336,15 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     });
   }
 
-  async requestBrowserAction(value: AppBrowserAction) {
+  async requestBrowserAction(value: AppFileSave, request?: number) {
     return this.#answer<AppBrowserActionOutcome>(async () => {
-      const parsed = parseBrowserAction(value);
+      const parsed = parseFileSave(value);
       if (parsed.kind === "refused") return parsed;
       return (
-        this.#handlers.requestBrowserAction?.(parsed) ?? {
+        this.#handlers.requestBrowserAction?.(
+          parsed,
+          Number.isSafeInteger(request) ? request : undefined,
+        ) ?? {
           kind: "refused",
           reason: "unavailable",
         }
@@ -1453,3 +1457,8 @@ export {
 } from "./computer-read-file-host.js";
 
 export { AppOpenHost, type AppOpenHostOptions } from "./app-open-host.js";
+export {
+  createAgentPageHandle,
+  AgentPageTransport,
+  type AgentPagePort,
+} from "./agent-page-host.js";

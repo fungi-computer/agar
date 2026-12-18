@@ -7,9 +7,12 @@ import {
 import * as Option from "effect/Option";
 import * as z from "zod";
 import { setupNeedSchema } from "./internal/setup-need.js";
+import { unsyncedMessage } from "./computer-contracts.js";
 import {
   appBackendRefusalSchema,
   appFailureReasons,
+  appApprovalRequiredSchema,
+  type AppApprovalRequired,
   appGitStorageUsageSchema,
   type AppGitStorageUsage,
   type AppFailureReason,
@@ -27,6 +30,7 @@ export {
   type AppGitStorageUsage,
 } from "./backend-refusal.js";
 export { mediaProviderDetailMax };
+export type { AppApprovalRequired } from "./backend-refusal.js";
 
 /** Why a provider call failed, in the closed set Prints can explain. */
 export type MediaProviderReason =
@@ -132,6 +136,9 @@ export const appErrorCodes = [
   "DELIVERY_REFUSED",
   "DESKTOP_OBSERVATION_LIMIT_REACHED",
   "DISCONNECTED",
+  "FILE_EXISTS",
+  "FILE_NOT_FOUND",
+  "FILE_READ_ONLY",
   "FILE_TOO_LARGE",
   "HOST_FAILURE",
   "HOST_UNSUPPORTED",
@@ -150,8 +157,12 @@ export const appErrorCodes = [
   "TIMEOUT",
   "BILLING_ACCESS_DENIED",
   "COMPUTER_BUSY",
+  "COMPUTER_UNRESPONSIVE",
   "COMPUTER_SAVE_FAILED",
   "COMPUTER_STOP_FAILED",
+  "COMPUTER_STORAGE_FULL",
+  /** A machine attached to the Computer could not be checked for newer changes. */
+  "COMPUTER_MACHINE_UNREACHABLE",
   "COMPUTER_REFUSED",
   "PROCESS_REQUEST_ID_REQUIRED",
 ] as const;
@@ -176,6 +187,7 @@ const describedAppErrorSchema = /* @__PURE__ */ Schema.Struct({
   reason: /* @__PURE__ */ Schema.optional(Schema.String),
   ref: /* @__PURE__ */ Schema.optional(Schema.String),
   where: /* @__PURE__ */ Schema.optional(Schema.Unknown),
+  approval: /* @__PURE__ */ Schema.optional(Schema.Unknown),
   gitStorage: /* @__PURE__ */ Schema.optional(Schema.Unknown),
 });
 
@@ -207,6 +219,8 @@ export type AppErrorOptions = {
   readonly detail?: string;
   /** For `binding_reply_invalid`: which connection, method and field. */
   readonly where?: AppFailureWhere;
+  /** The App and capability requiring owner approval. */
+  readonly approval?: AppApprovalRequired;
   readonly gitStorage?: AppGitStorageUsage;
 };
 
@@ -229,6 +243,7 @@ export class AppError extends Error {
   readonly detail: string | undefined;
   /** Which connection's reply was unreadable, when the host said. */
   readonly where: AppFailureWhere | undefined;
+  readonly approval: AppApprovalRequired | undefined;
   readonly gitStorage: AppGitStorageUsage | undefined;
 
   constructor(message: string, options: AppErrorOptions) {
@@ -241,6 +256,7 @@ export class AppError extends Error {
     this.ref = options.ref;
     this.detail = options.detail;
     this.where = options.where;
+    this.approval = options.approval;
     this.gitStorage = options.gitStorage;
   }
 }
@@ -319,6 +335,11 @@ const errorCopy = {
     title: "Computer is busy",
     message: "The Computer is busy. Check it before trying Stop again.",
   },
+  COMPUTER_UNRESPONSIVE: {
+    title: "Computer not answering",
+    message:
+      "The Computer stopped responding. Try again or ask its owner to restart it. Restarting loses unsaved files.",
+  },
   COMPUTER_SAVE_FAILED: {
     title: "Computer files not saved",
     message:
@@ -327,6 +348,15 @@ const errorCopy = {
   COMPUTER_STOP_FAILED: {
     title: "Computer not stopped",
     message: "The Computer's runtime could not be stopped. Try Stop again.",
+  },
+  COMPUTER_MACHINE_UNREACHABLE: {
+    title: "Machine offline",
+    message: unsyncedMessage,
+  },
+  COMPUTER_STORAGE_FULL: {
+    title: "Computer storage full",
+    message:
+      "The Computer's storage is full. Delete files you don't need, then try again.",
   },
   PROCESS_REQUEST_ID_REQUIRED: {
     title: "Process start refused",
@@ -390,6 +420,18 @@ const errorCopy = {
   HOST_UNSUPPORTED: {
     title: "Not available here",
     message: "This host doesn't offer that.",
+  },
+  FILE_EXISTS: {
+    title: "File already exists",
+    message: "Something with that name is already there. Choose another name.",
+  },
+  FILE_NOT_FOUND: {
+    title: "File not found",
+    message: "That file or folder is no longer on the Computer.",
+  },
+  FILE_READ_ONLY: {
+    title: "Read-only folder",
+    message: "That folder is read-only. Choose another folder.",
   },
   FILE_TOO_LARGE: {
     title: "File too large",
@@ -496,6 +538,14 @@ const reasonCopy = {
     message:
       "The App took too long to answer. Its result isn't known; check before you retry.",
   }),
+  approval_required: (_ref, _where, approval) => ({
+    title: "App approval needed",
+    message:
+      approval === undefined
+        ? "This App needs your approval. Open App permissions to review it."
+        : `${approval.appName} needs your approval for ${approval.capability}. Open App permissions to review it.`,
+    action: "grant",
+  }),
   permission_changed: () => ({
     title: "Access changed",
     message:
@@ -537,9 +587,12 @@ const reasonCopy = {
     message:
       "This Team's permissions are being updated. Try again in a minute.",
   }),
-  not_offered: () => ({
-    title: "App can't do that",
-    message: "This App doesn't offer that.",
+  not_offered: (_ref, where) => ({
+    title: "Operation unavailable",
+    message:
+      where === undefined
+        ? "This App doesn't offer that."
+        : `This host doesn't offer ${where.binding}.${where.method}.`,
   }),
   free_storage_full: () => ({
     title: "App storage is full",
@@ -557,7 +610,11 @@ const reasonCopy = {
 } satisfies Readonly<
   Record<
     AppFailureReason,
-    (ref: string | undefined, where: AppFailureWhere | undefined) => CopyEntry
+    (
+      ref: string | undefined,
+      where: AppFailureWhere | undefined,
+      approval: AppApprovalRequired | undefined,
+    ) => CopyEntry
   >
 >;
 
@@ -581,7 +638,7 @@ export function describeAppError(
     );
     if (
       Option.isSome(delivery) &&
-      delivery.value.reason === "unfunded_capacity"
+      delivery.value.reason === "unfunded_capacity_full"
     )
       return {
         title: "App slots are in use",
@@ -608,7 +665,12 @@ export function describeAppError(
     const where = Option.getOrUndefined(
       Schema.decodeUnknownOption(failureWhereSchema)(error.where),
     );
-    const stated: CopyEntry = reasonCopy[reason](error.ref, where);
+    const approval = appApprovalRequiredSchema.safeParse(error.approval);
+    const stated: CopyEntry = reasonCopy[reason](
+      error.ref,
+      where,
+      approval.success ? approval.data : undefined,
+    );
     const statedAction =
       stated.action ?? (error.retryable ? "retry" : undefined);
     const description = {
@@ -680,11 +742,20 @@ export function failureMessage(what: string, cause: unknown): string {
  * that the host returned an error it did not describe.
  */
 export function typedFailureMessage(what: string, cause: unknown): string {
+  return `${what}: ${typedFailureCause(cause)}.`;
+}
+
+/**
+ * Why a call failed, for an App whose host may put private text in an untyped
+ * error: a typed App error states its cause, anything else says only that the
+ * host returned an error it did not describe. No trailing period.
+ */
+export function typedFailureCause(cause: unknown): string {
   return Option.isSome(
     Schema.decodeUnknownOption(describedAppErrorSchema)(cause),
   )
-    ? failureMessage(what, cause)
-    : `${what}: the host returned an error it did not describe.`;
+    ? failureCause(cause)
+    : "the host returned an error it did not describe";
 }
 
 /** The closed code each stated reason travels under; the reason words the copy. */
@@ -698,6 +769,7 @@ const reasonCode = {
   disabled: "HOST_FAILURE",
   timed_out: "TIMEOUT",
   permission_changed: "CAPABILITY_REVOKED",
+  approval_required: "CAPABILITY_DENIED",
   binding_reply_invalid: "HOST_FAILURE",
   backend_error: "HOST_FAILURE",
   free_storage_full: "INSUFFICIENT_CREDIT",
@@ -707,7 +779,7 @@ const reasonCode = {
   capacity: "HOST_FAILURE",
   starting: "HOST_FAILURE",
   permissions_updating: "HOST_FAILURE",
-  not_offered: "HOST_FAILURE",
+  not_offered: "HOST_UNSUPPORTED",
   internal: "HOST_FAILURE",
 } as const satisfies Readonly<Record<AppFailureReason, AppErrorCode>>;
 
@@ -736,20 +808,25 @@ export async function readAppFailure(response: Response): Promise<AppError> {
         retryable,
       },
     );
-  const { reason, ref, where, gitStorage } = stated.data;
+  const { reason, ref, where, gitStorage, approval } = stated.data;
   if (reason === "free_storage_full" && gitStorage !== undefined)
     return new AppGitStorageFullError(gitStorage);
   const options: AppErrorOptions = {
     code: reasonCode[reason],
     // A timeout's outcome is unknown, so never invite a blind retry.
     retryable:
-      reason === "timed_out" || reason === "free_storage_full"
+      reason === "approval_required" ||
+      reason === "not_offered" ||
+      reason === "timed_out" ||
+      reason === "free_storage_full"
         ? false
         : retryable,
     reason,
   };
+  const approved: AppErrorOptions =
+    approval === undefined ? options : { ...options, approval };
   const detailed: AppErrorOptions =
-    ref === undefined ? options : { ...options, ref };
+    ref === undefined ? approved : { ...approved, ref };
   return new AppError(
     `The App backend failed: ${reason}`,
     where === undefined ? detailed : { ...detailed, where },

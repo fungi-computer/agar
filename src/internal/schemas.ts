@@ -31,6 +31,7 @@ import type {
 } from "../lifecycle.js";
 import type {
   AppBrowserAction,
+  AppFileSave,
   AppBrowserActionRefusal,
   AppBrowserActionOutcome,
   AgentSessionSelection,
@@ -76,6 +77,7 @@ import {
   APP_CONNECT_TYPE,
   APP_PROTOCOL_VERSION,
   APP_PROTOCOL_VERSIONS,
+  APP_ACTIVATION_TYPE,
   APP_READY_TYPE,
   APP_READY_V2_TYPE,
   APP_READY_V3_TYPE,
@@ -917,17 +919,52 @@ function parseSemantic<T>(parse: () => T): T {
   }
 }
 
+const fileSaveSchema = Schema.Struct({
+  kind: Schema.Literal("saveFile"),
+  name: boundedText(255).pipe(
+    Schema.check(Schema.isPattern(/^[^\p{Cc}/\\]+$/u)),
+  ),
+  mime: boundedText(255),
+  bytes: Schema.Uint8Array,
+});
 const browserActionSchema = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal("saveFile"),
-    name: boundedText(255).pipe(
-      Schema.check(Schema.isPattern(/^[^\p{Cc}/\\]+$/u)),
-    ),
-    mime: boundedText(255),
-    bytes: Schema.Uint8Array,
-  }),
+  fileSaveSchema,
   Schema.Struct({ kind: Schema.Literal("copyText"), text: Schema.String }),
 ]);
+const activationSchema = Schema.Struct({
+  type: Schema.Literal(APP_ACTIVATION_TYPE),
+  request: Schema.Int,
+});
+
+/** Decode the window message that carries one save's activation evidence. */
+export function parseAppActivation(
+  input: unknown,
+): typeof activationSchema.Type | undefined {
+  const parsed = Schema.decodeUnknownResult(activationSchema)(input);
+  return Result.isFailure(parsed) ? undefined : parsed.success;
+}
+
+function boundedSave(
+  value: AppFileSave,
+): AppFileSave | AppBrowserActionRefusal {
+  if (value.name === "." || value.name === "..")
+    return { kind: "refused", reason: "invalid-request" };
+  if (value.bytes.byteLength > APP_BROWSER_SAVE_MAX_BYTES)
+    return { kind: "refused", reason: "too-large" };
+  return { ...value, bytes: new Uint8Array(value.bytes) };
+}
+
+/** The host's only browser action. Copying never crosses to the host. */
+export function parseFileSave(
+  input: unknown,
+): AppFileSave | AppBrowserActionRefusal {
+  const parsed = Schema.decodeUnknownResult(fileSaveSchema, {
+    onExcessProperty: "error",
+  })(input);
+  return Result.isFailure(parsed)
+    ? { kind: "refused", reason: "invalid-request" }
+    : boundedSave(parsed.success);
+}
 
 /** Decode before effects, and reject oversized data before copying or sending it. */
 export function parseBrowserAction(
@@ -939,13 +976,7 @@ export function parseBrowserAction(
   if (Result.isFailure(parsed))
     return { kind: "refused", reason: "invalid-request" };
   const value = parsed.success;
-  if (value.kind === "saveFile") {
-    if (value.name === "." || value.name === "..")
-      return { kind: "refused", reason: "invalid-request" };
-    if (value.bytes.byteLength > APP_BROWSER_SAVE_MAX_BYTES)
-      return { kind: "refused", reason: "too-large" };
-    return { ...value, bytes: new Uint8Array(value.bytes) };
-  }
+  if (value.kind === "saveFile") return boundedSave(value);
   if (
     value.text.length > APP_BROWSER_COPY_MAX_BYTES ||
     new TextEncoder().encode(value.text).byteLength > APP_BROWSER_COPY_MAX_BYTES

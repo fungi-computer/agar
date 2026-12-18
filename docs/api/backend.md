@@ -33,7 +33,7 @@ new AppMethodRefusal(code, message): AppMethodRefusal;
 
 | Parameter | Type                                                                             |
 | --------- | -------------------------------------------------------------------------------- |
-| `code`    | `"unavailable"` \| `"not_found"` \| `"invalid"` \| `"conflict"` \| `"forbidden"` |
+| `code`    | `"unavailable"` \| `"invalid"` \| `"conflict"` \| `"not_found"` \| `"forbidden"` |
 | `message` | `string`                                                                         |
 
 ###### Returns
@@ -51,7 +51,7 @@ Error.constructor;
 ##### code
 
 ```ts
-readonly code: "unavailable" | "not_found" | "invalid" | "conflict" | "forbidden";
+readonly code: "unavailable" | "invalid" | "conflict" | "not_found" | "forbidden";
 ```
 
 ## Type Aliases
@@ -144,6 +144,7 @@ const appFailureReasons: readonly [
   "disabled",
   "timed_out",
   "permission_changed",
+  "approval_required",
   "binding_reply_invalid",
   "backend_error",
   "free_storage_full",
@@ -182,6 +183,22 @@ never values.
 
 ---
 
+### appApprovalRequiredSchema
+
+```ts
+const appApprovalRequiredSchema: ZodObject<
+  {
+    appName: ZodString;
+    capability: ZodString;
+  },
+  $strict
+>;
+```
+
+Host-known App and capability whose declared operation awaits consent.
+
+---
+
 ### appBackendRefusalSchema
 
 ```ts
@@ -199,6 +216,7 @@ const appBackendRefusalSchema: ZodObject<
       disabled: "disabled";
       timed_out: "timed_out";
       permission_changed: "permission_changed";
+      approval_required: "approval_required";
       binding_reply_invalid: "binding_reply_invalid";
       backend_error: "backend_error";
       free_storage_full: "free_storage_full";
@@ -217,6 +235,15 @@ const appBackendRefusalSchema: ZodObject<
           binding: ZodString;
           method: ZodString;
           path: ZodString;
+        },
+        $strict
+      >
+    >;
+    approval: ZodOptional<
+      ZodObject<
+        {
+          appName: ZodString;
+          capability: ZodString;
         },
         $strict
       >
@@ -335,9 +362,9 @@ const appMethodRefusedReplySchema: ZodLazy<
       kind: ZodLiteral<"refused">;
       code: ZodEnum<{
         unavailable: "unavailable";
-        not_found: "not_found";
         invalid: "invalid";
         conflict: "conflict";
+        not_found: "not_found";
         forbidden: "forbidden";
       }>;
       message: ZodString;
@@ -370,9 +397,9 @@ const appMethodReplySchema: ZodLazy<
             kind: ZodLiteral<"refused">;
             code: ZodEnum<{
               unavailable: "unavailable";
-              not_found: "not_found";
               invalid: "invalid";
               conflict: "conflict";
+              not_found: "not_found";
               forbidden: "forbidden";
             }>;
             message: ZodString;
@@ -387,3 +414,9 @@ const appMethodReplySchema: ZodLazy<
 ```
 
 Every generated App method RPC answers with exactly one of these.
+
+## References
+
+### AppApprovalRequired
+
+Re-exports [AppApprovalRequired](errors.md#appapprovalrequired)

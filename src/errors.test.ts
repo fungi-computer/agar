@@ -92,14 +92,14 @@ describe("describeAppError", () => {
     expect(
       appBackendRefusalSchema.safeParse({
         error: "App execution unavailable",
-        reason: "unfunded_capacity",
+        reason: "unfunded_capacity_full",
       }).success,
     ).toBe(false);
   });
   it("names unfunded capacity and offers billing without an automatic retry", async () => {
     const received = Object.assign(new Error("capacity"), {
       code: "DELIVERY_REFUSED",
-      reason: "unfunded_capacity",
+      reason: "unfunded_capacity_full",
       retryable: false,
     });
     const decoded = await restoringAppError(() =>
@@ -108,7 +108,7 @@ describe("describeAppError", () => {
     expect(describeAppError(decoded)).toEqual({
       title: "App slots are in use",
       message:
-        "Teams without credit share a few App slots, and they're all in use. Add credit, or try again in a minute.",
+        "This App can't start right now: free capacity is full. Add credit to run it.",
       action: "billing",
       retryable: false,
     });
@@ -679,6 +679,44 @@ describe("typedFailureMessage", () => {
       "That action did not finish: the host returned an error it did not describe.",
     );
     expect(message).not.toContain("secret");
+  });
+});
+
+it("names the App and capability when its binding needs approval", async () => {
+  const failure = await readAppFailure(
+    Response.json(
+      {
+        error: "App execution unavailable",
+        reason: "approval_required",
+        approval: { appName: "Tourtois", capability: "team.shell" },
+      },
+      { status: 403 },
+    ),
+  );
+  expect(failure.code).toBe("CAPABILITY_DENIED");
+  expect(describeAppError(failure)).toMatchObject({
+    message:
+      "Tourtois needs your approval for team.shell. Open App permissions to review it.",
+    action: "grant",
+    retryable: false,
+  });
+});
+
+it("describes an unimplemented host binding without a host failure or retry", async () => {
+  const failure = await readAppFailure(
+    Response.json(
+      {
+        error: "App execution unavailable",
+        reason: "not_offered",
+        where: { binding: "COMPUTER", method: "gitChanges", path: "" },
+      },
+      { status: 501 },
+    ),
+  );
+  expect(failure.code).toBe("HOST_UNSUPPORTED");
+  expect(describeAppError(failure)).toMatchObject({
+    message: "This host doesn't offer COMPUTER.gitChanges.",
+    retryable: false,
   });
 });
 

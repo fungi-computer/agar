@@ -377,9 +377,29 @@ export const computerPortsSchema = Schema.Struct({
 });
 
 export type ComputerPorts = Schema.Schema.Type<typeof computerPortsSchema>;
+/** Operator-only diagnosis; never grants configuration or preview authority. */
+export const portPreviewSetupReasonSchema = Schema.Literals([
+  "owner_origin_missing",
+  "owner_origin_invalid",
+  "preview_domain_missing",
+  "preview_domain_invalid",
+  "preview_origin_retired",
+  "same_site",
+  "owner_site_invalid",
+  "preview_site_invalid",
+]);
+export type PortPreviewSetupReason = Schema.Schema.Type<
+  typeof portPreviewSetupReasonSchema
+>;
+
 export const computerPortsResultSchema = Schema.Union([
   computerPortsSchema,
-  Schema.Struct({ error: Schema.Literal("port_previews_not_configured") }),
+  Schema.Struct({
+    error: Schema.Literal("port_previews_not_configured"),
+    /** Setup action offered only by a host that admits this caller as its owner.
+     * Display metadata; it never grants configuration or preview authority. */
+    setup: Schema.optional(portPreviewSetupReasonSchema),
+  }),
 ]);
 export type ComputerPortsResult = Schema.Schema.Type<
   typeof computerPortsResultSchema
@@ -764,9 +784,11 @@ export async function readComputerFile(
 ): Promise<File> {
   const read = async (resize: ComputerImageResize | undefined) =>
     readAppFile(
-      await capabilities
-        .require(computerReadFile)
-        .open(resize === undefined ? input : { ...input, resize }),
+      await restoringAppError(() =>
+        capabilities
+          .require(computerReadFile)
+          .open(resize === undefined ? input : { ...input, resize }),
+      ),
       { ...options, name: input.path.split("/").at(-1) ?? "file" },
     );
   try {
@@ -795,12 +817,19 @@ export async function listComputerFiles(
   input: { path: string; limit: number; offset: number },
 ): Promise<ComputerListing> {
   return Schema.decodeUnknownSync(computerListingSchema)(
-    await capabilities.require(computerList).list(input),
+    await restoringAppError(() =>
+      capabilities.require(computerList).list(input),
+    ),
   );
 }
 
 export const computerWriteFile: CapabilityContract<{
   open(input: { path: string }): Promise<AppFileWrite>;
+  /**
+   * Open a write that commits only if nothing is at the path. It is its own
+   * method, so a host from before it fails the call instead of replacing.
+   */
+  create?(input: { path: string }): Promise<AppFileWrite>;
   mkdir(input: { path: string }): Promise<void>;
   replace(
     input: ComputerFileReplacementInput,
@@ -811,6 +840,9 @@ export const computerWriteFile: CapabilityContract<{
   z.lazy(() =>
     rpcHandleSchema({
       open: rpcMethod(rpcHandleSchema({ write: rpcVoid, close: rpcVoid })),
+      create: rpcMethod(
+        rpcHandleSchema({ write: rpcVoid, close: rpcVoid }),
+      ).optional(),
       mkdir: rpcVoid,
       replace: rpcMethod(
         rpcDataSchema(
@@ -854,7 +886,9 @@ export async function replaceComputerFileIfUnchanged(
   options: { signal?: AbortSignal },
 ): Promise<Readonly<{ path: string; bytes: number }>> {
   options.signal?.throwIfAborted();
-  const result = await capabilities.require(computerWriteFile).replace(input);
+  const result = await restoringAppError(() =>
+    capabilities.require(computerWriteFile).replace(input),
+  );
   if (result.kind === "conflict")
     throw new AppError("Computer file changed since it was opened", {
       code: "CONFLICT",
@@ -1007,11 +1041,55 @@ export async function writeComputerFile(
   input: { path: string; content: Blob },
   options: { signal?: AbortSignal },
 ): Promise<void> {
-  await writeAppFile(
-    await capabilities.require(computerWriteFile).open({ path: input.path }),
-    input.content,
-    options,
+  await restoringAppError(async () => {
+    await writeAppFile(
+      await capabilities.require(computerWriteFile).open({ path: input.path }),
+      input.content,
+      options,
+    );
+  });
+}
+
+/** Create one folder on the Computer. */
+export async function createComputerFolder(
+  capabilities: CapabilityDirectory,
+  input: { path: string },
+): Promise<void> {
+  await restoringAppError(() =>
+    capabilities.require(computerWriteFile).mkdir(input),
   );
+}
+
+/**
+ * Write a new file, and only a new one: the Computer checks the path as it
+ * commits. `exists` means something has that name; it was kept and nothing
+ * was written.
+ */
+export async function createComputerFile(
+  capabilities: CapabilityDirectory,
+  input: { path: string; content: Blob },
+  options: { signal?: AbortSignal },
+): Promise<"created" | "exists"> {
+  const writer = capabilities.require(computerWriteFile);
+  try {
+    await restoringAppError(async () => {
+      if (writer.create === undefined)
+        throw new AppError("This host cannot create a file without replacing", {
+          code: "HOST_UNSUPPORTED",
+          retryable: false,
+        });
+      await writeAppFile(
+        await writer.create({ path: input.path }),
+        input.content,
+        options,
+      );
+    });
+    return "created";
+  } catch (cause) {
+    if (cause instanceof AppError && cause.code === "FILE_EXISTS")
+      return "exists";
+    throw cause;
+  }
 }
 
 /**
@@ -1070,6 +1148,11 @@ function computerUnavailableFailure(
         false,
       );
     // A Stop the host could not finish: its closed 503 cause.
+    case "computer_unresponsive":
+      return new AppError("Computer not answering", {
+        code: "COMPUTER_UNRESPONSIVE",
+        retryable: true,
+      });
     case "save_failed":
       return new AppError("Computer Stop did not finish", {
         code: "COMPUTER_SAVE_FAILED",
@@ -1105,9 +1188,14 @@ const hostRefusalCodeSchema = z.object({
   error: z.string().regex(/^[a-z][a-z_]{0,63}$/u),
 });
 
-/** Decode a Computer host's closed refusal; never display its exception text. */
+/**
+ * Decode a Computer host's closed refusal; never display its exception text.
+ * `subject` says what a bare `not_found` is about: a file operation's path, or
+ * something else the Computer was asked for.
+ */
 export async function readComputerFailure(
   response: Response,
+  subject: "file" | "operation" = "operation",
 ): Promise<AppError> {
   const retryable = response.status >= 500;
   let code: AppErrorCode = "INVALID_ARGUMENT";
@@ -1160,6 +1248,13 @@ export async function readComputerFailure(
       );
     if (refused.data.error === "billing_denied") code = "BILLING_ACCESS_DENIED";
     if (refused.data.error === "busy") code = "COMPUTER_BUSY";
+    if (refused.data.error === "exists") code = "FILE_EXISTS";
+    if (refused.data.error === "not_found" && subject === "file")
+      code = "FILE_NOT_FOUND";
+    if (refused.data.error === "read_only") code = "FILE_READ_ONLY";
+    if (refused.data.error === "storage_full") code = "COMPUTER_STORAGE_FULL";
+    if (refused.data.error === "unsynced")
+      code = "COMPUTER_MACHINE_UNREACHABLE";
     if (refused.data.error === "selection_changed") code = "SELECTION_CHANGED";
     if (
       refused.data.error === "funding_required" ||
