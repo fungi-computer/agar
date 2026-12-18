@@ -1,5 +1,12 @@
 # @fungi.computer/agar
 
+## 0.45.4
+
+### Patch Changes
+
+- @fungi.computer/approvals@0.6.3
+  - @fungi.computer/puffball@0.26.2
+
 ## 0.45.3
 
 ### Patch Changes
