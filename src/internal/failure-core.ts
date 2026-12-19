@@ -249,9 +249,20 @@ export const appFailureReasons = [
   "computer_starting",
   "unfunded_capacity_full",
   "not_found",
+  "media_paused",
+  "games_paused",
+  "bazaar_listing_unavailable",
+  "bazaar_listing_changed",
+  "bazaar_subscription_exists",
+  "bazaar_checkout_open",
+  "bazaar_seller_not_ready",
+  "bazaar_owner_required",
 ] as const;
 /** One cause understood by hosts, the App bridge and Caps. */
 export type AppFailureReason = (typeof appFailureReasons)[number];
+/** One closed failure reason, for a contract that carries a host's stated cause. */
+export const appFailureReasonSchema: z.ZodType<AppFailureReason> =
+  /* @__PURE__ */ z.lazy(() => z.enum(appFailureReasons));
 
 /**
  * Reasons only a host may state: a door refusal, an access decision, and our
@@ -265,6 +276,14 @@ export const hostOwnedReasons = [
   "permission_changed",
   "binding_reply_invalid",
   "internal",
+  "media_paused",
+  "games_paused",
+  "bazaar_listing_unavailable",
+  "bazaar_listing_changed",
+  "bazaar_subscription_exists",
+  "bazaar_checkout_open",
+  "bazaar_seller_not_ready",
+  "bazaar_owner_required",
 ] as const satisfies readonly AppFailureReason[];
 
 /** Whether only a host may state this reason. */
@@ -798,7 +817,8 @@ export function reportCatchFailure(
 }
 
 // References are opaque host log IDs: invocation/frame families and fresh correlations.
-const referenceSchema = /* @__PURE__ */ z.lazy(() =>
+/** A host log reference a person can quote back. */
+export const referenceSchema: z.ZodType<string> = /* @__PURE__ */ z.lazy(() =>
   z
     .string()
     .min(1)
@@ -907,6 +927,14 @@ const additionalReasonCodes = {
   computer_starting: "COMPUTER_BUSY",
   unfunded_capacity_full: "DELIVERY_REFUSED",
   not_found: "HOST_UNSUPPORTED",
+  media_paused: "HOST_UNSUPPORTED",
+  games_paused: "HOST_UNSUPPORTED",
+  bazaar_listing_unavailable: "HOST_UNSUPPORTED",
+  bazaar_listing_changed: "CONFLICT",
+  bazaar_subscription_exists: "CONFLICT",
+  bazaar_checkout_open: "CONFLICT",
+  bazaar_seller_not_ready: "HOST_UNSUPPORTED",
+  bazaar_owner_required: "CAPABILITY_DENIED",
 } as const satisfies Record<
   Exclude<AppFailureReason, (typeof codeReasons)[AppErrorCode]>,
   AppErrorCode
@@ -1092,6 +1120,42 @@ const specificCopy = {
     action: "billing",
   },
   not_found: { title: "Not found", message: "Not found." },
+  media_paused: {
+    title: "Media generation paused",
+    message: "Media generation is paused on this platform.",
+  },
+  games_paused: {
+    title: "Games paused",
+    message: "Games are coming later.",
+  },
+  bazaar_listing_unavailable: {
+    title: "Listing unavailable",
+    message: "This listing isn't available in the Bazaar.",
+  },
+  bazaar_listing_changed: {
+    title: "Listing changed",
+    message:
+      "This listing or your Team's Apps changed while you were acting. Reload the Bazaar and try again.",
+  },
+  bazaar_subscription_exists: {
+    title: "Already subscribed",
+    message:
+      "Your Team already has a subscription to this App. Choose Manage subscription in the Bazaar or Billing to change or cancel it.",
+  },
+  bazaar_checkout_open: {
+    title: "Checkout already open",
+    message:
+      "Your Team already has a Checkout open for this App. Finish it, or wait up to an hour for it to expire, then try again.",
+  },
+  bazaar_seller_not_ready: {
+    title: "Seller not ready",
+    message: "This seller can't take payments yet. Try again later.",
+  },
+  bazaar_owner_required: {
+    title: "Owner needed",
+    message:
+      "Only a Team owner can manage subscriptions. Ask an owner to open Billing.",
+  },
 } satisfies Partial<Record<AppFailureReason, CopyEntry>>;
 
 export function describeFailure(

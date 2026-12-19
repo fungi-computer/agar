@@ -84,6 +84,14 @@ const failureStatuses = {
   computer_starting: 503,
   unfunded_capacity_full: 402,
   not_found: 404,
+  media_paused: 503,
+  games_paused: 403,
+  bazaar_listing_unavailable: 404,
+  bazaar_listing_changed: 409,
+  bazaar_subscription_exists: 409,
+  bazaar_checkout_open: 409,
+  bazaar_seller_not_ready: 409,
+  bazaar_owner_required: 403,
 } as const satisfies Record<AppFailureReason, number>;
 
 /**
@@ -106,6 +114,8 @@ export const AppFailureCodec = {
     appFailureWireSchema.parse(failure),
   /** Decode untrusted failure data with the shared wire grammar. */
   fromData,
+  /** The failure a parsed HTTP body states; null when it states none. */
+  stated: statedHttpFailure,
   /** Restore the thrown AppError a decoded failure describes. */
   toAppError,
   /** Encode an App-statable failure in the bounded RPC error message. */

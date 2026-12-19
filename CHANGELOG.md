@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.45.10
+
+### Patch Changes
+
+- Changes since 0.45.9:
+
+  - fix(agar): carry host media and bazaar reasons and refs on the wire
+
 ## 0.45.9
 
 ### Patch Changes

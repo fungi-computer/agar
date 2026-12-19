@@ -210,6 +210,14 @@ readonly reason:
   | "computer_stopped"
   | "computer_starting"
   | "not_found"
+  | "media_paused"
+  | "games_paused"
+  | "bazaar_listing_unavailable"
+  | "bazaar_listing_changed"
+  | "bazaar_subscription_exists"
+  | "bazaar_checkout_open"
+  | "bazaar_seller_not_ready"
+  | "bazaar_owner_required"
   | AppDeliveryRefusalReason
   | undefined;
 ```
@@ -469,6 +477,14 @@ readonly reason:
   | "computer_stopped"
   | "computer_starting"
   | "not_found"
+  | "media_paused"
+  | "games_paused"
+  | "bazaar_listing_unavailable"
+  | "bazaar_listing_changed"
+  | "bazaar_subscription_exists"
+  | "bazaar_checkout_open"
+  | "bazaar_seller_not_ready"
+  | "bazaar_owner_required"
   | AppDeliveryRefusalReason
   | undefined;
 ```

@@ -21,6 +21,10 @@ import type {
   CapabilityDirectory,
 } from "./capabilities.js";
 import { AppError } from "./errors.js";
+import {
+  appFailureReasonSchema,
+  referenceSchema as failureReferenceSchema,
+} from "./internal/failure-core.js";
 import { ownedRpcValue } from "./internal/rpc-disposal.js";
 
 /**
@@ -79,6 +83,8 @@ export class MediaGenerationError extends AppError {
       code: failure.code,
       retryable: failure.retryable,
       ...(failure.need !== undefined && { need: failure.need }),
+      ...(failure.reason !== undefined && { reason: failure.reason }),
+      ...(failure.ref !== undefined && { ref: failure.ref }),
     });
     this.stage = failure.stage ?? null;
     this.provider = failure.provider;
@@ -646,6 +652,10 @@ export const mediaGenerationFailureSchema = /* @__PURE__ */ z.strictObject({
   retryable: z.boolean(),
   /** Names the missing setup for `SETUP_REQUIRED`, in plain words. */
   need: /* @__PURE__ */ z.optional(z.string().min(1).max(80)),
+  /** The host's stated cause, when it named one. */
+  reason: /* @__PURE__ */ z.optional(appFailureReasonSchema),
+  /** The host log reference for its own failure. */
+  ref: /* @__PURE__ */ z.optional(failureReferenceSchema),
 });
 const outcomeSchema = /* @__PURE__ */ Schema.Union([
   /* @__PURE__ */ Schema.Struct({
