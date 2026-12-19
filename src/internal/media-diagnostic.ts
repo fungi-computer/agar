@@ -1,4 +1,3 @@
-import * as Schema from "effect/Schema";
 import * as z from "zod";
 
 const categories = [
@@ -40,30 +39,10 @@ const providerCodeBounds = { minimum: 0, maximum: 99_999 };
 const responseStatusBounds = { minimum: 0, maximum: 599 };
 
 /** Names emitted by the maintained Workers AI boundary, never arbitrary names. */
-export const mediaProviderErrorCategorySchema = Schema.Literals(categories);
+export const mediaProviderErrorCategorySchema = z.enum(categories);
 
-/** One canonical grammar for safe provider facts across Media transports. */
-export const mediaProviderDiagnosticSchema = Schema.Union([
-  Schema.Struct({
-    category: mediaProviderErrorCategorySchema,
-    code: Schema.NullOr(Schema.Int.check(Schema.isBetween(providerCodeBounds))),
-    reason: Schema.optionalKey(Schema.Literals(mediaProviderReasons)),
-    detail: Schema.optionalKey(
-      Schema.String.check(Schema.isMaxLength(mediaProviderDetailMax)),
-    ),
-  }),
-  Schema.Struct({
-    category: Schema.Literal("result_download"),
-    status: Schema.Int.check(Schema.isBetween(responseStatusBounds)),
-  }),
-  Schema.Struct({
-    category: Schema.Literal("media_service"),
-    failure: Schema.Literals(mediaServiceFailures),
-  }),
-]);
-
-/** Documentable Promise transport grammar; this module owns both schema dialects. */
-export const mediaProviderDiagnosticZodSchema = z.union([
+/** One canonical Zod grammar for safe provider facts across Media transports. */
+export const mediaProviderDiagnosticSchema = z.union([
   z.strictObject({
     category: z.enum(categories),
     code: z

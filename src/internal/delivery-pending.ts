@@ -18,11 +18,3 @@ export const appDeliveryErrorSchema = /* @__PURE__ */ Schema.Union([
   appDeliveryPendingSchema,
   appDeliveryRefusedSchema,
 ]);
-
-/** Host-owned capacity copy, shared with the SDK's error presentation. */
-export const appDeliveryRefusedMessage =
-  "Fungi is busy right now. Try opening the App again in a minute.";
-
-/** Capacity copy for a Team whose funding admission is unfunded. */
-export const unfundedAppDeliveryRefusedMessage =
-  "This App can't start right now: free capacity is full. Add credit to run it.";

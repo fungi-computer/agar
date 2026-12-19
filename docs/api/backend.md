@@ -33,7 +33,7 @@ new AppMethodRefusal(code, message): AppMethodRefusal;
 
 | Parameter | Type                                                                             |
 | --------- | -------------------------------------------------------------------------------- |
-| `code`    | `"unavailable"` \| `"invalid"` \| `"conflict"` \| `"not_found"` \| `"forbidden"` |
+| `code`    | `"unavailable"` \| `"conflict"` \| `"not_found"` \| `"invalid"` \| `"forbidden"` |
 | `message` | `string`                                                                         |
 
 ###### Returns
@@ -51,30 +51,10 @@ Error.constructor;
 ##### code
 
 ```ts
-readonly code: "unavailable" | "invalid" | "conflict" | "not_found" | "forbidden";
+readonly code: "unavailable" | "conflict" | "not_found" | "invalid" | "forbidden";
 ```
 
 ## Type Aliases
-
-### AppFailureReason
-
-```ts
-type AppFailureReason = (typeof appFailureReasons)[number];
-```
-
-One of [appFailureReasons](#appfailurereasons).
-
----
-
-### AppFailureWhere
-
-```ts
-type AppFailureWhere = z.output<typeof appFailureWhereSchema>;
-```
-
-A decoded [appFailureWhereSchema](#appfailurewhereschema) value.
-
----
 
 ### AppRegionConnection
 
@@ -130,142 +110,6 @@ A decoded [appMethodReplySchema](#appmethodreplyschema) value; the result is
 read-only JSON.
 
 ## Variables
-
-### appFailureReasons
-
-```ts
-const appFailureReasons: readonly [
-  "unavailable",
-  "command_access",
-  "authority_error",
-  "exec_isolation_required",
-  "execution_not_admitted",
-  "artifact_unavailable",
-  "disabled",
-  "timed_out",
-  "permission_changed",
-  "approval_required",
-  "binding_reply_invalid",
-  "backend_error",
-  "free_storage_full",
-  "cancelled",
-  "restoring",
-  "starting",
-  "capacity",
-  "permissions_updating",
-  "request_too_large",
-  "not_offered",
-  "internal",
-];
-```
-
-The closed set of reasons a host states when an App could not run a request.
-Each names one cause a person can act on or report; private backend messages and
-guest-authored text never appear here.
-
----
-
-### appFailureWhereSchema
-
-```ts
-const appFailureWhereSchema: ZodObject<
-  {
-    binding: ZodString;
-    method: ZodString;
-    path: ZodString;
-  },
-  $strict
->;
-```
-
-Where a connection's reply was unreadable: host-known names and a field path,
-never values.
-
----
-
-### appApprovalRequiredSchema
-
-```ts
-const appApprovalRequiredSchema: ZodObject<
-  {
-    appName: ZodString;
-    capability: ZodString;
-  },
-  $strict
->;
-```
-
-Host-known App and capability whose declared operation awaits consent.
-
----
-
-### appBackendRefusalSchema
-
-```ts
-const appBackendRefusalSchema: ZodObject<
-  {
-    error: ZodLiteral<"App execution unavailable">;
-    reason: ZodEnum<{
-      capacity: "capacity";
-      unavailable: "unavailable";
-      command_access: "command_access";
-      authority_error: "authority_error";
-      exec_isolation_required: "exec_isolation_required";
-      execution_not_admitted: "execution_not_admitted";
-      artifact_unavailable: "artifact_unavailable";
-      disabled: "disabled";
-      timed_out: "timed_out";
-      permission_changed: "permission_changed";
-      approval_required: "approval_required";
-      binding_reply_invalid: "binding_reply_invalid";
-      backend_error: "backend_error";
-      free_storage_full: "free_storage_full";
-      cancelled: "cancelled";
-      restoring: "restoring";
-      starting: "starting";
-      permissions_updating: "permissions_updating";
-      request_too_large: "request_too_large";
-      not_offered: "not_offered";
-      internal: "internal";
-    }>;
-    ref: ZodOptional<ZodString>;
-    where: ZodOptional<
-      ZodObject<
-        {
-          binding: ZodString;
-          method: ZodString;
-          path: ZodString;
-        },
-        $strict
-      >
-    >;
-    approval: ZodOptional<
-      ZodObject<
-        {
-          appName: ZodString;
-          capability: ZodString;
-        },
-        $strict
-      >
-    >;
-    gitStorage: ZodOptional<
-      ZodObject<
-        {
-          usedBytes: ZodNumber;
-          writeBytes: ZodNumber;
-          limitBytes: ZodNumber;
-        },
-        $strict
-      >
-    >;
-  },
-  $strict
->;
-```
-
-Closed host refusal vocabulary. Private backend messages never reach callers.
-
----
 
 ### appBackend
 
@@ -362,9 +206,9 @@ const appMethodRefusedReplySchema: ZodLazy<
       kind: ZodLiteral<"refused">;
       code: ZodEnum<{
         unavailable: "unavailable";
-        invalid: "invalid";
         conflict: "conflict";
         not_found: "not_found";
+        invalid: "invalid";
         forbidden: "forbidden";
       }>;
       message: ZodString;
@@ -397,9 +241,9 @@ const appMethodReplySchema: ZodLazy<
             kind: ZodLiteral<"refused">;
             code: ZodEnum<{
               unavailable: "unavailable";
-              invalid: "invalid";
               conflict: "conflict";
               not_found: "not_found";
+              invalid: "invalid";
               forbidden: "forbidden";
             }>;
             message: ZodString;
@@ -417,6 +261,42 @@ Every generated App method RPC answers with exactly one of these.
 
 ## References
 
+### appBackendRefusalSchema
+
+Re-exports [appBackendRefusalSchema](failure.md#appbackendrefusalschema)
+
+---
+
+### appFailureReasons
+
+Re-exports [appFailureReasons](failure.md#appfailurereasons)
+
+---
+
+### appFailureWhereSchema
+
+Re-exports [appFailureWhereSchema](failure.md#appfailurewhereschema)
+
+---
+
+### appApprovalRequiredSchema
+
+Re-exports [appApprovalRequiredSchema](failure.md#appapprovalrequiredschema)
+
+---
+
 ### AppApprovalRequired
 
-Re-exports [AppApprovalRequired](errors.md#appapprovalrequired)
+Re-exports [AppApprovalRequired](failure.md#appapprovalrequired)
+
+---
+
+### AppFailureReason
+
+Re-exports [AppFailureReason](failure.md#appfailurereason)
+
+---
+
+### AppFailureWhere
+
+Re-exports [AppFailureWhere](failure.md#appfailurewhere)

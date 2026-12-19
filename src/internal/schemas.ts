@@ -1,9 +1,3 @@
-import { appDeliveryRefusedSchema } from "./delivery-pending.js";
-import {
-  appFailureReasons,
-  appGitStorageUsageSchema,
-  type AppGitStorageUsage,
-} from "../backend-refusal.js";
 import { boundedText, decoder } from "./decode.js";
 import { RpcStub, RpcTarget } from "@fungi.computer/capnweb";
 /**
@@ -44,7 +38,7 @@ import {
   APP_BROWSER_SAVE_MAX_BYTES,
   APP_BROWSER_COPY_MAX_BYTES,
 } from "../ui.js";
-import type { AppErrorData } from "./app-error.js";
+import { fromData } from "./failure-core.js";
 import type {
   CapabilityGrantWire,
   AppHostReconfigurationWire,
@@ -70,8 +64,7 @@ import {
   type AppNavigationState,
 } from "../window.js";
 
-import { setupNeedSchema } from "./setup-need.js";
-import { AppError, appErrorCodes } from "../errors.js";
+import { AppError } from "../errors.js";
 import { parseFailure } from "@fungi.computer/whistle/wire";
 import {
   APP_CONNECT_TYPE,
@@ -408,26 +401,6 @@ const permissionOutcomeSchema = Schema.Literals([
   "declined",
   "customize",
 ]);
-const appErrorCodeSchema = Schema.Literals(appErrorCodes);
-
-const errorSchema = Schema.Struct({
-  code: appErrorCodeSchema,
-  message: boundedText(512),
-  retryable: Schema.Boolean,
-  need: Schema.optionalKey(setupNeedSchema),
-  reason: Schema.optionalKey(
-    Schema.Union([
-      Schema.Literals(appFailureReasons),
-      appDeliveryRefusedSchema.fields.reason,
-    ]),
-  ),
-  gitStorage: Schema.optionalKey(
-    Schema.declare<AppGitStorageUsage>(
-      (input): input is AppGitStorageUsage =>
-        appGitStorageUsageSchema.safeParse(input).success,
-    ),
-  ),
-});
 const readySchema = Schema.Union([
   Schema.Struct({
     protocolVersion: Schema.Literal(APP_PROTOCOL_VERSION),
@@ -464,7 +437,11 @@ const rpcEnvelopeSchema = Schema.Union([
     ok: Schema.Literal(true),
     value: Schema.Unknown,
   }),
-  Schema.Struct({ ...rpcOwner, error: errorSchema, ok: Schema.Literal(false) }),
+  Schema.Struct({
+    ...rpcOwner,
+    error: Schema.Unknown,
+    ok: Schema.Literal(false),
+  }),
 ]);
 
 function frozen<T>(value: T): Readonly<T> {
@@ -573,11 +550,6 @@ export const parseContext = decoder(
       context.permissions = frozen({ ...parsed.permissions });
     return frozen(context);
   },
-);
-/** Decode the bounded error code, message and retry policy carried by RPC. */
-export const parseErrorData = decoder(
-  errorSchema,
-  (value): Readonly<AppErrorData> => frozen({ ...value }),
 );
 /** Decode the App’s focused surface and editing state. */
 export const parseFocus = decoder(
@@ -862,7 +834,7 @@ function rpcDecoder<T>(
   return decoder(rpcEnvelopeSchema, (envelope): RpcResult<T> =>
     envelope.ok
       ? frozen({ ok: true, value: parseSuccess(envelope.value) })
-      : frozen({ ok: false, error: parseErrorData(envelope.error) }),
+      : frozen({ ok: false, error: fromData(envelope.error) }),
   );
 }
 /** Decode the bootstrap RPC envelope while retaining its admitted capability handles. */

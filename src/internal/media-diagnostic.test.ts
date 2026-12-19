@@ -54,9 +54,7 @@ describe("safe Media provider facts", () => {
       mediaProviderDiagnosticWireSchema.safeParse(diagnostic).success,
     ).toBe(false);
     expect(() =>
-      Schema.decodeUnknownSync(mediaGenerationFailureSchema, {
-        onExcessProperty: "error",
-      })({
+      mediaGenerationFailureSchema.parse({
         message: "Media failed",
         code: "HOST_FAILURE",
         retryable: false,

@@ -1,5 +1,21 @@
 # @fungi.computer/agar
 
+## 0.45.6
+
+### Patch Changes
+
+- Changes since 0.45.5:
+
+  - perf(agar): build failure schemas on first use, not at isolate start
+  - fix(agar): say a host bug is ours in plain words, never internal error
+  - fix(agar): keep an app crash's ref and restore rpc failures statically
+  - fix(agar): name the failure shape describeFailure accepts
+  - fix(agar): word an http failure from the body it shows
+  - fix(agar): keep host-owned failure reasons out of the app envelope
+  - fix(agar): preserve opaque host failure references
+  - fix(agar): finish shared failure wire consumers
+  - fix(agar): preserve typed failures across owned transports
+
 ## 0.45.5
 
 ### Patch Changes

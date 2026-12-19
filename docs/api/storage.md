@@ -31,7 +31,7 @@ new AppStorageError(code, options?): AppStorageError;
 
 | Parameter  | Type                                                                                                                                                           |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code`     | \| `"unavailable"` \| `"too_large"` \| `"invalid"` \| `"conflict"` \| `"owner_required"` \| `"undeclared_key"` \| `"scope_not_declared"` \| `"quota_exceeded"` |
+| `code`     | \| `"unavailable"` \| `"conflict"` \| `"too_large"` \| `"invalid"` \| `"owner_required"` \| `"undeclared_key"` \| `"scope_not_declared"` \| `"quota_exceeded"` |
 | `options?` | `ErrorOptions`                                                                                                                                                 |
 
 ###### Returns
@@ -51,9 +51,9 @@ Error.constructor;
 ```ts
 readonly code:
   | "unavailable"
+  | "conflict"
   | "too_large"
   | "invalid"
-  | "conflict"
   | "owner_required"
   | "undeclared_key"
   | "scope_not_declared"

@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.45.5",
+  "version": "0.45.6",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
@@ -197,6 +197,14 @@
     "./issues": {
       "types": "./dist/issues.d.ts",
       "import": "./dist/issues.js"
+    },
+    "./failure": {
+      "types": "./dist/failure.d.ts",
+      "import": "./dist/failure.js"
+    },
+    "./failure-effect": {
+      "types": "./dist/failure-effect.d.ts",
+      "import": "./dist/failure-effect.js"
     },
     "./git-pack-admission": {
       "types": "./dist/git-pack-admission.d.ts",

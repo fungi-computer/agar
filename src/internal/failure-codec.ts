@@ -1,0 +1,133 @@
+import * as z from "zod";
+import { encodeRpcFailure, decodeRpcFailure } from "./failure-rpc.js";
+import {
+  appFailureWireSchema,
+  fromData,
+  toAppError,
+  reportFailureAt,
+  describeFailure,
+  seal,
+  type AppFailureReason,
+  type AppFailureWire,
+} from "./failure-core.js";
+
+const httpSchema = /* @__PURE__ */ z.lazy(() => {
+  const httpCopy = { error: z.string().min(1).max(512) };
+  const [normal, internal] = appFailureWireSchema.unwrap().options;
+  return z.union([
+    normal.unwrap().extend(httpCopy),
+    internal.unwrap().extend(httpCopy),
+  ]);
+});
+const failureStatuses = {
+  unavailable: 503,
+  command_access: 503,
+  authority_error: 503,
+  exec_isolation_required: 503,
+  execution_not_admitted: 403,
+  artifact_unavailable: 503,
+  disabled: 503,
+  timed_out: 504,
+  permission_changed: 403,
+  binding_reply_invalid: 500,
+  backend_error: 502,
+  free_storage_full: 402,
+  cancelled: 499,
+  restoring: 503,
+  starting: 503,
+  capacity: 503,
+  permissions_updating: 503,
+  request_too_large: 413,
+  not_offered: 501,
+  host_unsupported: 503,
+  internal: 500,
+  invalid_principal: 403,
+  wrong_team: 404,
+  actor_not_allowed: 403,
+  suspended: 403,
+  app_rail_unconfigured: 503,
+  app_configuration_failed: 503,
+  capability_denied: 403,
+  command_not_declared: 400,
+  conflict: 409,
+  daily_limit_reached: 402,
+  delivery_pending: 503,
+  delivery_refused: 503,
+  desktop_observation_limit_reached: 503,
+  disconnected: 503,
+  file_exists: 409,
+  file_not_found: 404,
+  file_read_only: 409,
+  file_too_large: 413,
+  identity: 503,
+  insufficient_credit: 402,
+  invalid_argument: 400,
+  media_provider_failure: 503,
+  media_provider_failure_uncharged: 503,
+  protocol: 503,
+  safety_filter_refused: 503,
+  selection_changed: 409,
+  setup_required: 503,
+  billing_access_denied: 403,
+  computer_busy: 409,
+  computer_unresponsive: 503,
+  computer_storage_full: 507,
+  computer_machine_unreachable: 503,
+  computer_save_failed: 503,
+  computer_stop_failed: 503,
+  computer_refused: 503,
+  process_request_id_required: 400,
+  approval_required: 403,
+  binding_not_granted: 403,
+  binding_unavailable: 501,
+  computer_stopped: 409,
+  computer_starting: 503,
+  unfunded_capacity_full: 402,
+  not_found: 404,
+} as const satisfies Record<AppFailureReason, number>;
+
+/** One owner for data, HTTP, bounded RPC messages and first-boundary correlation. */
+export const AppFailureCodec = {
+  /** Validate a failure before passing its data to another owner. */
+  toData: (failure: AppFailureWire): AppFailureWire =>
+    appFailureWireSchema.parse(failure),
+  /** Decode untrusted failure data with the shared wire grammar. */
+  fromData,
+  /** Restore the thrown AppError a decoded failure describes. */
+  toAppError,
+  /** Encode an App-statable failure in the bounded RPC error message. */
+  toRpcError: encodeRpcFailure,
+  /** Decode an App-statable failure; never a host-owned reason. */
+  fromRpcError: decodeRpcFailure,
+  /** Encode the public HTTP failure and its reason-specific status. */
+  toResponse(failure: AppFailureWire): Response {
+    const value = appFailureWireSchema.parse(failure);
+    const publicFailure =
+      value.reason === "wrong_team"
+        ? { reason: "not_found" as const, retryable: false }
+        : value;
+    // A stage names our internals, and a reference is public only once a
+    // boundary has reported it: neither crosses to the caller otherwise.
+    const { stage, ref, ...shown } = publicFailure;
+    const body = stage == null || ref === undefined ? shown : { ...shown, ref };
+    return Response.json(
+      { ...body, error: describeFailure(body).message },
+      { status: failureStatuses[publicFailure.reason] },
+    );
+  },
+  /** Decode an HTTP failure, sealing malformed replies as internal failures. */
+  async fromResponse(response: Response): Promise<AppFailureWire> {
+    try {
+      const parsed = httpSchema.safeParse(await response.json());
+      if (!parsed.success)
+        return reportFailureAt(null, parsed.error, "failure.http");
+      const { error: publicCopy, ...failure } = parsed.data;
+      void publicCopy; // Copy is derived locally from the reason; never trust remote prose.
+      return failure;
+    } catch (cause) {
+      return reportFailureAt(null, cause, "failure.http");
+    }
+  },
+  /** Seal an unknown cause into the shared failure contract. */
+  seal,
+};

@@ -111,7 +111,7 @@ export {
   type AppApprovalRequired,
   type AppFailureReason,
   type AppFailureWhere,
-} from "./backend-refusal.js";
+} from "./failure.js";
 export {
   AppMethodRefusal,
   appMethodRefusalCodes,

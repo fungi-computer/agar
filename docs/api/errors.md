@@ -10,626 +10,6 @@
 
 ## Classes
 
-### AppError
-
-The SDK's one typed failure. Carries a closed `code` naming the failure kind and
-an explicit `retryable` verdict, instead of leaving callers to guess either from
-the message or exception shape.
-
-#### Extends
-
-- `Error`
-
-#### Extended by
-
-- [`AppStorageFullError`](#appstoragefullerror)
-- [`AppGitStorageFullError`](#appgitstoragefullerror)
-
-#### Constructors
-
-##### Constructor
-
-```ts
-new AppError(message, options): AppError;
-```
-
-###### Parameters
-
-| Parameter | Type                                  |
-| --------- | ------------------------------------- |
-| `message` | `string`                              |
-| `options` | [`AppErrorOptions`](#apperroroptions) |
-
-###### Returns
-
-[`AppError`](#apperror)
-
-###### Overrides
-
-```ts
-Error.constructor;
-```
-
-#### Properties
-
-##### code
-
-```ts
-readonly code:
-  | "DELIVERY_PENDING"
-  | "DELIVERY_REFUSED"
-  | "APP_CONFIGURATION_FAILED"
-  | "CANCELLED"
-  | "CAPABILITY_DENIED"
-  | "CAPABILITY_REVOKED"
-  | "COMMAND_NOT_DECLARED"
-  | "CONFLICT"
-  | "DAILY_LIMIT_REACHED"
-  | "DESKTOP_OBSERVATION_LIMIT_REACHED"
-  | "DISCONNECTED"
-  | "FILE_EXISTS"
-  | "FILE_NOT_FOUND"
-  | "FILE_READ_ONLY"
-  | "FILE_TOO_LARGE"
-  | "HOST_FAILURE"
-  | "HOST_UNSUPPORTED"
-  | "IDENTITY"
-  | "INSUFFICIENT_CREDIT"
-  | "INVALID_ARGUMENT"
-  | "MEDIA_PROVIDER_FAILURE"
-  | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
-  | "PROTOCOL"
-  | "SAFETY_FILTER_REFUSED"
-  | "SELECTION_CHANGED"
-  | "SETUP_REQUIRED"
-  | "TIMEOUT"
-  | "BILLING_ACCESS_DENIED"
-  | "COMPUTER_BUSY"
-  | "COMPUTER_UNRESPONSIVE"
-  | "COMPUTER_SAVE_FAILED"
-  | "COMPUTER_STOP_FAILED"
-  | "COMPUTER_STORAGE_FULL"
-  | "COMPUTER_MACHINE_UNREACHABLE"
-  | "COMPUTER_REFUSED"
-  | "PROCESS_REQUEST_ID_REQUIRED";
-```
-
-##### retryable
-
-```ts
-readonly retryable: boolean;
-```
-
-##### need
-
-```ts
-readonly need: string | undefined;
-```
-
-Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
-
-##### reason
-
-```ts
-readonly reason:
-  | "capacity"
-  | "unfunded_capacity_full"
-  | "unavailable"
-  | "command_access"
-  | "authority_error"
-  | "exec_isolation_required"
-  | "execution_not_admitted"
-  | "artifact_unavailable"
-  | "disabled"
-  | "timed_out"
-  | "permission_changed"
-  | "approval_required"
-  | "binding_reply_invalid"
-  | "backend_error"
-  | "free_storage_full"
-  | "cancelled"
-  | "restoring"
-  | "starting"
-  | "permissions_updating"
-  | "request_too_large"
-  | "not_offered"
-  | "internal"
-  | undefined;
-```
-
-The host's stated cause, when it supplied one.
-
-##### ref
-
-```ts
-readonly ref: string | undefined;
-```
-
-The log reference for this failure, when the host supplied one.
-
-##### detail
-
-```ts
-readonly detail: string | undefined;
-```
-
-The host's own plain sentence for this failure, when it stated one.
-
-##### where
-
-```ts
-readonly where:
-  | {
-  binding: string;
-  method: string;
-  path: string;
-}
-  | undefined;
-```
-
-Which connection's reply was unreadable, when the host said.
-
-##### approval
-
-```ts
-readonly approval:
-  | {
-  appName: string;
-  capability: string;
-}
-  | undefined;
-```
-
-##### gitStorage
-
-```ts
-readonly gitStorage:
-  | {
-  usedBytes: number;
-  writeBytes: number;
-  limitBytes: number;
-}
-  | undefined;
-```
-
----
-
-### AppStorageFullError
-
-Host-owned storage refusal; the original quota/provider failure stays in cause.
-
-#### Extends
-
-- [`AppError`](#apperror)
-
-#### Constructors
-
-##### Constructor
-
-```ts
-new AppStorageFullError(cause): AppStorageFullError;
-```
-
-###### Parameters
-
-| Parameter | Type      |
-| --------- | --------- |
-| `cause`   | `unknown` |
-
-###### Returns
-
-[`AppStorageFullError`](#appstoragefullerror)
-
-###### Overrides
-
-[`AppError`](#apperror).[`constructor`](#constructor)
-
-#### Properties
-
-##### code
-
-```ts
-readonly code:
-  | "DELIVERY_PENDING"
-  | "DELIVERY_REFUSED"
-  | "APP_CONFIGURATION_FAILED"
-  | "CANCELLED"
-  | "CAPABILITY_DENIED"
-  | "CAPABILITY_REVOKED"
-  | "COMMAND_NOT_DECLARED"
-  | "CONFLICT"
-  | "DAILY_LIMIT_REACHED"
-  | "DESKTOP_OBSERVATION_LIMIT_REACHED"
-  | "DISCONNECTED"
-  | "FILE_EXISTS"
-  | "FILE_NOT_FOUND"
-  | "FILE_READ_ONLY"
-  | "FILE_TOO_LARGE"
-  | "HOST_FAILURE"
-  | "HOST_UNSUPPORTED"
-  | "IDENTITY"
-  | "INSUFFICIENT_CREDIT"
-  | "INVALID_ARGUMENT"
-  | "MEDIA_PROVIDER_FAILURE"
-  | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
-  | "PROTOCOL"
-  | "SAFETY_FILTER_REFUSED"
-  | "SELECTION_CHANGED"
-  | "SETUP_REQUIRED"
-  | "TIMEOUT"
-  | "BILLING_ACCESS_DENIED"
-  | "COMPUTER_BUSY"
-  | "COMPUTER_UNRESPONSIVE"
-  | "COMPUTER_SAVE_FAILED"
-  | "COMPUTER_STOP_FAILED"
-  | "COMPUTER_STORAGE_FULL"
-  | "COMPUTER_MACHINE_UNREACHABLE"
-  | "COMPUTER_REFUSED"
-  | "PROCESS_REQUEST_ID_REQUIRED";
-```
-
-###### Inherited from
-
-[`AppError`](#apperror).[`code`](#code-1)
-
-##### retryable
-
-```ts
-readonly retryable: boolean;
-```
-
-###### Inherited from
-
-[`AppError`](#apperror).[`retryable`](#retryable-1)
-
-##### need
-
-```ts
-readonly need: string | undefined;
-```
-
-Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`need`](#need-1)
-
-##### reason
-
-```ts
-readonly reason:
-  | "capacity"
-  | "unfunded_capacity_full"
-  | "unavailable"
-  | "command_access"
-  | "authority_error"
-  | "exec_isolation_required"
-  | "execution_not_admitted"
-  | "artifact_unavailable"
-  | "disabled"
-  | "timed_out"
-  | "permission_changed"
-  | "approval_required"
-  | "binding_reply_invalid"
-  | "backend_error"
-  | "free_storage_full"
-  | "cancelled"
-  | "restoring"
-  | "starting"
-  | "permissions_updating"
-  | "request_too_large"
-  | "not_offered"
-  | "internal"
-  | undefined;
-```
-
-The host's stated cause, when it supplied one.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`reason`](#reason-1)
-
-##### ref
-
-```ts
-readonly ref: string | undefined;
-```
-
-The log reference for this failure, when the host supplied one.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`ref`](#ref-1)
-
-##### detail
-
-```ts
-readonly detail: string | undefined;
-```
-
-The host's own plain sentence for this failure, when it stated one.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`detail`](#detail-1)
-
-##### where
-
-```ts
-readonly where:
-  | {
-  binding: string;
-  method: string;
-  path: string;
-}
-  | undefined;
-```
-
-Which connection's reply was unreadable, when the host said.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`where`](#where-1)
-
-##### approval
-
-```ts
-readonly approval:
-  | {
-  appName: string;
-  capability: string;
-}
-  | undefined;
-```
-
-###### Inherited from
-
-[`AppError`](#apperror).[`approval`](#approval-1)
-
-##### gitStorage
-
-```ts
-readonly gitStorage:
-  | {
-  usedBytes: number;
-  writeBytes: number;
-  limitBytes: number;
-}
-  | undefined;
-```
-
-###### Inherited from
-
-[`AppError`](#apperror).[`gitStorage`](#gitstorage-1)
-
----
-
-### AppGitStorageFullError
-
-Git ingress refused before mutation; the reservation's measurements remain its
-cause.
-
-#### Extends
-
-- [`AppError`](#apperror)
-
-#### Constructors
-
-##### Constructor
-
-```ts
-new AppGitStorageFullError(usage): AppGitStorageFullError;
-```
-
-###### Parameters
-
-| Parameter          | Type                                                                         |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `usage`            | \{ `usedBytes`: `number`; `writeBytes`: `number`; `limitBytes`: `number`; \} |
-| `usage.usedBytes`  | `number`                                                                     |
-| `usage.writeBytes` | `number`                                                                     |
-| `usage.limitBytes` | `number`                                                                     |
-
-###### Returns
-
-[`AppGitStorageFullError`](#appgitstoragefullerror)
-
-###### Overrides
-
-[`AppError`](#apperror).[`constructor`](#constructor)
-
-#### Properties
-
-##### code
-
-```ts
-readonly code:
-  | "DELIVERY_PENDING"
-  | "DELIVERY_REFUSED"
-  | "APP_CONFIGURATION_FAILED"
-  | "CANCELLED"
-  | "CAPABILITY_DENIED"
-  | "CAPABILITY_REVOKED"
-  | "COMMAND_NOT_DECLARED"
-  | "CONFLICT"
-  | "DAILY_LIMIT_REACHED"
-  | "DESKTOP_OBSERVATION_LIMIT_REACHED"
-  | "DISCONNECTED"
-  | "FILE_EXISTS"
-  | "FILE_NOT_FOUND"
-  | "FILE_READ_ONLY"
-  | "FILE_TOO_LARGE"
-  | "HOST_FAILURE"
-  | "HOST_UNSUPPORTED"
-  | "IDENTITY"
-  | "INSUFFICIENT_CREDIT"
-  | "INVALID_ARGUMENT"
-  | "MEDIA_PROVIDER_FAILURE"
-  | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
-  | "PROTOCOL"
-  | "SAFETY_FILTER_REFUSED"
-  | "SELECTION_CHANGED"
-  | "SETUP_REQUIRED"
-  | "TIMEOUT"
-  | "BILLING_ACCESS_DENIED"
-  | "COMPUTER_BUSY"
-  | "COMPUTER_UNRESPONSIVE"
-  | "COMPUTER_SAVE_FAILED"
-  | "COMPUTER_STOP_FAILED"
-  | "COMPUTER_STORAGE_FULL"
-  | "COMPUTER_MACHINE_UNREACHABLE"
-  | "COMPUTER_REFUSED"
-  | "PROCESS_REQUEST_ID_REQUIRED";
-```
-
-###### Inherited from
-
-[`AppError`](#apperror).[`code`](#code-1)
-
-##### retryable
-
-```ts
-readonly retryable: boolean;
-```
-
-###### Inherited from
-
-[`AppError`](#apperror).[`retryable`](#retryable-1)
-
-##### need
-
-```ts
-readonly need: string | undefined;
-```
-
-Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`need`](#need-1)
-
-##### reason
-
-```ts
-readonly reason:
-  | "capacity"
-  | "unfunded_capacity_full"
-  | "unavailable"
-  | "command_access"
-  | "authority_error"
-  | "exec_isolation_required"
-  | "execution_not_admitted"
-  | "artifact_unavailable"
-  | "disabled"
-  | "timed_out"
-  | "permission_changed"
-  | "approval_required"
-  | "binding_reply_invalid"
-  | "backend_error"
-  | "free_storage_full"
-  | "cancelled"
-  | "restoring"
-  | "starting"
-  | "permissions_updating"
-  | "request_too_large"
-  | "not_offered"
-  | "internal"
-  | undefined;
-```
-
-The host's stated cause, when it supplied one.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`reason`](#reason-1)
-
-##### ref
-
-```ts
-readonly ref: string | undefined;
-```
-
-The log reference for this failure, when the host supplied one.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`ref`](#ref-1)
-
-##### detail
-
-```ts
-readonly detail: string | undefined;
-```
-
-The host's own plain sentence for this failure, when it stated one.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`detail`](#detail-1)
-
-##### where
-
-```ts
-readonly where:
-  | {
-  binding: string;
-  method: string;
-  path: string;
-}
-  | undefined;
-```
-
-Which connection's reply was unreadable, when the host said.
-
-###### Inherited from
-
-[`AppError`](#apperror).[`where`](#where-1)
-
-##### approval
-
-```ts
-readonly approval:
-  | {
-  appName: string;
-  capability: string;
-}
-  | undefined;
-```
-
-###### Inherited from
-
-[`AppError`](#apperror).[`approval`](#approval-1)
-
-##### gitStorage
-
-```ts
-readonly gitStorage: object;
-```
-
-###### usedBytes
-
-```ts
-usedBytes: number;
-```
-
-###### writeBytes
-
-```ts
-writeBytes: number;
-```
-
-###### limitBytes
-
-```ts
-limitBytes: number;
-```
-
-###### Overrides
-
-[`AppError`](#apperror).[`gitStorage`](#gitstorage-1)
-
----
-
 ### NetworkRequestError
 
 A request that never reached its server (a dropped connection or DNS failure).
@@ -662,27 +42,533 @@ new NetworkRequestError(options?): NetworkRequestError;
 Error.constructor;
 ```
 
+---
+
+### AppStorageFullError
+
+Host-owned storage refusal; the original quota/provider failure stays in cause.
+
+#### Extends
+
+- [`AppError`](index.md#apperror)
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new AppStorageFullError(cause): AppStorageFullError;
+```
+
+###### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `cause`   | `unknown` |
+
+###### Returns
+
+[`AppStorageFullError`](#appstoragefullerror)
+
+###### Overrides
+
+[`AppError`](index.md#apperror).[`constructor`](index.md#constructor)
+
+#### Properties
+
+##### code
+
+```ts
+readonly code:
+  | "APP_CONFIGURATION_FAILED"
+  | "CANCELLED"
+  | "CAPABILITY_DENIED"
+  | "CAPABILITY_REVOKED"
+  | "COMMAND_NOT_DECLARED"
+  | "CONFLICT"
+  | "DAILY_LIMIT_REACHED"
+  | "DELIVERY_PENDING"
+  | "DELIVERY_REFUSED"
+  | "DESKTOP_OBSERVATION_LIMIT_REACHED"
+  | "DISCONNECTED"
+  | "FILE_EXISTS"
+  | "FILE_NOT_FOUND"
+  | "FILE_READ_ONLY"
+  | "FILE_TOO_LARGE"
+  | "HOST_FAILURE"
+  | "HOST_UNSUPPORTED"
+  | "IDENTITY"
+  | "INSUFFICIENT_CREDIT"
+  | "INVALID_ARGUMENT"
+  | "MEDIA_PROVIDER_FAILURE"
+  | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+  | "PROTOCOL"
+  | "SAFETY_FILTER_REFUSED"
+  | "SELECTION_CHANGED"
+  | "SETUP_REQUIRED"
+  | "TIMEOUT"
+  | "BILLING_ACCESS_DENIED"
+  | "COMPUTER_BUSY"
+  | "COMPUTER_UNRESPONSIVE"
+  | "COMPUTER_SAVE_FAILED"
+  | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_STORAGE_FULL"
+  | "COMPUTER_MACHINE_UNREACHABLE"
+  | "COMPUTER_REFUSED"
+  | "PROCESS_REQUEST_ID_REQUIRED";
+```
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`code`](index.md#code-1)
+
+##### retryable
+
+```ts
+readonly retryable: boolean;
+```
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`retryable`](index.md#retryable-1)
+
+##### need
+
+```ts
+readonly need: string | undefined;
+```
+
+Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`need`](index.md#need-1)
+
+##### reason
+
+```ts
+readonly reason:
+  | "unavailable"
+  | "command_access"
+  | "authority_error"
+  | "exec_isolation_required"
+  | "execution_not_admitted"
+  | "artifact_unavailable"
+  | "disabled"
+  | "timed_out"
+  | "permission_changed"
+  | "binding_reply_invalid"
+  | "backend_error"
+  | "free_storage_full"
+  | "cancelled"
+  | "restoring"
+  | "starting"
+  | "permissions_updating"
+  | "request_too_large"
+  | "not_offered"
+  | "internal"
+  | "invalid_principal"
+  | "wrong_team"
+  | "actor_not_allowed"
+  | "suspended"
+  | "app_rail_unconfigured"
+  | "host_unsupported"
+  | "app_configuration_failed"
+  | "capability_denied"
+  | "command_not_declared"
+  | "conflict"
+  | "daily_limit_reached"
+  | "delivery_pending"
+  | "delivery_refused"
+  | "desktop_observation_limit_reached"
+  | "disconnected"
+  | "file_exists"
+  | "file_not_found"
+  | "file_read_only"
+  | "file_too_large"
+  | "identity"
+  | "insufficient_credit"
+  | "invalid_argument"
+  | "media_provider_failure"
+  | "media_provider_failure_uncharged"
+  | "protocol"
+  | "safety_filter_refused"
+  | "selection_changed"
+  | "setup_required"
+  | "billing_access_denied"
+  | "computer_busy"
+  | "computer_unresponsive"
+  | "computer_save_failed"
+  | "computer_stop_failed"
+  | "computer_storage_full"
+  | "computer_machine_unreachable"
+  | "computer_refused"
+  | "process_request_id_required"
+  | "approval_required"
+  | "binding_not_granted"
+  | "binding_unavailable"
+  | "computer_stopped"
+  | "computer_starting"
+  | "not_found"
+  | AppDeliveryRefusalReason
+  | undefined;
+```
+
+The host's stated cause, when it supplied one.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`reason`](index.md#reason-1)
+
+##### ref
+
+```ts
+readonly ref: string | undefined;
+```
+
+The log reference for this failure, when the host supplied one.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`ref`](index.md#ref-1)
+
+##### detail
+
+```ts
+readonly detail: string | undefined;
+```
+
+The host's own plain sentence for this failure, when it stated one.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`detail`](index.md#detail-1)
+
+##### where
+
+```ts
+readonly where:
+  | {
+  binding: string;
+  method: string;
+  path: string;
+}
+  | undefined;
+```
+
+Which connection's reply was unreadable, when the host said.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`where`](index.md#where-1)
+
+##### approval
+
+```ts
+readonly approval:
+  | {
+  appName: string;
+  capability: string;
+}
+  | undefined;
+```
+
+Which approval is missing, when the host said.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`approval`](index.md#approval-1)
+
+##### gitStorage
+
+```ts
+readonly gitStorage:
+  | {
+  usedBytes: number;
+  writeBytes: number;
+  limitBytes: number;
+}
+  | undefined;
+```
+
+The Git storage measurements behind a refused push, when the host said.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`gitStorage`](index.md#gitstorage-1)
+
+---
+
+### AppGitStorageFullError
+
+Git ingress refused before mutation; the reservation's measurements remain its
+cause.
+
+#### Extends
+
+- [`AppError`](index.md#apperror)
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new AppGitStorageFullError(usage): AppGitStorageFullError;
+```
+
+###### Parameters
+
+| Parameter          | Type                                                                         |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `usage`            | \{ `usedBytes`: `number`; `writeBytes`: `number`; `limitBytes`: `number`; \} |
+| `usage.usedBytes`  | `number`                                                                     |
+| `usage.writeBytes` | `number`                                                                     |
+| `usage.limitBytes` | `number`                                                                     |
+
+###### Returns
+
+[`AppGitStorageFullError`](#appgitstoragefullerror)
+
+###### Overrides
+
+[`AppError`](index.md#apperror).[`constructor`](index.md#constructor)
+
+#### Properties
+
+##### code
+
+```ts
+readonly code:
+  | "APP_CONFIGURATION_FAILED"
+  | "CANCELLED"
+  | "CAPABILITY_DENIED"
+  | "CAPABILITY_REVOKED"
+  | "COMMAND_NOT_DECLARED"
+  | "CONFLICT"
+  | "DAILY_LIMIT_REACHED"
+  | "DELIVERY_PENDING"
+  | "DELIVERY_REFUSED"
+  | "DESKTOP_OBSERVATION_LIMIT_REACHED"
+  | "DISCONNECTED"
+  | "FILE_EXISTS"
+  | "FILE_NOT_FOUND"
+  | "FILE_READ_ONLY"
+  | "FILE_TOO_LARGE"
+  | "HOST_FAILURE"
+  | "HOST_UNSUPPORTED"
+  | "IDENTITY"
+  | "INSUFFICIENT_CREDIT"
+  | "INVALID_ARGUMENT"
+  | "MEDIA_PROVIDER_FAILURE"
+  | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+  | "PROTOCOL"
+  | "SAFETY_FILTER_REFUSED"
+  | "SELECTION_CHANGED"
+  | "SETUP_REQUIRED"
+  | "TIMEOUT"
+  | "BILLING_ACCESS_DENIED"
+  | "COMPUTER_BUSY"
+  | "COMPUTER_UNRESPONSIVE"
+  | "COMPUTER_SAVE_FAILED"
+  | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_STORAGE_FULL"
+  | "COMPUTER_MACHINE_UNREACHABLE"
+  | "COMPUTER_REFUSED"
+  | "PROCESS_REQUEST_ID_REQUIRED";
+```
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`code`](index.md#code-1)
+
+##### retryable
+
+```ts
+readonly retryable: boolean;
+```
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`retryable`](index.md#retryable-1)
+
+##### need
+
+```ts
+readonly need: string | undefined;
+```
+
+Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`need`](index.md#need-1)
+
+##### reason
+
+```ts
+readonly reason:
+  | "unavailable"
+  | "command_access"
+  | "authority_error"
+  | "exec_isolation_required"
+  | "execution_not_admitted"
+  | "artifact_unavailable"
+  | "disabled"
+  | "timed_out"
+  | "permission_changed"
+  | "binding_reply_invalid"
+  | "backend_error"
+  | "free_storage_full"
+  | "cancelled"
+  | "restoring"
+  | "starting"
+  | "permissions_updating"
+  | "request_too_large"
+  | "not_offered"
+  | "internal"
+  | "invalid_principal"
+  | "wrong_team"
+  | "actor_not_allowed"
+  | "suspended"
+  | "app_rail_unconfigured"
+  | "host_unsupported"
+  | "app_configuration_failed"
+  | "capability_denied"
+  | "command_not_declared"
+  | "conflict"
+  | "daily_limit_reached"
+  | "delivery_pending"
+  | "delivery_refused"
+  | "desktop_observation_limit_reached"
+  | "disconnected"
+  | "file_exists"
+  | "file_not_found"
+  | "file_read_only"
+  | "file_too_large"
+  | "identity"
+  | "insufficient_credit"
+  | "invalid_argument"
+  | "media_provider_failure"
+  | "media_provider_failure_uncharged"
+  | "protocol"
+  | "safety_filter_refused"
+  | "selection_changed"
+  | "setup_required"
+  | "billing_access_denied"
+  | "computer_busy"
+  | "computer_unresponsive"
+  | "computer_save_failed"
+  | "computer_stop_failed"
+  | "computer_storage_full"
+  | "computer_machine_unreachable"
+  | "computer_refused"
+  | "process_request_id_required"
+  | "approval_required"
+  | "binding_not_granted"
+  | "binding_unavailable"
+  | "computer_stopped"
+  | "computer_starting"
+  | "not_found"
+  | AppDeliveryRefusalReason
+  | undefined;
+```
+
+The host's stated cause, when it supplied one.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`reason`](index.md#reason-1)
+
+##### ref
+
+```ts
+readonly ref: string | undefined;
+```
+
+The log reference for this failure, when the host supplied one.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`ref`](index.md#ref-1)
+
+##### detail
+
+```ts
+readonly detail: string | undefined;
+```
+
+The host's own plain sentence for this failure, when it stated one.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`detail`](index.md#detail-1)
+
+##### where
+
+```ts
+readonly where:
+  | {
+  binding: string;
+  method: string;
+  path: string;
+}
+  | undefined;
+```
+
+Which connection's reply was unreadable, when the host said.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`where`](index.md#where-1)
+
+##### approval
+
+```ts
+readonly approval:
+  | {
+  appName: string;
+  capability: string;
+}
+  | undefined;
+```
+
+Which approval is missing, when the host said.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`approval`](index.md#approval-1)
+
+##### gitStorage
+
+```ts
+readonly gitStorage: object;
+```
+
+The Git storage measurements behind a refused push, when the host said.
+
+###### usedBytes
+
+```ts
+usedBytes: number;
+```
+
+###### writeBytes
+
+```ts
+writeBytes: number;
+```
+
+###### limitBytes
+
+```ts
+limitBytes: number;
+```
+
+###### Overrides
+
+[`AppError`](index.md#apperror).[`gitStorage`](index.md#gitstorage-1)
+
 ## Type Aliases
-
-### AppApprovalRequired
-
-```ts
-type AppApprovalRequired = z.output<typeof appApprovalRequiredSchema>;
-```
-
-The approval a refused binding needs; no guest-authored exception text.
-
----
-
-### AppGitStorageUsage
-
-```ts
-type AppGitStorageUsage = z.output<typeof appGitStorageUsageSchema>;
-```
-
-Decoded canonical Git byte measurements.
-
----
 
 ### MediaProviderReason
 
@@ -751,127 +637,13 @@ Why the host's own media service failed, in the closed set Prints can explain.
 
 ---
 
-### AppErrorCode
-
-```ts
-type AppErrorCode = (typeof appErrorCodes)[number];
-```
-
-One closed App error code from `appErrorCodes`.
-
----
-
-### AppDeliveryPending
-
-```ts
-type AppDeliveryPending = Readonly<{
-  code: Extract<AppErrorCode, "DELIVERY_PENDING">;
-}>;
-```
-
-One pending-delivery refusal shared by admission and the shell.
-
----
-
 ### AppDeliveryRefusalReason
 
 ```ts
-type AppDeliveryRefusalReason =
-  (typeof appDeliveryRefusedSchema)["Type"]["reason"];
+type AppDeliveryRefusalReason = "capacity" | "unfunded_capacity_full";
 ```
 
 The reason carried only by a delivery refusal, owned by its wire schema.
-
----
-
-### AppErrorOptions
-
-```ts
-type AppErrorOptions = object;
-```
-
-Required construction options for an AppError.
-
-#### Properties
-
-##### cause?
-
-```ts
-readonly optional cause?: unknown;
-```
-
-##### code
-
-```ts
-readonly code: AppErrorCode;
-```
-
-##### retryable
-
-```ts
-readonly retryable: boolean;
-```
-
-Every error states retry truth explicitly; absence is not a verdict.
-
-##### need?
-
-```ts
-readonly optional need?: string;
-```
-
-What a `SETUP_REQUIRED` failure needs, in plain words such as "a model".
-
-##### reason?
-
-```ts
-readonly optional reason?:
-  | AppFailureReason
-  | AppDeliveryRefusalReason;
-```
-
-The host's stated cause; `describeAppError` words it in place of the code's
-copy.
-
-##### ref?
-
-```ts
-readonly optional ref?: string;
-```
-
-Names this failure in the host's logs, shown with causes that are our bug.
-
-##### detail?
-
-```ts
-readonly optional detail?: string;
-```
-
-One plain sentence a Computer host stated for its own failure, such as a boot
-failure. Only Computer chrome words it (`describeComputerRefusal`); generic App
-error copy never shows it.
-
-##### where?
-
-```ts
-readonly optional where?: AppFailureWhere;
-```
-
-For `binding_reply_invalid`: which connection, method and field.
-
-##### approval?
-
-```ts
-readonly optional approval?: AppApprovalRequired;
-```
-
-The App and capability requiring owner approval.
-
-##### gitStorage?
-
-```ts
-readonly optional gitStorage?: AppGitStorageUsage;
-```
 
 ---
 
@@ -903,28 +675,11 @@ automatically.
 
 ## Variables
 
-### appGitStorageUsageSchema
-
-```ts
-const appGitStorageUsageSchema: ZodObject<
-  {
-    usedBytes: ZodNumber;
-    writeBytes: ZodNumber;
-    limitBytes: ZodNumber;
-  },
-  $strict
->;
-```
-
-Canonical Git storage measurements safe to carry through a host refusal.
-
----
-
 ### mediaProviderDiagnosticWireSchema
 
 ```ts
 const mediaProviderDiagnosticWireSchema: z.ZodType<MediaProviderDiagnostic> =
-  mediaProviderDiagnosticZodSchema;
+  mediaProviderDiagnosticSchema;
 ```
 
 Documentable wire projection of the canonical diagnostic grammar. Its owner
@@ -1017,12 +772,12 @@ Decode only safe provider facts, rejecting unmodeled private fields.
 function decodeMediaProviderErrorCategory(
   input,
 ):
+  | "Error"
   | "InferenceUpstreamError"
   | "AiInternalError"
   | "TypeError"
   | "AbortError"
-  | "TimeoutError"
-  | "Error";
+  | "TimeoutError";
 ```
 
 Decode an ordinary Error name without retaining arbitrary upstream text.
@@ -1035,61 +790,15 @@ Decode an ordinary Error name without retaining arbitrary upstream text.
 
 #### Returns
 
-\| `"InferenceUpstreamError"` \| `"AiInternalError"` \| `"TypeError"` \|
-`"AbortError"` \| `"TimeoutError"` \| `"Error"`
-
----
-
-### appGitStorageFullMessage()
-
-```ts
-function appGitStorageFullMessage(usage): string;
-```
-
-Approved Git quota copy, shared by native errors and the Add credit toast.
-
-#### Parameters
-
-| Parameter          | Type                                                                         |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `usage`            | \{ `usedBytes`: `number`; `writeBytes`: `number`; `limitBytes`: `number`; \} |
-| `usage.usedBytes`  | `number`                                                                     |
-| `usage.writeBytes` | `number`                                                                     |
-| `usage.limitBytes` | `number`                                                                     |
-
-#### Returns
-
-`string`
-
----
-
-### describeAppError()
-
-```ts
-function describeAppError(cause, overrides?): ErrorDescription;
-```
-
-Describe an SDK-decoded failure without exposing exception or request data. The
-error owner retains retry truth. Grant and reconnect hints describe
-prerequisites, so they can accompany a non-retryable operation.
-
-#### Parameters
-
-| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `overrides?` | `Partial`\<`Record`\< \| `"DELIVERY_PENDING"` \| `"DELIVERY_REFUSED"` \| `"APP_CONFIGURATION_FAILED"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_EXISTS"` \| `"FILE_NOT_FOUND"` \| `"FILE_READ_ONLY"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_UNRESPONSIVE"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_STORAGE_FULL"` \| `"COMPUTER_MACHINE_UNREACHABLE"` \| `"COMPUTER_REFUSED"` \| `"PROCESS_REQUEST_ID_REQUIRED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> |
-
-#### Returns
-
-[`ErrorDescription`](#errordescription)
+\| `"Error"` \| `"InferenceUpstreamError"` \| `"AiInternalError"` \|
+`"TypeError"` \| `"AbortError"` \| `"TimeoutError"`
 
 ---
 
 ### failureCause()
 
 ```ts
-function failureCause(cause): string;
+function failureCause(cause, reference?): string;
 ```
 
 One phrase naming why a failed call failed, for a toast, without a final period
@@ -1102,9 +811,10 @@ wrong".
 
 #### Parameters
 
-| Parameter | Type      |
-| --------- | --------- |
-| `cause`   | `unknown` |
+| Parameter   | Type                       | Default value |
+| ----------- | -------------------------- | ------------- |
+| `cause`     | `unknown`                  | `undefined`   |
+| `reference` | `"inline"` \| `"separate"` | `"inline"`    |
 
 #### Returns
 
@@ -1199,4 +909,75 @@ callers do not word it themselves.
 
 #### Returns
 
-`Promise`\<[`AppError`](#apperror)\>
+`Promise`\<[`AppError`](index.md#apperror)\>
+
+---
+
+### appGitStorageFullMessage()
+
+```ts
+function appGitStorageFullMessage(usage): string;
+```
+
+Approved Git quota copy, shared by native errors and the Add credit toast.
+
+#### Parameters
+
+| Parameter          | Type                                                                         |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `usage`            | \{ `usedBytes`: `number`; `writeBytes`: `number`; `limitBytes`: `number`; \} |
+| `usage.usedBytes`  | `number`                                                                     |
+| `usage.writeBytes` | `number`                                                                     |
+| `usage.limitBytes` | `number`                                                                     |
+
+#### Returns
+
+`string`
+
+---
+
+### describeAppError()
+
+```ts
+function describeAppError(cause, overrides?, reference?): ErrorDescription;
+```
+
+Describe an SDK-decoded failure without exposing exception or request data. The
+error owner retains retry truth. Grant and reconnect hints describe
+prerequisites, so they can accompany a non-retryable operation.
+
+#### Parameters
+
+| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Default value |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `undefined`   |
+| `overrides?` | `Partial`\<`Record`\< \| `"APP_CONFIGURATION_FAILED"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DELIVERY_PENDING"` \| `"DELIVERY_REFUSED"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_EXISTS"` \| `"FILE_NOT_FOUND"` \| `"FILE_READ_ONLY"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_UNRESPONSIVE"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_STORAGE_FULL"` \| `"COMPUTER_MACHINE_UNREACHABLE"` \| `"COMPUTER_REFUSED"` \| `"PROCESS_REQUEST_ID_REQUIRED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> | `undefined`   |
+| `reference?` | `"inline"` \| `"separate"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `"inline"`    |
+
+#### Returns
+
+[`ErrorDescription`](#errordescription)
+
+## References
+
+### AppError
+
+Re-exports [AppError](index.md#apperror)
+
+---
+
+### AppErrorCode
+
+Re-exports [AppErrorCode](index.md#apperrorcode)
+
+---
+
+### AppErrorOptions
+
+Re-exports [AppErrorOptions](index.md#apperroroptions)
+
+---
+
+### AppDeliveryPending
+
+Re-exports [AppDeliveryPending](index.md#appdeliverypending)

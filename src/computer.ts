@@ -38,17 +38,19 @@ import {
   type ComputerSizeHostOffer,
 } from "./computer-contracts.js";
 
-export const computerListingSchema = Schema.Struct({
+// Schema and capability constructors allocate local immutable descriptors.
+// Unused Computer capabilities can leave a page bundle without changing admission.
+export const computerListingSchema = /* @__PURE__ */ Schema.Struct({
   path: Schema.String,
-  entries: Schema.Array(
-    Schema.Struct({
+  entries: /* @__PURE__ */ Schema.Array(
+    /* @__PURE__ */ Schema.Struct({
       name: Schema.String,
-      type: Schema.Literals(["file", "directory", "symlink"]),
+      type: /* @__PURE__ */ Schema.Literals(["file", "directory", "symlink"]),
       size: Schema.Number,
       modifiedAt: Schema.Number,
     }),
   ),
-  nextOffset: Schema.NullOr(Schema.Number),
+  nextOffset: /* @__PURE__ */ Schema.NullOr(Schema.Number),
 });
 
 export type ComputerListing = Schema.Schema.Type<typeof computerListingSchema>;
@@ -59,10 +61,10 @@ export const computerList: CapabilityContract<{
     limit: number;
     offset: number;
   }): Promise<ComputerListing>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.list",
   1,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       list: rpcMethod(
         rpcDataSchema(
@@ -77,35 +79,35 @@ export const computerList: CapabilityContract<{
   ),
 );
 
-export const computerRuntimeStateSchema = Schema.Union([
-  Schema.Struct({
-    state: Schema.Literals(["running", "starting"]),
+export const computerRuntimeStateSchema = /* @__PURE__ */ Schema.Union([
+  /* @__PURE__ */ Schema.Struct({
+    state: /* @__PURE__ */ Schema.Literals(["running", "starting"]),
   }),
-  Schema.Struct({
-    state: Schema.Literal("sleeping"),
-    reason: Schema.optionalKey(
-      Schema.String.pipe(
-        Schema.check(Schema.isMinLength(1)),
-        Schema.check(Schema.isMaxLength(1_024)),
+  /* @__PURE__ */ Schema.Struct({
+    state: /* @__PURE__ */ Schema.Literal("sleeping"),
+    reason: /* @__PURE__ */ Schema.optionalKey(
+      /* @__PURE__ */ Schema.String.pipe(
+        /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMinLength(1)),
+        /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(1_024)),
       ),
     ),
   }),
   // An owed start ended without running; start again. `reason` says why;
   // a Hub from before it sends `start_failed` alone.
-  Schema.Struct({
-    state: Schema.Literal("start_failed"),
-    reason: Schema.optionalKey(
-      Schema.String.pipe(
-        Schema.check(Schema.isMinLength(1)),
-        Schema.check(Schema.isMaxLength(1_024)),
+  /* @__PURE__ */ Schema.Struct({
+    state: /* @__PURE__ */ Schema.Literal("start_failed"),
+    reason: /* @__PURE__ */ Schema.optionalKey(
+      /* @__PURE__ */ Schema.String.pipe(
+        /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMinLength(1)),
+        /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(1_024)),
       ),
     ),
   }),
-  Schema.Struct({
-    state: Schema.Literal("queued"),
-    position: Schema.Number.pipe(
-      Schema.check(Schema.isInt()),
-      Schema.check(Schema.isGreaterThan(0)),
+  /* @__PURE__ */ Schema.Struct({
+    state: /* @__PURE__ */ Schema.Literal("queued"),
+    position: /* @__PURE__ */ Schema.Number.pipe(
+      /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+      /* @__PURE__ */ Schema.check(Schema.isGreaterThan(0)),
     ),
   }),
 ]);
@@ -113,70 +115,94 @@ export type ComputerRuntimeState = Schema.Schema.Type<
   typeof computerRuntimeStateSchema
 >;
 
-export const computerInternetAccessSchema = Schema.Struct({
+export const computerInternetAccessSchema = /* @__PURE__ */ Schema.Struct({
   enabled: Schema.Boolean,
   effective: Schema.Boolean,
-  blockedBy: Schema.NullOr(Schema.Literals(["team", "global"])),
+  blockedBy: /* @__PURE__ */ Schema.NullOr(
+    /* @__PURE__ */ Schema.Literals(["team", "global"]),
+  ),
 });
 export type ComputerInternetAccess = Schema.Schema.Type<
   typeof computerInternetAccessSchema
 >;
 
-const computerUsageNumber = Schema.Number.pipe(
-  Schema.check(Schema.isInt()),
-  Schema.check(Schema.isGreaterThanOrEqualTo(0)),
+const computerUsageNumber = /* @__PURE__ */ Schema.Number.pipe(
+  /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+  /* @__PURE__ */ Schema.check(
+    /* @__PURE__ */ Schema.isGreaterThanOrEqualTo(0),
+  ),
 );
-const computerUsagePeriodSchema = Schema.Struct({
+const computerUsagePeriodSchema = /* @__PURE__ */ Schema.Struct({
   since: computerUsageNumber,
   until: computerUsageNumber,
   awakeMs: computerUsageNumber,
   amountCoefficient: computerUsageNumber,
-  recordedThrough: Schema.NullOr(computerUsageNumber),
+  recordedThrough: /* @__PURE__ */ Schema.NullOr(computerUsageNumber),
 });
 /** Recorded usage, not an estimate; self-hosted runtimes are not billed by Fungi. */
-export const computerUsageSchema = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal("recorded"),
+export const computerUsageSchema = /* @__PURE__ */ Schema.Union([
+  /* @__PURE__ */ Schema.Struct({
+    kind: /* @__PURE__ */ Schema.Literal("recorded"),
     today: computerUsagePeriodSchema,
     month: computerUsagePeriodSchema,
   }),
-  Schema.Struct({ kind: Schema.Literal("unmetered") }),
+  /* @__PURE__ */ Schema.Struct({
+    kind: /* @__PURE__ */ Schema.Literal("unmetered"),
+  }),
 ]);
 export type ComputerUsage = Schema.Schema.Type<typeof computerUsageSchema>;
-const computerSizeFactsSchema = Schema.Struct({
-  id: Schema.Literals(["small", "default", "large", "standard-4"]),
+const computerSizeFactsSchema = /* @__PURE__ */ Schema.Struct({
+  id: /* @__PURE__ */ Schema.Literals([
+    "small",
+    "default",
+    "large",
+    "standard-4",
+  ]),
   vcpus: computerUsageNumber,
   memoryGib: computerUsageNumber,
 });
-const computerHourlyRateSchema = Schema.Struct({
-  kind: Schema.Literals(["on-box-vm", "platform-container", "local"]),
+const computerHourlyRateSchema = /* @__PURE__ */ Schema.Struct({
+  kind: /* @__PURE__ */ Schema.Literals([
+    "on-box-vm",
+    "platform-container",
+    "local",
+  ]),
   hourlyCoefficient: computerUsageNumber,
 });
 
-export const computerInstrumentSnapshotSchema = Schema.Struct({
+export const computerInstrumentSnapshotSchema = /* @__PURE__ */ Schema.Struct({
   computerId: Schema.NonEmptyString,
   name: Schema.NonEmptyString,
-  size: Schema.NullOr(computerSizeFactsSchema),
-  rates: Schema.Array(computerHourlyRateSchema),
+  size: /* @__PURE__ */ Schema.NullOr(computerSizeFactsSchema),
+  rates: /* @__PURE__ */ Schema.Array(computerHourlyRateSchema),
   runtime: computerRuntimeStateSchema,
-  backends: Schema.Array(
-    Schema.Struct({
+  backends: /* @__PURE__ */ Schema.Array(
+    /* @__PURE__ */ Schema.Struct({
       id: Schema.NonEmptyString,
-      kind: Schema.Literals(["platform-container", "on-box-vm", "local"]),
-      status: Schema.Literals(["ready", "queued", "online", "offline"]),
-      queuePosition: Schema.NullOr(
-        Schema.Number.pipe(
-          Schema.check(Schema.isInt()),
-          Schema.check(Schema.isGreaterThan(0)),
+      kind: /* @__PURE__ */ Schema.Literals([
+        "platform-container",
+        "on-box-vm",
+        "local",
+      ]),
+      status: /* @__PURE__ */ Schema.Literals([
+        "ready",
+        "queued",
+        "online",
+        "offline",
+      ]),
+      queuePosition: /* @__PURE__ */ Schema.NullOr(
+        /* @__PURE__ */ Schema.Number.pipe(
+          /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+          /* @__PURE__ */ Schema.check(Schema.isGreaterThan(0)),
         ),
       ),
-      hostId: Schema.NullOr(Schema.String),
-      hostLabel: Schema.NullOr(Schema.String),
-      folderLabel: Schema.NullOr(Schema.String),
+      hostId: /* @__PURE__ */ Schema.NullOr(Schema.String),
+      hostLabel: /* @__PURE__ */ Schema.NullOr(Schema.String),
+      folderLabel: /* @__PURE__ */ Schema.NullOr(Schema.String),
       detachable: Schema.Boolean,
     }),
   ),
-  internet: Schema.NullOr(computerInternetAccessSchema),
+  internet: /* @__PURE__ */ Schema.NullOr(computerInternetAccessSchema),
 });
 export type ComputerInstrumentSnapshot = Schema.Schema.Type<
   typeof computerInstrumentSnapshotSchema
@@ -185,10 +211,10 @@ export type ComputerInstrumentSnapshot = Schema.Schema.Type<
 export const computerInstrumentRead: CapabilityContract<{
   read(): Promise<ComputerInstrumentSnapshot>;
   usage(): Promise<ComputerUsage>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.instrument.read",
   2,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       usage: rpcMethod(
         rpcDataSchema(
@@ -217,10 +243,10 @@ export const computerInstrumentControl: CapabilityContract<{
   stop(): Promise<ComputerRuntimeState>;
   setInternetAccess(enabled: boolean): Promise<ComputerInternetAccess>;
   detachLocal(backendId: string): Promise<{ detached: boolean }>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.instrument.control",
   2,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       stop: rpcMethod(
         rpcDataSchema(
@@ -255,7 +281,7 @@ export const computerInstrumentControl: CapabilityContract<{
             .unknown()
             .transform((value) =>
               Schema.decodeUnknownSync(
-                Schema.Struct({ detached: Schema.Boolean }),
+                /* @__PURE__ */ Schema.Struct({ detached: Schema.Boolean }),
               )(value),
             ),
         ),
@@ -273,10 +299,10 @@ export const computerInstrumentControl: CapabilityContract<{
 export const computerFleetCreate: CapabilityContract<{
   offers(): Promise<readonly ComputerSizeHostOffer[]>;
   create(input: ComputerCreateInput): Promise<ComputerCreateOutcome>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.fleet.create",
   1,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       offers: rpcMethod(rpcDataSchema(z.array(computerSizeOfferSchema).max(8))),
       create: rpcMethod(rpcDataSchema(computerCreateOutcomeSchema)),
@@ -355,30 +381,37 @@ export async function detachInstrumentLocalBackend(
   capabilities: CapabilityDirectory,
   backendId: string,
 ): Promise<{ detached: boolean }> {
-  return Schema.decodeUnknownSync(Schema.Struct({ detached: Schema.Boolean }))(
+  return Schema.decodeUnknownSync(
+    /* @__PURE__ */ Schema.Struct({ detached: Schema.Boolean }),
+  )(
     await restoringAppError(() =>
       capabilities.require(computerInstrumentControl).detachLocal(backendId),
     ),
   );
 }
 
-export const computerPortsSchema = Schema.Struct({
-  ports: Schema.Array(
-    Schema.Struct({
-      port: Schema.Number.pipe(
-        Schema.check(Schema.isInt()),
-        Schema.check(Schema.isBetween({ minimum: 1, maximum: 65_535 })),
-      ),
-      previewUrl: Schema.NonEmptyString,
-      /** Host-selected display mode; this metadata does not grant preview access. */
-      openMode: Schema.Literals(["inline", "external-only"]),
-    }),
-  ).pipe(Schema.check(Schema.isMaxLength(64))),
-});
+export const computerPortsSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    ports: /* @__PURE__ */ Schema.Array(
+      /* @__PURE__ */ Schema.Struct({
+        port: /* @__PURE__ */ Schema.Number.pipe(
+          /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+          /* @__PURE__ */ Schema.check(
+            Schema.isBetween({ minimum: 1, maximum: 65_535 }),
+          ),
+        ),
+        previewUrl: Schema.NonEmptyString,
+        /** Host-selected display mode; this metadata does not grant preview access. */
+        openMode: /* @__PURE__ */ Schema.Literals(["inline", "external-only"]),
+      }),
+    ).pipe(
+      /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(64)),
+    ),
+  }))();
 
 export type ComputerPorts = Schema.Schema.Type<typeof computerPortsSchema>;
 /** Operator-only diagnosis; never grants configuration or preview authority. */
-export const portPreviewSetupReasonSchema = Schema.Literals([
+export const portPreviewSetupReasonSchema = /* @__PURE__ */ Schema.Literals([
   "owner_origin_missing",
   "owner_origin_invalid",
   "preview_domain_missing",
@@ -392,13 +425,13 @@ export type PortPreviewSetupReason = Schema.Schema.Type<
   typeof portPreviewSetupReasonSchema
 >;
 
-export const computerPortsResultSchema = Schema.Union([
+export const computerPortsResultSchema = /* @__PURE__ */ Schema.Union([
   computerPortsSchema,
-  Schema.Struct({
-    error: Schema.Literal("port_previews_not_configured"),
+  /* @__PURE__ */ Schema.Struct({
+    error: /* @__PURE__ */ Schema.Literal("port_previews_not_configured"),
     /** Setup action offered only by a host that admits this caller as its owner.
      * Display metadata; it never grants configuration or preview authority. */
-    setup: Schema.optional(portPreviewSetupReasonSchema),
+    setup: /* @__PURE__ */ Schema.optional(portPreviewSetupReasonSchema),
   }),
 ]);
 export type ComputerPortsResult = Schema.Schema.Type<
@@ -411,22 +444,26 @@ export type ComputerPortExposure = Readonly<{
 }>;
 export type ComputerPortRemoval = Readonly<{ port: number; removed: boolean }>;
 
-export const computerPortExposureSchema = Schema.Struct({
-  port: Schema.Number.annotate({
-    message: "Use a port from 1 to 65535.",
-  }).check(
-    Schema.isInt({ message: "Use a port from 1 to 65535." }),
-    Schema.isBetween(
-      { minimum: 1, maximum: 65_535 },
-      { message: "Use a port from 1 to 65535." },
+export const computerPortExposureSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    port: Schema.Number.annotate({
+      message: "Use a port from 1 to 65535.",
+    }).check(
+      /* @__PURE__ */ Schema.isInt({ message: "Use a port from 1 to 65535." }),
+      Schema.isBetween(
+        { minimum: 1, maximum: 65_535 },
+        { message: "Use a port from 1 to 65535." },
+      ),
     ),
-  ),
-  exposed: Schema.Boolean,
-});
-export const computerPortRemovalSchema = Schema.Struct({
-  port: Schema.Number.pipe(
-    Schema.check(Schema.isInt()),
-    Schema.check(Schema.isBetween({ minimum: 1, maximum: 65_535 })),
+    exposed: Schema.Boolean,
+  }))();
+
+export const computerPortRemovalSchema = /* @__PURE__ */ Schema.Struct({
+  port: /* @__PURE__ */ Schema.Number.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+    /* @__PURE__ */ Schema.check(
+      Schema.isBetween({ minimum: 1, maximum: 65_535 }),
+    ),
   ),
   removed: Schema.Boolean,
 });
@@ -436,10 +473,10 @@ export const computerPorts: CapabilityContract<{
   list(): Promise<ComputerPortsResult>;
   expose(port: number): Promise<ComputerPortExposure>;
   unexpose(port: number): Promise<ComputerPortRemoval>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.ports",
   2,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       list: rpcMethod(
         rpcDataSchema(
@@ -514,50 +551,62 @@ export async function unexposeComputerPort(
  * the pull fail, or gave up waiting for it. `unknown`: this exit was
  * recorded with no pull evidence at all.
  */
-export const computerProcessSyncSchema = Schema.Literals([
+export const computerProcessSyncSchema = /* @__PURE__ */ Schema.Literals([
   "synced",
   "pending",
   "unknown",
 ]);
 
 /** A process owned by the selected Computer's durable process inventory. */
-export const computerProcessSchema = Schema.Struct({
-  port: Schema.NullOr(computerPortExposureSchema.fields.port),
+export const computerProcessSchema = /* @__PURE__ */ Schema.Struct({
+  port: /* @__PURE__ */ Schema.NullOr(computerPortExposureSchema.fields.port),
   id: Schema.NonEmptyString,
   command: Schema.NonEmptyString,
-  cwd: Schema.NullOr(Schema.String),
-  startedAt: Schema.Number.pipe(
-    Schema.check(Schema.isInt()),
-    Schema.check(Schema.isGreaterThanOrEqualTo(0)),
+  cwd: /* @__PURE__ */ Schema.NullOr(Schema.String),
+  startedAt: /* @__PURE__ */ Schema.Number.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+    /* @__PURE__ */ Schema.check(
+      /* @__PURE__ */ Schema.isGreaterThanOrEqualTo(0),
+    ),
   ),
-  state: Schema.Literals(["running", "exited", "uncertain"]),
-  exitCode: Schema.NullOr(Schema.Number.pipe(Schema.check(Schema.isInt()))),
+  state: /* @__PURE__ */ Schema.Literals(["running", "exited", "uncertain"]),
+  exitCode: /* @__PURE__ */ Schema.NullOr(
+    /* @__PURE__ */ Schema.Number.pipe(
+      /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+    ),
+  ),
   sync: computerProcessSyncSchema,
-  endedAt: Schema.NullOr(
-    Schema.Number.pipe(
-      Schema.check(Schema.isInt()),
-      Schema.check(Schema.isGreaterThanOrEqualTo(0)),
+  endedAt: /* @__PURE__ */ Schema.NullOr(
+    /* @__PURE__ */ Schema.Number.pipe(
+      /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+      /* @__PURE__ */ Schema.check(
+        /* @__PURE__ */ Schema.isGreaterThanOrEqualTo(0),
+      ),
     ),
   ),
   /** "idle-sleep": the Computer slept after sitting idle and the command stopped with it. */
-  endedReason: Schema.NullOr(Schema.Literal("idle-sleep")),
+  endedReason: /* @__PURE__ */ Schema.NullOr(
+    /* @__PURE__ */ Schema.Literal("idle-sleep"),
+  ),
 });
 
-export const computerProcessesSchema = Schema.Struct({
-  processes: Schema.Array(computerProcessSchema),
+export const computerProcessesSchema = /* @__PURE__ */ Schema.Struct({
+  processes: /* @__PURE__ */ Schema.Array(computerProcessSchema),
 });
-export const computerProcessKillSchema = Schema.Struct({
+export const computerProcessKillSchema = /* @__PURE__ */ Schema.Struct({
   process: computerProcessSchema,
   signalled: Schema.Boolean,
 });
 
 /** The last output lines a process wrote, with its record for state and exit code. */
-export const computerProcessLogsSchema = Schema.Struct({
+export const computerProcessLogsSchema = /* @__PURE__ */ Schema.Struct({
   process: computerProcessSchema,
   /** Most recent stdout and stderr lines, oldest first. */
-  lines: Schema.Array(
-    Schema.String.pipe(Schema.check(Schema.isMaxLength(2_000))),
-  ).pipe(Schema.check(Schema.isMaxLength(200))),
+  lines: /* @__PURE__ */ Schema.Array(
+    /* @__PURE__ */ Schema.String.pipe(
+      /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(2_000)),
+    ),
+  ).pipe(/* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(200))),
   /** Older output was dropped to stay within the retained bound. */
   truncated: Schema.Boolean,
 });
@@ -574,13 +623,17 @@ export type ComputerProcesses = Schema.Schema.Type<
 >;
 
 /** Stable UI request identity is distinct from the host-only native scope. */
-export const computerProcessStartSchema = Schema.Struct({
-  requestId: Schema.NonEmptyString.pipe(Schema.check(Schema.isMaxLength(256))),
-  command: Schema.NonEmptyString.pipe(
-    Schema.check(Schema.isMaxLength(16 * 1024)),
+export const computerProcessStartSchema = /* @__PURE__ */ Schema.Struct({
+  requestId: /* @__PURE__ */ Schema.NonEmptyString.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(256)),
   ),
-  cwd: Schema.optionalKey(Schema.String),
-  port: Schema.optionalKey(computerPortExposureSchema.fields.port),
+  command: /* @__PURE__ */ Schema.NonEmptyString.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(16 * 1024)),
+  ),
+  cwd: /* @__PURE__ */ Schema.optionalKey(Schema.String),
+  port: /* @__PURE__ */ Schema.optionalKey(
+    computerPortExposureSchema.fields.port,
+  ),
 });
 export type ComputerProcessStart = Schema.Schema.Type<
   typeof computerProcessStartSchema
@@ -595,10 +648,10 @@ export const computerProcesses: CapabilityContract<{
   ): Promise<Schema.Schema.Type<typeof computerProcessKillSchema>>;
   /** The retained last output lines (at most 200) and exit state of one process. */
   logs(id: string, lines?: number): Promise<ComputerProcessLogs>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.processes",
   1,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       start: rpcMethod(
         rpcDataSchema(
@@ -663,16 +716,16 @@ export type ComputerRefusal = Readonly<{
 }>;
 
 /** A typed App error whose Computer host stated its own sentence. */
-const computerStatedFailureSchema = Schema.Struct({
-  name: Schema.Literal("AppError"),
-  reason: Schema.optional(Schema.String),
-  detail: Schema.optional(Schema.String),
+const computerStatedFailureSchema = /* @__PURE__ */ Schema.Struct({
+  name: /* @__PURE__ */ Schema.Literal("AppError"),
+  reason: /* @__PURE__ */ Schema.Literal("computer_refused"),
+  detail: /* @__PURE__ */ Schema.optional(Schema.String),
 });
 
 /** A Computer refusal an App method returned as its value. */
-const computerRefusalValue = Schema.Struct({
-  error: Schema.Literals(appComputerRefusalCodeSchema.options),
-  ref: Schema.optional(Schema.String),
+const computerRefusalValue = /* @__PURE__ */ Schema.Struct({
+  error: /* @__PURE__ */ Schema.Literals(appComputerRefusalCodeSchema.options),
+  ref: /* @__PURE__ */ Schema.optional(Schema.String),
 });
 
 /**
@@ -694,7 +747,6 @@ export function describeComputerRefusal(cause: unknown): ComputerRefusal {
   const stated = Schema.decodeUnknownOption(computerStatedFailureSchema)(cause);
   if (
     Option.isSome(stated) &&
-    stated.value.reason === undefined &&
     stated.value.detail !== undefined &&
     stated.value.detail.trim() !== ""
   )
@@ -761,10 +813,10 @@ export const computerReadFile: CapabilityContract<{
     path: string;
     resize?: ComputerImageResize;
   }): Promise<AppFileRead>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.readFile",
   1,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       open: rpcMethod(
         rpcHandleSchema({
@@ -834,10 +886,10 @@ export const computerWriteFile: CapabilityContract<{
   replace(
     input: ComputerFileReplacementInput,
   ): Promise<ComputerFileReplacementOutcome>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.writeFile",
   3,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       open: rpcMethod(rpcHandleSchema({ write: rpcVoid, close: rpcVoid })),
       create: rpcMethod(
@@ -865,16 +917,20 @@ export type ComputerFileReplacementInput = Readonly<{
   content: string;
 }>;
 
-const computerFileReplacementOutcomeSchema = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal("replaced"),
+const computerFileReplacementOutcomeSchema = /* @__PURE__ */ Schema.Union([
+  /* @__PURE__ */ Schema.Struct({
+    kind: /* @__PURE__ */ Schema.Literal("replaced"),
     path: Schema.NonEmptyString,
-    bytes: Schema.Number.pipe(
-      Schema.check(Schema.isInt()),
-      Schema.check(Schema.isGreaterThanOrEqualTo(0)),
+    bytes: /* @__PURE__ */ Schema.Number.pipe(
+      /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+      /* @__PURE__ */ Schema.check(
+        /* @__PURE__ */ Schema.isGreaterThanOrEqualTo(0),
+      ),
     ),
   }),
-  Schema.Struct({ kind: Schema.Literal("conflict") }),
+  /* @__PURE__ */ Schema.Struct({
+    kind: /* @__PURE__ */ Schema.Literal("conflict"),
+  }),
 ]);
 export type ComputerFileReplacementOutcome = Schema.Schema.Type<
   typeof computerFileReplacementOutcomeSchema
@@ -900,17 +956,25 @@ export async function replaceComputerFileIfUnchanged(
 export type ComputerTerminalSize = Readonly<{ cols: number; rows: number }>;
 
 /** Display facts supplied by the admitted Computer, separate from shell bytes. */
-export const computerTerminalInformationSchema = Schema.Struct({
-  computerName: Schema.NonEmptyString.pipe(
-    Schema.check(Schema.isMaxLength(256)),
+export const computerTerminalInformationSchema = /* @__PURE__ */ Schema.Struct({
+  computerName: /* @__PURE__ */ Schema.NonEmptyString.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(256)),
   ),
-  teamName: Schema.NonEmptyString.pipe(Schema.check(Schema.isMaxLength(256))),
-  modelDoor: Schema.NonEmptyString.pipe(Schema.check(Schema.isMaxLength(256))),
-  uptimeSeconds: Schema.Number.pipe(
-    Schema.check(Schema.isInt()),
-    Schema.check(Schema.isGreaterThanOrEqualTo(0)),
+  teamName: /* @__PURE__ */ Schema.NonEmptyString.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(256)),
   ),
-  version: Schema.NonEmptyString.pipe(Schema.check(Schema.isMaxLength(64))),
+  modelDoor: /* @__PURE__ */ Schema.NonEmptyString.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(256)),
+  ),
+  uptimeSeconds: /* @__PURE__ */ Schema.Number.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+    /* @__PURE__ */ Schema.check(
+      /* @__PURE__ */ Schema.isGreaterThanOrEqualTo(0),
+    ),
+  ),
+  version: /* @__PURE__ */ Schema.NonEmptyString.pipe(
+    /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(64)),
+  ),
 });
 export type ComputerTerminalInformation = Schema.Schema.Type<
   typeof computerTerminalInformationSchema
@@ -935,10 +999,10 @@ export type ComputerTerminal = Readonly<{
 
 export const computerTerminal: CapabilityContract<{
   open(size: ComputerTerminalSize): Promise<AppComputerTerminal>;
-}> = defineCapability(
+}> = /* @__PURE__ */ defineCapability(
   "computer.terminal",
   2,
-  z.lazy(() =>
+  /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
       open: rpcMethod(
         rpcHandleSchema({
@@ -1097,18 +1161,22 @@ export async function createComputerFile(
  * its way up a typed `state` and queue `position`. Any code this does not
  * name decodes too and falls through to the App backend refusal reader.
  */
-const computerRefusalBodySchema = Schema.fromJsonString(
-  Schema.Struct({
+const computerRefusalBodySchema = /* @__PURE__ */ Schema.fromJsonString(
+  /* @__PURE__ */ Schema.Struct({
     error: Schema.String,
-    state: Schema.optional(Schema.Literals(["starting", "queued"])),
-    position: Schema.optional(
-      Schema.Number.pipe(
-        Schema.check(Schema.isInt()),
-        Schema.check(Schema.isGreaterThan(0)),
+    state: /* @__PURE__ */ Schema.optional(
+      /* @__PURE__ */ Schema.Literals(["starting", "queued"]),
+    ),
+    position: /* @__PURE__ */ Schema.optional(
+      /* @__PURE__ */ Schema.Number.pipe(
+        /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isInt()),
+        /* @__PURE__ */ Schema.check(Schema.isGreaterThan(0)),
       ),
     ),
-    reason: Schema.optional(
-      Schema.String.pipe(Schema.check(Schema.isMaxLength(500))),
+    reason: /* @__PURE__ */ Schema.optional(
+      /* @__PURE__ */ Schema.String.pipe(
+        /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(500)),
+      ),
     ),
   }),
 );
@@ -1128,7 +1196,8 @@ function computerUnavailableFailure(
   const { error, reason, state, position } = body;
   const stated = (detail: string, retryable: boolean) =>
     new AppError("Computer operation refused", {
-      code: "HOST_FAILURE",
+      code: "COMPUTER_REFUSED",
+      reason: "computer_refused",
       retryable,
       detail: detail.slice(0, computerDetailMax),
     });

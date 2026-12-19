@@ -28,7 +28,7 @@ import type {
   AppNavigationActivation,
   AppNavigationState,
 } from "../window.js";
-import type { AppErrorData } from "./app-error.js";
+import type { AppFailureWire } from "../failure.js";
 import type { RpcResult } from "./result.js";
 import type { WhistleFailure } from "@fungi.computer/whistle";
 
@@ -66,7 +66,7 @@ export const APP_CONNECT_TYPE = "fungi.app.connect" as const;
 /** Host-to-App calls bound to the admitted iframe epoch. */
 export type AppClientRpc = {
   /** End the admitted connection, carrying an optional typed terminal cause. */
-  disconnect(error?: AppErrorData): Promise<RpcResult<void>>;
+  disconnect(error?: AppFailureWire): Promise<RpcResult<void>>;
   /** Ask the App whether its current view can close. */
   requestClose(): Promise<RpcResult<boolean>>;
   /** Ask the App to go back one step in its own history; `true` when it did. */

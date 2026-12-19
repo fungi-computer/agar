@@ -8,6 +8,235 @@
 
 # index
 
+## Classes
+
+### AppError
+
+The SDK's one typed failure. Carries a closed `code` naming the failure kind and
+an explicit `retryable` verdict, instead of leaving callers to guess either from
+the message or exception shape.
+
+#### Extends
+
+- `Error`
+
+#### Extended by
+
+- [`AppStorageFullError`](errors.md#appstoragefullerror)
+- [`AppGitStorageFullError`](errors.md#appgitstoragefullerror)
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new AppError(message, options): AppError;
+```
+
+###### Parameters
+
+| Parameter | Type                                  |
+| --------- | ------------------------------------- |
+| `message` | `string`                              |
+| `options` | [`AppErrorOptions`](#apperroroptions) |
+
+###### Returns
+
+[`AppError`](#apperror)
+
+###### Overrides
+
+```ts
+Error.constructor;
+```
+
+#### Properties
+
+##### code
+
+```ts
+readonly code:
+  | "APP_CONFIGURATION_FAILED"
+  | "CANCELLED"
+  | "CAPABILITY_DENIED"
+  | "CAPABILITY_REVOKED"
+  | "COMMAND_NOT_DECLARED"
+  | "CONFLICT"
+  | "DAILY_LIMIT_REACHED"
+  | "DELIVERY_PENDING"
+  | "DELIVERY_REFUSED"
+  | "DESKTOP_OBSERVATION_LIMIT_REACHED"
+  | "DISCONNECTED"
+  | "FILE_EXISTS"
+  | "FILE_NOT_FOUND"
+  | "FILE_READ_ONLY"
+  | "FILE_TOO_LARGE"
+  | "HOST_FAILURE"
+  | "HOST_UNSUPPORTED"
+  | "IDENTITY"
+  | "INSUFFICIENT_CREDIT"
+  | "INVALID_ARGUMENT"
+  | "MEDIA_PROVIDER_FAILURE"
+  | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+  | "PROTOCOL"
+  | "SAFETY_FILTER_REFUSED"
+  | "SELECTION_CHANGED"
+  | "SETUP_REQUIRED"
+  | "TIMEOUT"
+  | "BILLING_ACCESS_DENIED"
+  | "COMPUTER_BUSY"
+  | "COMPUTER_UNRESPONSIVE"
+  | "COMPUTER_SAVE_FAILED"
+  | "COMPUTER_STOP_FAILED"
+  | "COMPUTER_STORAGE_FULL"
+  | "COMPUTER_MACHINE_UNREACHABLE"
+  | "COMPUTER_REFUSED"
+  | "PROCESS_REQUEST_ID_REQUIRED";
+```
+
+##### retryable
+
+```ts
+readonly retryable: boolean;
+```
+
+##### need
+
+```ts
+readonly need: string | undefined;
+```
+
+Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
+
+##### reason
+
+```ts
+readonly reason:
+  | "unavailable"
+  | "command_access"
+  | "authority_error"
+  | "exec_isolation_required"
+  | "execution_not_admitted"
+  | "artifact_unavailable"
+  | "disabled"
+  | "timed_out"
+  | "permission_changed"
+  | "binding_reply_invalid"
+  | "backend_error"
+  | "free_storage_full"
+  | "cancelled"
+  | "restoring"
+  | "starting"
+  | "permissions_updating"
+  | "request_too_large"
+  | "not_offered"
+  | "internal"
+  | "invalid_principal"
+  | "wrong_team"
+  | "actor_not_allowed"
+  | "suspended"
+  | "app_rail_unconfigured"
+  | "host_unsupported"
+  | "app_configuration_failed"
+  | "capability_denied"
+  | "command_not_declared"
+  | "conflict"
+  | "daily_limit_reached"
+  | "delivery_pending"
+  | "delivery_refused"
+  | "desktop_observation_limit_reached"
+  | "disconnected"
+  | "file_exists"
+  | "file_not_found"
+  | "file_read_only"
+  | "file_too_large"
+  | "identity"
+  | "insufficient_credit"
+  | "invalid_argument"
+  | "media_provider_failure"
+  | "media_provider_failure_uncharged"
+  | "protocol"
+  | "safety_filter_refused"
+  | "selection_changed"
+  | "setup_required"
+  | "billing_access_denied"
+  | "computer_busy"
+  | "computer_unresponsive"
+  | "computer_save_failed"
+  | "computer_stop_failed"
+  | "computer_storage_full"
+  | "computer_machine_unreachable"
+  | "computer_refused"
+  | "process_request_id_required"
+  | "approval_required"
+  | "binding_not_granted"
+  | "binding_unavailable"
+  | "computer_stopped"
+  | "computer_starting"
+  | "not_found"
+  | AppDeliveryRefusalReason
+  | undefined;
+```
+
+The host's stated cause, when it supplied one.
+
+##### ref
+
+```ts
+readonly ref: string | undefined;
+```
+
+The log reference for this failure, when the host supplied one.
+
+##### detail
+
+```ts
+readonly detail: string | undefined;
+```
+
+The host's own plain sentence for this failure, when it stated one.
+
+##### where
+
+```ts
+readonly where:
+  | {
+  binding: string;
+  method: string;
+  path: string;
+}
+  | undefined;
+```
+
+Which connection's reply was unreadable, when the host said.
+
+##### approval
+
+```ts
+readonly approval:
+  | {
+  appName: string;
+  capability: string;
+}
+  | undefined;
+```
+
+Which approval is missing, when the host said.
+
+##### gitStorage
+
+```ts
+readonly gitStorage:
+  | {
+  usedBytes: number;
+  writeBytes: number;
+  limitBytes: number;
+}
+  | undefined;
+```
+
+The Git storage measurements behind a refused push, when the host said.
+
 ## Type Aliases
 
 ### FungiAuthor
@@ -769,7 +998,7 @@ attach(input): Promise<
   available: object[];
 }
   | {
-  error: "not_granted" | "not_found" | "not_extension";
+  error: "not_found" | "not_granted" | "not_extension";
 }>;
 ```
 
@@ -786,7 +1015,7 @@ Attach an installed extension to this Agent.
 ###### Returns
 
 `Promise`\< \| \{ `agentId`: `string`; `attached`: `object`[]; `available`:
-`object`[]; \} \| \{ `error`: `"not_granted"` \| `"not_found"` \|
+`object`[]; \} \| \{ `error`: `"not_found"` \| `"not_granted"` \|
 `"not_extension"`; \}\>
 
 ##### detach()
@@ -799,7 +1028,7 @@ detach(input): Promise<
   available: object[];
 }
   | {
-  error: "not_granted" | "not_found" | "not_extension";
+  error: "not_found" | "not_granted" | "not_extension";
 }>;
 ```
 
@@ -816,7 +1045,7 @@ Detach it. Detaching only ever removes authority.
 ###### Returns
 
 `Promise`\< \| \{ `agentId`: `string`; `attached`: `object`[]; `available`:
-`object`[]; \} \| \{ `error`: `"not_granted"` \| `"not_found"` \|
+`object`[]; \} \| \{ `error`: `"not_found"` \| `"not_granted"` \|
 `"not_extension"`; \}\>
 
 ---
@@ -1127,6 +1356,121 @@ Hub tab, so an App that has no router of its own keeps this.
 | Type Parameter |
 | -------------- |
 | `Entry`        |
+
+---
+
+### AppErrorCode
+
+```ts
+type AppErrorCode = (typeof appErrorCodes)[number];
+```
+
+One closed App error code from `appErrorCodes`.
+
+---
+
+### AppDeliveryPending
+
+```ts
+type AppDeliveryPending = Readonly<{
+  code: Extract<AppErrorCode, "DELIVERY_PENDING">;
+}>;
+```
+
+One pending-delivery refusal shared by admission and the shell.
+
+---
+
+### AppErrorOptions
+
+```ts
+type AppErrorOptions = object;
+```
+
+Required construction options for an AppError.
+
+#### Properties
+
+##### cause?
+
+```ts
+readonly optional cause?: unknown;
+```
+
+##### code
+
+```ts
+readonly code: AppErrorCode;
+```
+
+##### retryable
+
+```ts
+readonly retryable: boolean;
+```
+
+Every error states retry truth explicitly; absence is not a verdict.
+
+##### need?
+
+```ts
+readonly optional need?: string;
+```
+
+What a `SETUP_REQUIRED` failure needs, in plain words such as "a model".
+
+##### reason?
+
+```ts
+readonly optional reason?:
+  | AppFailureReason
+  | AppDeliveryRefusalReason;
+```
+
+The host's stated cause; `describeAppError` words it in place of the code's
+copy.
+
+##### ref?
+
+```ts
+readonly optional ref?: string;
+```
+
+Names this failure in the host's logs, shown with causes that are our bug.
+
+##### detail?
+
+```ts
+readonly optional detail?: string;
+```
+
+One plain sentence a Computer host stated for its own failure, such as a boot
+failure. Only Computer chrome words it (`describeComputerRefusal`); generic App
+error copy never shows it.
+
+##### where?
+
+```ts
+readonly optional where?: AppFailureWhere;
+```
+
+For `binding_reply_invalid`: which connection, method and field.
+
+##### approval?
+
+```ts
+readonly optional approval?: AppApprovalRequired;
+```
+
+For `approval_required`: the App and capability awaiting owner approval.
+
+##### gitStorage?
+
+```ts
+readonly optional gitStorage?: AppGitStorageUsage;
+```
+
+For a Git `free_storage_full`: the canonical byte measurements.
 
 ---
 
@@ -1509,9 +1853,7 @@ A host's price for one exact request.
 ### MediaGenerationFailure
 
 ```ts
-type MediaGenerationFailure = Schema.Schema.Type<
-  typeof mediaGenerationFailureSchema
->;
+type MediaGenerationFailure = z.output<typeof mediaGenerationFailureSchema>;
 ```
 
 The host's typed reason a generation failed: code, message, retry truth and,
@@ -3506,8 +3848,8 @@ const appAgentExtensionsResultSchema: ZodLazy<
         ZodObject<
           {
             error: ZodEnum<{
-              not_granted: "not_granted";
               not_found: "not_found";
+              not_granted: "not_granted";
               not_extension: "not_extension";
             }>;
           },
@@ -3934,101 +4276,79 @@ checks the selection against its catalog when it accepts a generation.
 ### mediaGenerationFailureSchema
 
 ```ts
-const mediaGenerationFailureSchema: Struct<{
-  message: String;
-  stage: optional<
-    Literals<
-      readonly [
-        "admission",
-        "generation-authorization",
-        "settings",
-        "estimate",
-        "billing",
-        "operation",
-        "provider",
-        "normalization",
-        "artifact",
-        "destination-authorization",
-        "destination-write",
-      ]
-    >
-  >;
-  provider: optional<
-    Union<
-      readonly [
-        Struct<{
-          category: Literals<
-            readonly [
-              "InferenceUpstreamError",
-              "AiInternalError",
-              "TypeError",
-              "AbortError",
-              "TimeoutError",
-              "Error",
-            ]
-          >;
-          code: NullOr<Int>;
-          reason: optionalKey<
-            Literals<
-              readonly [
-                "credits_exhausted",
-                "content_refused",
-                "invalid_input",
-                "rate_limited",
-                "provider_unavailable",
-                "remote_binding_disabled",
-                "timeout",
-                "spending_limit",
-              ]
-            >
-          >;
-          detail: optionalKey<String>;
-        }>,
-        Struct<{
-          category: Literal<"result_download">;
-          status: Int;
-        }>,
-        Struct<{
-          category: Literal<"media_service">;
-          failure: Literals<
-            readonly [
-              "invalid_request",
-              "unauthorized",
-              "unavailable",
-              "rate_limited",
-              "too_large",
-              "unreachable",
-              "invalid_response",
-              "interrupted",
-              "not_saved",
-            ]
-          >;
-        }>,
-      ]
-    >
-  >;
-  code: Literals<
-    readonly [
-      "CANCELLED",
-      "CAPABILITY_DENIED",
-      "CAPABILITY_REVOKED",
-      "DAILY_LIMIT_REACHED",
-      "DISCONNECTED",
-      "HOST_FAILURE",
-      "IDENTITY",
-      "INSUFFICIENT_CREDIT",
-      "INVALID_ARGUMENT",
-      "MEDIA_PROVIDER_FAILURE",
-      "MEDIA_PROVIDER_FAILURE_UNCHARGED",
-      "PROTOCOL",
-      "SAFETY_FILTER_REFUSED",
-      "SETUP_REQUIRED",
-      "TIMEOUT",
-    ]
-  >;
-  retryable: Boolean;
-  need: optional<String>;
-}>;
+const mediaGenerationFailureSchema: ZodObject<{
+  message: ZodString;
+  stage: ZodOptional<ZodEnum<{
+     billing: "billing";
+     operation: "operation";
+     provider: "provider";
+     artifact: "artifact";
+     admission: "admission";
+     generation-authorization: "generation-authorization";
+     settings: "settings";
+     estimate: "estimate";
+     normalization: "normalization";
+     destination-authorization: "destination-authorization";
+     destination-write: "destination-write";
+  }>>;
+  provider: ZodOptional<ZodUnion<readonly [ZodObject<{
+     category: ZodEnum<{
+        Error: "Error";
+        InferenceUpstreamError: "InferenceUpstreamError";
+        AiInternalError: "AiInternalError";
+        TypeError: "TypeError";
+        AbortError: "AbortError";
+        TimeoutError: "TimeoutError";
+     }>;
+     code: ZodNullable<ZodNumber>;
+     reason: ZodOptional<ZodEnum<{
+        timeout: "timeout";
+        credits_exhausted: "credits_exhausted";
+        content_refused: "content_refused";
+        invalid_input: "invalid_input";
+        rate_limited: "rate_limited";
+        provider_unavailable: "provider_unavailable";
+        remote_binding_disabled: "remote_binding_disabled";
+        spending_limit: "spending_limit";
+     }>>;
+     detail: ZodOptional<ZodString>;
+   }, $strict>, ZodObject<{
+     category: ZodLiteral<"result_download">;
+     status: ZodNumber;
+   }, $strict>, ZodObject<{
+     category: ZodLiteral<"media_service">;
+     failure: ZodEnum<{
+        unavailable: "unavailable";
+        too_large: "too_large";
+        rate_limited: "rate_limited";
+        invalid_request: "invalid_request";
+        unauthorized: "unauthorized";
+        unreachable: "unreachable";
+        invalid_response: "invalid_response";
+        interrupted: "interrupted";
+        not_saved: "not_saved";
+     }>;
+  }, $strict>]>>;
+  code: ZodEnum<{
+     CANCELLED: "CANCELLED";
+     CAPABILITY_DENIED: "CAPABILITY_DENIED";
+     CAPABILITY_REVOKED: "CAPABILITY_REVOKED";
+     DAILY_LIMIT_REACHED: "DAILY_LIMIT_REACHED";
+     DISCONNECTED: "DISCONNECTED";
+     HOST_FAILURE: "HOST_FAILURE";
+     IDENTITY: "IDENTITY";
+     INSUFFICIENT_CREDIT: "INSUFFICIENT_CREDIT";
+     INVALID_ARGUMENT: "INVALID_ARGUMENT";
+     MEDIA_PROVIDER_FAILURE: "MEDIA_PROVIDER_FAILURE";
+     MEDIA_PROVIDER_FAILURE_UNCHARGED: "MEDIA_PROVIDER_FAILURE_UNCHARGED";
+     PROTOCOL: "PROTOCOL";
+     SAFETY_FILTER_REFUSED: "SAFETY_FILTER_REFUSED";
+     SETUP_REQUIRED: "SETUP_REQUIRED";
+     TIMEOUT: "TIMEOUT";
+  }>;
+  retryable: ZodBoolean;
+  need: ZodOptional<ZodString>;
+}, $strict>;
 ```
 
 Validates the typed failure a host reports for a generation attempt.
@@ -5042,33 +5362,9 @@ latest copy of the report, so a stale shell cannot reach the App.
 
 ## References
 
-### AppError
-
-Re-exports [AppError](errors.md#apperror)
-
----
-
 ### readAppFailure
 
 Re-exports [readAppFailure](errors.md#readappfailure)
-
----
-
-### AppDeliveryPending
-
-Re-exports [AppDeliveryPending](errors.md#appdeliverypending)
-
----
-
-### AppErrorCode
-
-Re-exports [AppErrorCode](errors.md#apperrorcode)
-
----
-
-### AppErrorOptions
-
-Re-exports [AppErrorOptions](errors.md#apperroroptions)
 
 ---
 

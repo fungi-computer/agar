@@ -356,13 +356,17 @@ describe("member inbox feed", () => {
         "loading",
         "error",
       ]);
-      expect(failureLog).toHaveBeenCalledWith(
-        JSON.stringify({
-          source: "agar",
-          operation: "inbox.refresh",
-          failureKind: "Error",
-        }),
-        expect.anything(),
+      const entry: unknown = JSON.parse(String(failureLog.mock.calls[0]?.[0]));
+      expect(entry).toMatchObject({
+        source: "agar",
+        operation: "inbox.refresh",
+        failureKind: "Error",
+        reason: "internal",
+        cause: { kind: "error", name: "Error" },
+      });
+      expect(entry).toHaveProperty(
+        "ref",
+        expect.stringMatching(/^[a-f0-9-]{36}$/u),
       );
     } finally {
       feed.close();
@@ -430,13 +434,17 @@ describe("transient stream disconnects", () => {
       error();
       await vi.advanceTimersByTimeAsync(120_000);
       expect(failureLog).toHaveBeenCalledOnce();
-      expect(failureLog).toHaveBeenCalledWith(
-        JSON.stringify({
-          source: "agar",
-          operation: "inbox.observe",
-          failureKind: "Error",
-        }),
-        expect.anything(),
+      const entry: unknown = JSON.parse(String(failureLog.mock.calls[0]?.[0]));
+      expect(entry).toMatchObject({
+        source: "agar",
+        operation: "inbox.observe",
+        failureKind: "Error",
+        reason: "internal",
+        cause: { kind: "error", name: "Error" },
+      });
+      expect(entry).toHaveProperty(
+        "ref",
+        expect.stringMatching(/^[a-f0-9-]{36}$/u),
       );
       feed.close();
     } finally {

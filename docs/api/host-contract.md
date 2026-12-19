@@ -10,56 +10,6 @@
 
 ## Type Aliases
 
-### AppErrorData
-
-```ts
-type AppErrorData = object;
-```
-
-The bounded, serializable App failure fields carried over RPC.
-
-#### Properties
-
-##### code
-
-```ts
-readonly code: AppErrorCode;
-```
-
-##### message
-
-```ts
-readonly message: string;
-```
-
-##### retryable
-
-```ts
-readonly retryable: boolean;
-```
-
-##### need?
-
-```ts
-readonly optional need?: string;
-```
-
-Only `SETUP_REQUIRED` carries one: what the person must set up.
-
-##### reason?
-
-```ts
-readonly optional reason?: AppError["reason"];
-```
-
-##### gitStorage?
-
-```ts
-readonly optional gitStorage?: AppGitStorageUsage;
-```
-
----
-
 ### LegacyToast
 
 ```ts
@@ -93,9 +43,9 @@ End the admitted connection, carrying an optional typed terminal cause.
 
 ###### Parameters
 
-| Parameter | Type                            |
-| --------- | ------------------------------- |
-| `error?`  | [`AppErrorData`](#apperrordata) |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `error?`  | \| \{ `retryable`: `boolean`; `stage?`: `string` \| `null`; `need?`: `string`; `where?`: \{ `binding`: `string`; `method`: `string`; `path`: `string`; \}; `detail?`: `string`; `approval?`: \{ `appName`: `string`; `capability`: `string`; \}; `gitStorage?`: \{ `usedBytes`: `number`; `writeBytes`: `number`; `limitBytes`: `number`; \}; `reason`: \| `"unavailable"` \| `"command_access"` \| `"authority_error"` \| `"exec_isolation_required"` \| `"execution_not_admitted"` \| `"artifact_unavailable"` \| `"disabled"` \| `"timed_out"` \| `"permission_changed"` \| `"backend_error"` \| `"free_storage_full"` \| `"cancelled"` \| `"restoring"` \| `"starting"` \| `"capacity"` \| `"permissions_updating"` \| `"request_too_large"` \| `"not_offered"` \| `"invalid_principal"` \| `"wrong_team"` \| `"actor_not_allowed"` \| `"suspended"` \| `"app_rail_unconfigured"` \| `"host_unsupported"` \| `"app_configuration_failed"` \| `"capability_denied"` \| `"command_not_declared"` \| `"conflict"` \| `"daily_limit_reached"` \| `"delivery_pending"` \| `"delivery_refused"` \| `"desktop_observation_limit_reached"` \| `"disconnected"` \| `"file_exists"` \| `"file_not_found"` \| `"file_read_only"` \| `"file_too_large"` \| `"identity"` \| `"insufficient_credit"` \| `"invalid_argument"` \| `"media_provider_failure"` \| `"media_provider_failure_uncharged"` \| `"protocol"` \| `"safety_filter_refused"` \| `"selection_changed"` \| `"setup_required"` \| `"billing_access_denied"` \| `"computer_busy"` \| `"computer_unresponsive"` \| `"computer_save_failed"` \| `"computer_stop_failed"` \| `"computer_storage_full"` \| `"computer_machine_unreachable"` \| `"computer_refused"` \| `"process_request_id_required"` \| `"approval_required"` \| `"binding_not_granted"` \| `"binding_unavailable"` \| `"computer_stopped"` \| `"computer_starting"` \| `"unfunded_capacity_full"` \| `"not_found"`; `ref?`: `string`; \} \| \{ `retryable`: `boolean`; `stage?`: `string` \| `null`; `need?`: `string`; `where?`: \{ `binding`: `string`; `method`: `string`; `path`: `string`; \}; `detail?`: `string`; `approval?`: \{ `appName`: `string`; `capability`: `string`; \}; `gitStorage?`: \{ `usedBytes`: `number`; `writeBytes`: `number`; `limitBytes`: `number`; \}; `reason`: `"binding_reply_invalid"` \| `"internal"`; `ref`: `string`; \} |
 
 ###### Returns
 
@@ -956,7 +906,7 @@ readonly version: number;
 ```ts
 type RpcResult<T> =
   | {
-      error: AppErrorData;
+      error: AppFailureWire;
       ok: false;
     }
   | {
@@ -1196,26 +1146,6 @@ const parseContext: (...a) => C;
 ```
 
 Decode the host’s current Computer, focus, visibility and open request.
-
-#### Parameters
-
-| Parameter | Type                          |
-| --------- | ----------------------------- |
-| ...`a`    | \[`unknown`, `ParseOptions`\] |
-
-#### Returns
-
-`C`
-
----
-
-### parseErrorData
-
-```ts
-const parseErrorData: (...a) => C;
-```
-
-Decode the bounded error code, message and retry policy carried by RPC.
 
 #### Parameters
 
@@ -1633,52 +1563,6 @@ Decode a save, copy or explicit browser-action refusal returned by the host.
 
 ## Functions
 
-### reportCatchFailure()
-
-```ts
-function reportCatchFailure(operation, cause, subject?): void;
-```
-
-Retain the original Agar failure without printing exception or request data. The
-line names the operation and, when the failure carries one, its owned code, so a
-console reader sees the cause without secrets or payloads. A `subject` names the
-App command concerned and is printed only when it is a plain `app/command`
-identifier.
-
-#### Parameters
-
-| Parameter   | Type      |
-| ----------- | --------- |
-| `operation` | `string`  |
-| `cause`     | `unknown` |
-| `subject?`  | `string`  |
-
-#### Returns
-
-`void`
-
----
-
-### appErrorFromData()
-
-```ts
-function appErrorFromData(value): AppError;
-```
-
-Decode remote App error data and restore the local typed AppError.
-
-#### Parameters
-
-| Parameter | Type                            |
-| --------- | ------------------------------- |
-| `value`   | [`AppErrorData`](#apperrordata) |
-
-#### Returns
-
-[`AppError`](errors.md#apperror)
-
----
-
 ### legacyToastFor()
 
 ```ts
@@ -2021,3 +1905,9 @@ Renames and re-exports [parseAppStatusAction](index.md#parseappstatusaction)
 ### parseStatusItems
 
 Renames and re-exports [parseAppStatusItems](index.md#parseappstatusitems)
+
+---
+
+### reportCatchFailure
+
+Re-exports [reportCatchFailure](failure.md#reportcatchfailure)

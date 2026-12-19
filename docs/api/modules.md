@@ -16,6 +16,8 @@
 | [backend-definition](backend-definition.md)   | -           |
 | [backend](backend.md)                         | -           |
 | [errors](errors.md)                           | -           |
+| [failure-effect](failure-effect.md)           | -           |
+| [failure](failure.md)                         | -           |
 | [files](files.md)                             | -           |
 | [gills](gills.md)                             | -           |
 | [git-commit](git-commit.md)                   | -           |

@@ -126,7 +126,7 @@ queue.
 #### Returns
 
 `UseQueryResult`\<[`FeedSnapshot`](#feedsnapshot)\<`T`\>,
-[`AppError`](errors.md#apperror)\>
+[`AppError`](index.md#apperror)\>
 
 ---
 
@@ -177,10 +177,10 @@ Decode capabilities through their owner; Query owns cancellation and retries.
 
 #### Returns
 
-`OmitKeyof`\<`UseQueryOptions`\<`T`, [`AppError`](errors.md#apperror), `T`,
+`OmitKeyof`\<`UseQueryOptions`\<`T`, [`AppError`](index.md#apperror), `T`,
 readonly `unknown`[]\>, `"queryFn"`\> & `object` &
 `QueryKeyWithDataTag`\<readonly `unknown`[], `T`,
-[`AppError`](errors.md#apperror)\>
+[`AppError`](index.md#apperror)\>
 
 ---
 
@@ -228,5 +228,5 @@ wait for reconciliation instead of stacking rollback snapshots.
 #### Returns
 
 `WithRequired`\<`UseMutationOptions`\<`TResult`,
-[`AppError`](errors.md#apperror), `TVars`, \| \{ `previous`: `TData`;
+[`AppError`](index.md#apperror), `TVars`, \| \{ `previous`: `TData`;
 `optimistic`: `TData` \| `undefined`; \} \| `undefined`\>, `"mutationKey"`\>

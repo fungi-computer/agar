@@ -1,15 +1,12 @@
 import type * as Schema from "effect/Schema";
 import * as Predicate from "effect/Predicate";
 import { AppError } from "../errors.js";
-import {
-  appErrorData,
-  type AppErrorData,
-  appErrorFromData,
-} from "./app-error.js";
+import { appErrorData, type AppFailureWire } from "../failure.js";
+import { toAppError } from "./failure-core.js";
 
 /** A decoded RPC success value or the host’s bounded typed error data. */
 export type RpcResult<T> =
-  | { readonly error: AppErrorData; readonly ok: false }
+  | { readonly error: AppFailureWire; readonly ok: false }
   | { readonly ok: true; readonly value: T };
 
 type RpcResultOwner = { [Symbol.dispose]: () => void };
@@ -59,7 +56,7 @@ export async function callRpc<T>(
  */
 export function unwrapRpcResult<T>(result: RpcResult<T>): T {
   if (result.ok) return result.value;
-  throw appErrorFromData(result.error);
+  throw toAppError(result.error);
 }
 
 function isRpcResultOwner<Value>(

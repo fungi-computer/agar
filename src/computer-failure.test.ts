@@ -6,7 +6,7 @@ import {
   describeComputerRefusal,
 } from "./computer.js";
 import { AppError, describeAppError } from "./errors.js";
-import { appErrorData, appErrorFromData } from "./internal/app-error.js";
+import { AppFailureCodec, appErrorData } from "./failure.js";
 
 it.each([
   {
@@ -37,7 +37,7 @@ it.each([
     );
     expect(failure.code).toBe(code);
     expect(describeAppError(failure).message).toBe(message);
-    const crossed = appErrorFromData(appErrorData(failure));
+    const crossed = AppFailureCodec.toAppError(appErrorData(failure));
     expect(crossed.code).toBe(code);
     expect(describeAppError(crossed).message).toBe(message);
   },
@@ -74,14 +74,18 @@ it("an empty or non-JSON 409 is a neutral refusal too", async () => {
 it("retains generic host failure reasons and references", async () => {
   const failure = await readComputerFailure(
     Response.json(
-      { error: "App execution unavailable", reason: "restoring", ref: "log-1" },
+      {
+        error: "App execution unavailable",
+        reason: "restoring",
+        ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
+      },
       { status: 503 },
     ),
   );
   expect(failure).toMatchObject({
     code: "HOST_FAILURE",
     reason: "restoring",
-    ref: "log-1",
+    ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
   });
 });
 
@@ -90,7 +94,10 @@ it("names a missing process replay header as a refusal across RPC", async () => 
     Response.json({ error: "idempotency_key_required" }, { status: 400 }),
   );
   expect(failure.code).toBe("PROCESS_REQUEST_ID_REQUIRED");
-  for (const error of [failure, appErrorFromData(appErrorData(failure))]) {
+  for (const error of [
+    failure,
+    AppFailureCodec.toAppError(appErrorData(failure)),
+  ]) {
     expect(describeAppError(error)).toMatchObject({
       title: "Process start refused",
       message:
@@ -108,7 +115,7 @@ it.each(["open", "information"])(
       "This Computer is local-only and has no terminal. Use Commands instead.";
     // Cap'n Web preserves the fields but reconstructs a plain Error.
     const received = Object.assign(new Error(reason), {
-      code: "HOST_FAILURE",
+      code: "COMPUTER_REFUSED",
       retryable: false,
       detail: reason,
     });
@@ -133,7 +140,7 @@ it.each(["open", "information"])(
     expect(failure).toBeInstanceOf(AppError);
     expect(failure).toMatchObject({
       name: "AppError",
-      code: "HOST_FAILURE",
+      code: "COMPUTER_REFUSED",
       retryable: false,
       detail: reason,
     });

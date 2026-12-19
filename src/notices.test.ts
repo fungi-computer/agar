@@ -53,17 +53,19 @@ describe("failureNotice", () => {
       code: "HOST_FAILURE",
       reason: "internal",
       retryable: false,
-      ref: "ref_7f3a",
+      ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
     });
     const notice = failureNotice("Couldn't save", cause, { key: "save" });
     expect(notice).toMatchObject({
       tone: "error",
       title: "Couldn't save",
-      reference: "ref_7f3a",
+      reference: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
       key: "save",
     });
-    expect(notice.cause).not.toContain("ref_7f3a");
-    expect(notice.cause).toContain("internal error");
+    expect(notice.cause).not.toContain("a84992eb-a762-42e5-bb8b-0729433ca7fe");
+    expect(notice.cause).toBe(
+      "The App host hit a bug of its own on this request. That's our bug",
+    );
   });
 
   it("states a plain Error's own message with no reference", () => {

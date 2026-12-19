@@ -161,10 +161,11 @@ it.each([
     402,
     "Your Team doesn't have enough credit for this. Add credit to continue.",
   ],
+  // A bare 503 names no cause: it is ours, so it carries a log reference.
   [
     "unavailable",
     503,
-    "The host stopped answering. Reopen the App or reload the workspace.",
+    /^Couldn't save a\.txt: The App host hit a bug of its own on this request\. That's our bug, ref [\w-]+\.$/u,
   ],
 ])(
   "names the cause of a save the Computer refused as %s, after it crosses RPC",
@@ -192,8 +193,9 @@ it.each([
             (reason: unknown) => reason,
           );
           expect(failure).toBeInstanceOf(AppError);
-          expect(typedFailureMessage("Couldn't save a.txt", failure)).toBe(
-            `Couldn't save a.txt: ${cause}`,
+          // A string names the exact cause; a pattern allows a fresh log reference.
+          expect(typedFailureMessage("Couldn't save a.txt", failure)).toMatch(
+            cause,
           );
         }
       },

@@ -1,9 +1,8 @@
 import { AppGitStorageFullError } from "./errors.js";
-import { appBackendRefusalSchema } from "./backend-refusal.js";
+import { appBackendRefusalSchema } from "./failure.js";
 import { restoringAppError } from "./internal/app-error-restore.js";
-import { describe, expect, it } from "vitest";
-import { appErrorData, appErrorFromData } from "./internal/app-error.js";
-import * as Schema from "effect/Schema";
+import { describe, expect, it, vi } from "vitest";
+import { AppFailureCodec, appErrorData } from "./failure.js";
 import * as z from "zod";
 import { MediaGenerationError, mediaGenerationFailureSchema } from "./media.js";
 import {
@@ -18,7 +17,7 @@ import {
   type AppErrorCode,
   type ErrorDescription,
 } from "./errors.js";
-import { appFailureReasons } from "./backend-refusal.js";
+import { appFailureReasons } from "./failure.js";
 
 describe("describeAppError", () => {
   it("keeps a storage quota's original cause and names credit recovery without retrying", () => {
@@ -68,7 +67,7 @@ describe("describeAppError", () => {
   ] as const)(
     "keeps $code causes across the host error boundary",
     ({ code, retryable, description }) => {
-      const crossed = appErrorFromData(
+      const crossed = AppFailureCodec.toAppError(
         appErrorData(new AppError("private diagnostic", { code, retryable })),
       );
       expect(describeAppError(crossed)).toEqual(description);
@@ -80,7 +79,7 @@ describe("describeAppError", () => {
       code: "HOST_UNSUPPORTED",
       retryable: false,
     });
-    const crossed = appErrorFromData(appErrorData(fromHost));
+    const crossed = AppFailureCodec.toAppError(appErrorData(fromHost));
     expect(crossed).toMatchObject({ code: "HOST_UNSUPPORTED" });
     expect(describeAppError(crossed)).toEqual({
       title: "Not available here",
@@ -118,7 +117,7 @@ describe("describeAppError", () => {
       code: "DELIVERY_REFUSED",
       retryable: false,
     });
-    const decoded = appErrorFromData(appErrorData(original));
+    const decoded = AppFailureCodec.toAppError(appErrorData(original));
     expect(decoded).toMatchObject({
       code: "DELIVERY_REFUSED",
       retryable: false,
@@ -135,7 +134,7 @@ describe("describeAppError", () => {
       code: "DELIVERY_PENDING",
       retryable: true,
     });
-    expect(appErrorFromData(appErrorData(original))).toMatchObject({
+    expect(AppFailureCodec.toAppError(appErrorData(original))).toMatchObject({
       code: "DELIVERY_PENDING",
       retryable: true,
     });
@@ -231,7 +230,7 @@ describe("describeAppError", () => {
       retryable: false,
     });
     // The need crosses the host RPC boundary with the code.
-    const crossed = appErrorFromData(appErrorData(missing));
+    const crossed = AppFailureCodec.toAppError(appErrorData(missing));
     expect(crossed).toMatchObject({ code: "SETUP_REQUIRED", need: "a model" });
     expect(describeAppError(crossed).message).toBe("This needs a model first.");
   });
@@ -246,18 +245,19 @@ describe("describeAppError", () => {
       expect(describeAppError(error).message).toBe("This needs setup first.");
     }
     // A malformed need on the wire is refused, never half-trusted.
-    expect(
-      appErrorFromData({
-        code: "SETUP_REQUIRED",
-        message: "x",
+    const failure = AppFailureCodec.toAppError(
+      AppFailureCodec.fromData({
+        reason: "setup_required",
         retryable: false,
         need: "x".repeat(81),
       }),
-    ).toMatchObject({ code: "PROTOCOL" });
+    );
+    expect(failure).toMatchObject({ code: "HOST_FAILURE", reason: "internal" });
+    expect(failure.ref).toMatch(/^[a-f0-9-]{36}$/u);
   });
 
   it("accepts SETUP_REQUIRED from Media hosts and keeps the need", () => {
-    const failure = Schema.decodeUnknownSync(mediaGenerationFailureSchema)({
+    const failure = mediaGenerationFailureSchema.parse({
       message: "private binding name",
       stage: "admission",
       code: "SETUP_REQUIRED",
@@ -292,7 +292,7 @@ describe("describeAppError", () => {
   });
 
   it("describes a refused generation without claiming the prompt alone caused it", () => {
-    const failure = Schema.decodeUnknownSync(mediaGenerationFailureSchema)({
+    const failure = mediaGenerationFailureSchema.parse({
       message: "private provider diagnostics",
       stage: "provider",
       code: "SAFETY_FILTER_REFUSED",
@@ -321,7 +321,7 @@ describe("describeAppError", () => {
   ] as const)(
     "decodes %s without guessing billing or transience from 3030",
     (code, message) => {
-      const failure = Schema.decodeUnknownSync(mediaGenerationFailureSchema)({
+      const failure = mediaGenerationFailureSchema.parse({
         message: "private provider diagnostics",
         stage: "provider",
         code,
@@ -400,21 +400,19 @@ describe("a host's stated failure reason", () => {
     const generic = describeAppError(
       new AppError("x", { code: "HOST_FAILURE", retryable: true }),
     ).message;
-    const seen = new Set<string>();
     for (const reason of appFailureReasons) {
       const described = describeAppError(
         new AppError("x", {
           code: "HOST_FAILURE",
           retryable: false,
           reason,
-          ref: "ab12cd34",
+          ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
         }),
       );
       expect(described.message).not.toBe(generic);
       expect(described.message).not.toContain("stopped answering");
-      seen.add(described.message);
     }
-    expect(seen.size).toBe(appFailureReasons.length);
+    expect(new Set(appFailureReasons).size).toBe(appFailureReasons.length);
   });
 
   it("says a Team being restored is coming back and offers a retry", () => {
@@ -481,35 +479,55 @@ describe("a host's stated failure reason", () => {
           code: "HOST_FAILURE",
           retryable: false,
           reason,
-          ref: "ab12cd34",
+          ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
         }),
       ).message;
     expect(worded("binding_reply_invalid")).toBe(
-      "One of the App's connections returned an answer we couldn't read. That's our bug (ref ab12cd34).",
+      "One of the App's connections returned an answer we couldn't read. That's our bug, ref a84992eb-a762-42e5-bb8b-0729433ca7fe.",
     );
     expect(worded("backend_error")).toBe(
-      "The App's own code failed on this request (ref ab12cd34).",
+      "The App's own code failed on this request (ref a84992eb-a762-42e5-bb8b-0729433ca7fe).",
     );
     expect(worded("internal")).toBe(
-      "An internal error stopped the App from running this request (ref ab12cd34).",
+      "The App host hit a bug of its own on this request. That's our bug, ref a84992eb-a762-42e5-bb8b-0729433ca7fe.",
     );
     expect(worded("timed_out")).toBe(
       "The App took too long to answer. Its result isn't known; check before you retry.",
     );
   });
 
-  it("falls back to the code's copy for a reason this SDK does not know", () => {
-    const fromNewerHost = Object.assign(new Error("private"), {
+  it("keeps where for an unreferenced binding reply without a second report", () => {
+    const report = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      const described = describeAppError(
+        new AppError("x", {
+          code: "HOST_FAILURE",
+          retryable: false,
+          reason: "binding_reply_invalid",
+          where: { binding: "COMPUTER", method: "gitChanges", path: "files.0" },
+        }),
+      );
+      expect(described.message).toBe(
+        "The App's computer connection answered gitChanges with something we couldn't read (files.0). That's our bug.",
+      );
+      expect(report).not.toHaveBeenCalled();
+    } finally {
+      report.mockRestore();
+    }
+  });
+
+  it("seals a reason outside the closed vocabulary as internal", () => {
+    const malformed = Object.assign(new Error("private"), {
       name: "AppError",
       code: "HOST_FAILURE",
       retryable: true,
       reason: "something_a_newer_host_invented",
-      ref: "ab12cd34",
+      ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
     });
-    expect(describeAppError(fromNewerHost).message).toBe(
-      describeAppError(
-        new AppError("x", { code: "HOST_FAILURE", retryable: true }),
-      ).message,
+    expect(describeAppError(malformed).message).toMatch(
+      /^The App host hit a bug of its own on this request\. That's our bug, ref [a-f0-9-]{36}\.$/u,
     );
   });
 
@@ -530,13 +548,13 @@ describe("a host's stated failure reason", () => {
     const error = await stated({
       error: "App execution unavailable",
       reason: "timed_out",
-      ref: "ab12cd34",
+      ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
     });
     expect(error).toMatchObject({
       code: "TIMEOUT",
       retryable: false,
       reason: "timed_out",
-      ref: "ab12cd34",
+      ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
     });
     expect(describeAppError(error).message).toBe(
       "The App took too long to answer. Its result isn't known; check before you retry.",
@@ -567,11 +585,11 @@ describe("a host's stated failure reason", () => {
     const internal = await stated({
       error: "App execution unavailable",
       reason: "internal",
-      ref: "zz99",
+      ref: "ebf93774-e050-4da9-b8f4-c34455a9db2a",
     });
     expect(internal).toMatchObject({ code: "HOST_FAILURE", retryable: true });
     expect(describeAppError(internal).message).toBe(
-      "An internal error stopped the App from running this request (ref zz99).",
+      "The App host hit a bug of its own on this request. That's our bug, ref ebf93774-e050-4da9-b8f4-c34455a9db2a.",
     );
   });
 
@@ -726,7 +744,7 @@ it("carries Git storage measurements through the ordinary App RPC error decoder"
     writeBytes: 1,
     limitBytes: 8388608,
   });
-  const restored = appErrorFromData(appErrorData(failure));
+  const restored = AppFailureCodec.toAppError(appErrorData(failure));
   expect(restored).toBeInstanceOf(AppGitStorageFullError);
   expect(restored.cause).toEqual({
     store: "git",

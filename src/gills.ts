@@ -16,7 +16,7 @@ import {
   type GillOptionsResponse,
 } from "@fungi.computer/gills";
 import type { WhistleJsonValue } from "@fungi.computer/whistle";
-import { appBackendRefusalSchema } from "./backend-refusal.js";
+import { appBackendRefusalSchema } from "./failure.js";
 import { decodeGillResponse, type GillResponse } from "@fungi.computer/gills";
 
 /** Decode the App host's isolation or disabled refusal into a typed Gill state. */

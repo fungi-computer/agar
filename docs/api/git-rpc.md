@@ -466,11 +466,11 @@ const appGitStorageResultSchema: ZodDiscriminatedUnion<[ZodObject<{
   kind: ZodLiteral<"blob_too_large">;
 }, $strict>, ZodObject<{
   kind: ZodLiteral<"git_storage_full">;
-  usage: ZodObject<{
+  usage: ZodLazy<ZodObject<{
      usedBytes: ZodNumber;
      writeBytes: ZodNumber;
      limitBytes: ZodNumber;
-  }, $strict>;
+  }, $strict>>;
 }, $strict>], "kind">;
 ```
 

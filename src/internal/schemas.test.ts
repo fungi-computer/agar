@@ -456,7 +456,7 @@ it("preserves typed credit refusal in ordinary host RPC replies", () => {
   const parsed = parseVoidResult(failure);
   expect(parsed).toMatchObject({
     ok: false,
-    error: { code: "INSUFFICIENT_CREDIT", retryable: false },
+    error: { reason: "insufficient_credit", retryable: false },
   });
   expect(() => {
     unwrapRpcResult(parsed);

@@ -125,11 +125,13 @@ async function deferredDisconnectError(): Promise<void> {
     },
   );
   await eventually(() => target.receivedCall);
-  expect(target.received).toEqual({
-    code: "HOST_FAILURE",
-    message: "terminal",
+  expect(target.received).toMatchObject({
+    reason: "internal",
     retryable: false,
+    stage: "app.rpc",
   });
+  expect(target.received?.ref).toMatch(/^[a-f0-9-]{36}$/u);
+  expect(JSON.stringify(target.received)).not.toContain("terminal");
   expect(graceful).toBe(0);
   expect(disposed).toBe(0);
   target.release?.(rpcSuccess(undefined));

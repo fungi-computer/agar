@@ -94,16 +94,13 @@ export function failureNotice(
       (described) => described.ref,
     ),
   );
-  const phrase = failureCause(cause);
   const hasRef = ref !== undefined && ref !== "";
+  const phrase = failureCause(cause, hasRef ? "separate" : "inline");
   // failureCause may end in an ellipsis past its own bound, so bound it again.
   const draft: NoticeDraft = {
     tone: "error",
     title: within(what, NOTICE_TITLE_MAX),
-    cause: within(
-      hasRef ? phrase.replace(` (ref ${ref})`, "") : phrase,
-      NOTICE_CAUSE_MAX,
-    ),
+    cause: within(phrase, NOTICE_CAUSE_MAX),
   };
   if (hasRef) draft.reference = within(ref, NOTICE_REFERENCE_MAX);
   return finish(draft, extra);

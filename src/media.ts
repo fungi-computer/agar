@@ -8,7 +8,6 @@ import {
 } from "./internal/rpc-contract.js";
 import * as Schema from "effect/Schema";
 import { mediaProviderDiagnosticSchema } from "./internal/media-diagnostic.js";
-import { setupNeedSchema } from "./internal/setup-need.js";
 import type { MediaProviderDiagnostic } from "./errors.js";
 
 export {
@@ -65,7 +64,7 @@ export type MediaGenerationQuote = Readonly<{
 
 /** The host's typed reason a generation failed: code, message, retry truth
  * and, when known, the stage that failed. */
-export type MediaGenerationFailure = Schema.Schema.Type<
+export type MediaGenerationFailure = z.output<
   typeof mediaGenerationFailureSchema
 >;
 
@@ -622,14 +621,12 @@ export type MediaVideoResult = Schema.Schema.Type<
   typeof mediaVideoResultSchema
 >;
 /** Validates the typed failure a host reports for a generation attempt. */
-export const mediaGenerationFailureSchema = /* @__PURE__ */ Schema.Struct({
-  message: /* @__PURE__ */ text(512),
-  stage: /* @__PURE__ */ Schema.optional(
-    /* @__PURE__ */ Schema.Literals(mediaFailureStages),
-  ),
+export const mediaGenerationFailureSchema = /* @__PURE__ */ z.strictObject({
+  message: /* @__PURE__ */ z.string().min(1).max(512),
+  stage: /* @__PURE__ */ z.optional(/* @__PURE__ */ z.enum(mediaFailureStages)),
   /** Safe provider facts decoded by the one canonical Media grammar. */
-  provider: /* @__PURE__ */ Schema.optional(mediaProviderDiagnosticSchema),
-  code: /* @__PURE__ */ Schema.Literals([
+  provider: /* @__PURE__ */ z.optional(mediaProviderDiagnosticSchema),
+  code: /* @__PURE__ */ z.enum([
     "CANCELLED",
     "CAPABILITY_DENIED",
     "CAPABILITY_REVOKED",
@@ -646,9 +643,9 @@ export const mediaGenerationFailureSchema = /* @__PURE__ */ Schema.Struct({
     "SETUP_REQUIRED",
     "TIMEOUT",
   ]),
-  retryable: Schema.Boolean,
+  retryable: z.boolean(),
   /** Names the missing setup for `SETUP_REQUIRED`, in plain words. */
-  need: /* @__PURE__ */ Schema.optional(setupNeedSchema),
+  need: /* @__PURE__ */ z.optional(z.string().min(1).max(80)),
 });
 const outcomeSchema = /* @__PURE__ */ Schema.Union([
   /* @__PURE__ */ Schema.Struct({
@@ -659,7 +656,10 @@ const outcomeSchema = /* @__PURE__ */ Schema.Union([
   /* @__PURE__ */ Schema.Struct({
     [Symbol.dispose]: /* @__PURE__ */ Schema.optional(Schema.Unknown),
     kind: /* @__PURE__ */ Schema.Literal("failed"),
-    failure: mediaGenerationFailureSchema,
+    failure: /* @__PURE__ */ Schema.declare(
+      (value): value is MediaGenerationFailure =>
+        mediaGenerationFailureSchema.safeParse(value).success,
+    ),
   }),
 ]);
 

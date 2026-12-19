@@ -525,43 +525,103 @@ A generation call carries paths and a replay ID; the host supplies authority.
 ### mediaGenerationJsonOutcomeSchema
 
 ```ts
-const mediaGenerationJsonOutcomeSchema: Union<readonly [Struct<{
-  kind: Literal<"succeeded">;
-  result: Struct<{
-     [dispose]: optional<Unknown>;
-     bytes: Number;
-     costMilliunits: Number;
-     destination: Struct<{
-        computerId: String;
-        path: String;
-     }>;
-     format: Literals<readonly ["png", "jpeg", "gif", "webp", "mp4", "mp3"]>;
-     height: optional<Number>;
-     model: String;
-     width: optional<Number>;
-  }>;
-}>, Struct<{
-  kind: Literal<"failed">;
-  failure: Struct<{
-     message: String;
-     stage: optional<Literals<readonly ["admission", "generation-authorization", "settings", "estimate", "billing", "operation", "provider", "normalization", "artifact", "destination-authorization", "destination-write"]>>;
-     provider: optional<Union<readonly [Struct<{
-        category: ...;
-        code: ...;
-        reason: ...;
-        detail: ...;
-      }>, Struct<{
-        category: ...;
-        status: ...;
-      }>, Struct<{
-        category: ...;
-        failure: ...;
-     }>]>>;
-     code: Literals<readonly ["CANCELLED", "CAPABILITY_DENIED", "CAPABILITY_REVOKED", "DAILY_LIMIT_REACHED", "DISCONNECTED", "HOST_FAILURE", "IDENTITY", "INSUFFICIENT_CREDIT", "INVALID_ARGUMENT", "MEDIA_PROVIDER_FAILURE", "MEDIA_PROVIDER_FAILURE_UNCHARGED", "PROTOCOL", "SAFETY_FILTER_REFUSED", "SETUP_REQUIRED", "TIMEOUT"]>;
-     retryable: Boolean;
-     need: optional<String>;
-  }>;
-}>]>;
+const mediaGenerationJsonOutcomeSchema: Union<
+  readonly [
+    Struct<{
+      kind: Literal<"succeeded">;
+      result: Struct<{
+        [dispose]: optional<Unknown>;
+        bytes: Number;
+        costMilliunits: Number;
+        destination: Struct<{
+          computerId: String;
+          path: String;
+        }>;
+        format: Literals<readonly ["png", "jpeg", "gif", "webp", "mp4", "mp3"]>;
+        height: optional<Number>;
+        model: String;
+        width: optional<Number>;
+      }>;
+    }>,
+    Struct<{
+      kind: Literal<"failed">;
+      failure: declare<
+        {
+          message: string;
+          stage?:
+            | "billing"
+            | "operation"
+            | "provider"
+            | "artifact"
+            | "admission"
+            | "generation-authorization"
+            | "settings"
+            | "estimate"
+            | "normalization"
+            | "destination-authorization"
+            | "destination-write";
+          provider?:
+            | {
+                category:
+                  | "Error"
+                  | "InferenceUpstreamError"
+                  | "AiInternalError"
+                  | "TypeError"
+                  | "AbortError"
+                  | "TimeoutError";
+                code: number | null;
+                reason?:
+                  | "timeout"
+                  | "credits_exhausted"
+                  | "content_refused"
+                  | "invalid_input"
+                  | "rate_limited"
+                  | "provider_unavailable"
+                  | "remote_binding_disabled"
+                  | "spending_limit";
+                detail?: string;
+              }
+            | {
+                category: "result_download";
+                status: number;
+              }
+            | {
+                category: "media_service";
+                failure:
+                  | "unavailable"
+                  | "too_large"
+                  | "rate_limited"
+                  | "invalid_request"
+                  | "unauthorized"
+                  | "unreachable"
+                  | "invalid_response"
+                  | "interrupted"
+                  | "not_saved";
+              };
+          code:
+            | "CANCELLED"
+            | "CAPABILITY_DENIED"
+            | "CAPABILITY_REVOKED"
+            | "DAILY_LIMIT_REACHED"
+            | "DISCONNECTED"
+            | "HOST_FAILURE"
+            | "IDENTITY"
+            | "INSUFFICIENT_CREDIT"
+            | "INVALID_ARGUMENT"
+            | "MEDIA_PROVIDER_FAILURE"
+            | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+            | "PROTOCOL"
+            | "SAFETY_FILTER_REFUSED"
+            | "SETUP_REQUIRED"
+            | "TIMEOUT";
+          retryable: boolean;
+          need?: string;
+        },
+        unknown
+      >;
+    }>,
+  ]
+>;
 ```
 
 A typed completion or refusal; no live attempt handles cross this boundary.
@@ -588,14 +648,51 @@ const mediaGenerationJsonReplySchema: Union<readonly [Union<readonly [Struct<{
   }>;
 }>, Struct<{
   kind: Literal<"failed">;
-  failure: Struct<{
-     message: String;
-     stage: optional<Literals<readonly [..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ...]>>;
-     provider: optional<Union<readonly [..., ..., ...]>>;
-     code: Literals<readonly ["CANCELLED", "CAPABILITY_DENIED", "CAPABILITY_REVOKED", "DAILY_LIMIT_REACHED", "DISCONNECTED", "HOST_FAILURE", "IDENTITY", "INSUFFICIENT_CREDIT", "INVALID_ARGUMENT", "MEDIA_PROVIDER_FAILURE", "MEDIA_PROVIDER_FAILURE_UNCHARGED", "PROTOCOL", "SAFETY_FILTER_REFUSED", "SETUP_REQUIRED", "TIMEOUT"]>;
-     retryable: Boolean;
-     need: optional<String>;
-  }>;
+  failure: declare<{
+     message: string;
+     stage?:   | "billing"
+        | "operation"
+        | "provider"
+        | "artifact"
+        | "admission"
+        | "generation-authorization"
+        | "settings"
+        | "estimate"
+        | "normalization"
+        | "destination-authorization"
+        | "destination-write";
+     provider?:   | {
+        category: ... | ... | ... | ... | ... | ...;
+        code: ... | ...;
+        reason?: ... | ... | ... | ... | ... | ... | ... | ... | ...;
+        detail?: ... | ...;
+      }
+        | {
+        category: "result_download";
+        status: number;
+      }
+        | {
+        category: "media_service";
+        failure: ... | ... | ... | ... | ... | ... | ... | ... | ...;
+      };
+     code:   | "CANCELLED"
+        | "CAPABILITY_DENIED"
+        | "CAPABILITY_REVOKED"
+        | "DAILY_LIMIT_REACHED"
+        | "DISCONNECTED"
+        | "HOST_FAILURE"
+        | "IDENTITY"
+        | "INSUFFICIENT_CREDIT"
+        | "INVALID_ARGUMENT"
+        | "MEDIA_PROVIDER_FAILURE"
+        | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+        | "PROTOCOL"
+        | "SAFETY_FILTER_REFUSED"
+        | "SETUP_REQUIRED"
+        | "TIMEOUT";
+     retryable: boolean;
+     need?: string;
+  }, unknown>;
 }>]>, declare<Readonly<{
   kind: "pending";
   retryAfterMs: number;

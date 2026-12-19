@@ -1,5 +1,5 @@
+import * as z from "zod";
 import { inspect } from "node:util";
-import * as Redacted from "effect/Redacted";
 import { afterEach, expect, it, vi } from "vitest";
 import { AppError } from "./errors.js";
 import { reportCatchFailure } from "./failure.js";
@@ -11,23 +11,29 @@ const nested = new Error(`Nested I/O failure ${marker}`);
 const failure = new Error(`Operation failed ${marker}`, { cause: nested });
 
 it.each([failure, marker])(
-  "Agar reporter retains the redacted caught value (case %#)",
+  "Agar reporter records safe cause facts without private text (case %#)",
   (cause) => {
     const report = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     reportCatchFailure("fixture.read", cause);
     expect(report).toHaveBeenCalledOnce();
-    const retained = report.mock.calls
-      .flatMap((args: unknown[]) => args)
-      .filter(Redacted.isRedacted)
-      .map(Redacted.value);
-    expect(retained).toHaveLength(1);
-    expect(retained[0]).toBe(cause);
-    if (retained[0] instanceof Error) {
-      expect(retained[0].cause).toBe(nested);
-      expect(retained[0].stack).toBe(failure.stack);
-    }
+    const entry: unknown = JSON.parse(String(report.mock.calls[0]?.[0]));
+    if (cause instanceof Error) {
+      expect(entry).toMatchObject({
+        cause: {
+          kind: "error",
+          name: "Error",
+          cause: { kind: "error", name: "Error" },
+        },
+      });
+      expect(cause.cause).toBe(nested);
+      expect(cause.stack).toBe(failure.stack);
+    } else expect(entry).toHaveProperty("cause", { kind: "non-error" });
+    expect(entry).toHaveProperty(
+      "ref",
+      expect.stringMatching(/^[a-f0-9-]{36}$/u),
+    );
     expect(JSON.stringify(report.mock.calls)).toContain("fixture.read");
     expect(JSON.stringify(report.mock.calls)).not.toContain(marker);
     expect(inspect(report.mock.calls, { depth: null })).not.toContain(marker);
@@ -50,7 +56,7 @@ it("names an owned failure code and never a free-form message", () => {
     "fixture.read",
     Object.assign(new Error("x"), { code: `leaks ${marker}` }),
   );
-  expect(JSON.parse(String(report.mock.calls[0]?.[0]))).toEqual({
+  expect(JSON.parse(String(report.mock.calls[0]?.[0]))).toMatchObject({
     source: "agar",
     operation: "fixture.read",
     failureKind: "Error",
@@ -58,6 +64,8 @@ it("names an owned failure code and never a free-form message", () => {
   });
   expect(JSON.stringify(report.mock.calls)).not.toContain(marker);
 });
+
+const logLine = z.record(z.string(), z.json());
 
 it("names an AppError's closed code and a plain subject, never its message", () => {
   const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -71,19 +79,26 @@ it("names an AppError's closed code and a plain subject, never its message", () 
     "fixture.sync",
     Object.assign(new Error("x"), { code: "NOT_AN_APP_CODE" }),
   );
-  const line = {
+  // The same refusal reports once: its second report keeps the first ref.
+  const lines = report.mock.calls.map(([entry]) =>
+    logLine.parse(JSON.parse(String(entry))),
+  );
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toMatchObject({
     source: "agar",
     operation: "fixture.sync",
     failureKind: "Error",
-  };
-  expect(report.mock.calls.map(([entry]) => String(entry))).toEqual([
-    JSON.stringify({
-      ...line,
-      code: "COMMAND_NOT_DECLARED",
-      subject: "app_inkcap/go-to-file",
-    }),
-    JSON.stringify({ ...line, code: "COMMAND_NOT_DECLARED" }),
-    JSON.stringify(line),
-  ]);
+    reason: "command_not_declared",
+    code: "COMMAND_NOT_DECLARED",
+    subject: "app_inkcap/go-to-file",
+  });
+  expect(lines[1]).toMatchObject({
+    source: "agar",
+    operation: "fixture.sync",
+    failureKind: "Error",
+    reason: "internal",
+  });
+  expect(lines[1]).not.toHaveProperty("code");
+  expect(lines[1]).not.toHaveProperty("subject");
   expect(JSON.stringify(report.mock.calls)).not.toContain(marker);
 });

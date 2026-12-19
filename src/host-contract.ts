@@ -36,7 +36,6 @@ export {
   parseHostReconfiguration,
   parseContext,
   parseAppSetup,
-  parseErrorData,
   parseFact,
   parseAgentSessionSelection,
   parseIdentity,
@@ -76,8 +75,6 @@ export {
   unwrapRpcResult,
 } from "./internal/result.js";
 export type { RpcResult } from "./internal/result.js";
-export { appErrorFromData } from "./internal/app-error.js";
-export type { AppErrorData } from "./internal/app-error.js";
 export { disposeRpcValue } from "./internal/rpc-disposal.js";
 export { createReadonlyStore } from "./internal/store.js";
 export { reportCatchFailure } from "./failure.js";

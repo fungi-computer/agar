@@ -5,6 +5,7 @@ import {
   computerInstrumentControl,
   describeComputerRefusal,
   startInstrumentComputer,
+  readComputerFailure,
 } from "./computer.js";
 import { AppError } from "./errors.js";
 
@@ -13,13 +14,15 @@ const stated =
 
 /** A host whose Wake fails with the cause the Computer stated. */
 class RefusingHost extends RpcTarget {
-  start(): Promise<{ state: "running" }> {
-    return Promise.reject(
-      new AppError("Computer operation refused", {
-        code: "HOST_FAILURE",
-        retryable: false,
-        detail: stated,
-      }),
+  async start(): Promise<{ state: "running" }> {
+    throw await readComputerFailure(
+      Response.json(
+        {
+          error: "boot_failed",
+          reason: "the cloud container runtime is not enabled on this host.",
+        },
+        { status: 503 },
+      ),
     );
   }
 }
@@ -45,7 +48,8 @@ it("keeps a Computer host's stated cause when its Wake failure crosses RPC", asy
     );
     expect(failure).toBeInstanceOf(AppError);
     expect(failure).toMatchObject({
-      code: "HOST_FAILURE",
+      code: "COMPUTER_REFUSED",
+      reason: "computer_refused",
       retryable: false,
       detail: stated,
     });

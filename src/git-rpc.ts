@@ -1,4 +1,5 @@
-import { AppGitStorageFullError, appGitStorageUsageSchema } from "./errors.js";
+import { AppGitStorageFullError } from "./errors.js";
+import { appGitStorageUsageSchema } from "./failure.js";
 import * as z from "zod";
 import { type GitBinding } from "./git.js";
 import {

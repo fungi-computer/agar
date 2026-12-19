@@ -141,9 +141,11 @@ export {
   appDeliveryPendingSchema,
   appDeliveryRefusedSchema,
   appDeliveryErrorSchema,
+} from "./internal/delivery-pending.js";
+export {
   appDeliveryRefusedMessage,
   unfundedAppDeliveryRefusedMessage,
-} from "./internal/delivery-pending.js";
+} from "./failure.js";
 export type { AppDeliveryPending } from "./errors.js";
 export { statusActionAllowed, statusText } from "./status.js";
 export {

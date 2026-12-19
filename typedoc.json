@@ -7,6 +7,8 @@
     "src/react.ts",
     "src/query.ts",
     "src/inbox-query.ts",
+    "src/failure.ts",
+    "src/failure-effect.ts",
     "src/errors.ts",
     "src/notices.ts",
     "src/rpc.ts",

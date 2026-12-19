@@ -13,6 +13,7 @@ import {
   type MediaGenerationReference,
   type MediaGenerationInput,
   type MediaGenerationOutcome,
+  type MediaGenerationFailure,
   type MediaGenerationSelection,
   type MediaModel,
 } from "./media.js";
@@ -86,7 +87,10 @@ export const mediaGenerationJsonOutcomeSchema = Schema.Union([
     /** Refused or failed generation. */
     kind: Schema.Literal("failed"),
     /** Sanitized failure with truthful retry semantics. */
-    failure: mediaGenerationFailureSchema,
+    failure: Schema.declare(
+      (value): value is MediaGenerationFailure =>
+        mediaGenerationFailureSchema.safeParse(value).success,
+    ),
   }),
 ]);
 
