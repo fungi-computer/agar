@@ -1,5 +1,15 @@
 # @fungi.computer/agar
 
+## 0.45.13
+
+### Patch Changes
+
+- Changes since 0.45.12:
+
+  - fix(agar): end a storage watch with the typed refusal when the events port
+    throws
+  - fix(agar): share app storage validation and lifetime
+
 ## 0.45.12
 
 ### Patch Changes

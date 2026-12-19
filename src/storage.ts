@@ -1,3 +1,4 @@
+import { restoringAppError } from "./internal/app-error-restore.js";
 import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 import * as Schema from "effect/Schema";
 import * as z from "zod";
@@ -144,19 +145,40 @@ const parseInput = <A>(schema: Schema.Codec<A, unknown>, value: A): A => {
 const initialReadAttempts = 8;
 const retryDelay = (attempt: number) => Math.min(250 * 2 ** attempt, 5_000);
 const parseKey = (key: string) => parseInput(appStorageKeyNameSchema, key);
+async function storageCall<A>(operation: () => Promise<A>): Promise<A> {
+  try {
+    return await restoringAppError(operation);
+  } catch (cause) {
+    if (cause instanceof AppStorageError) throw cause;
+    throw new AppStorageError("unavailable", { cause });
+  }
+}
 function client(raw: AppStorageWire): AppStorage {
-  const read = async (key: string) => unwrap(await raw.read(parseKey(key)));
+  const read = async (key: string) =>
+    unwrap(await storageCall(() => raw.read(parseKey(key))));
   return {
     read,
     write: async (input) =>
-      unwrap(await raw.write(parseInput(appStorageWriteSchema, input))),
+      unwrap(
+        await storageCall(() =>
+          raw.write(parseInput(appStorageWriteSchema, input)),
+        ),
+      ),
     reset: async (input) =>
-      unwrap(await raw.reset(parseInput(appStorageResetSchema, input))),
+      unwrap(
+        await storageCall(() =>
+          raw.reset(parseInput(appStorageResetSchema, input)),
+        ),
+      ),
     claim: async (input) =>
-      unwrap(await raw.claim(parseInput(appStorageClaimSchema, input))),
+      unwrap(
+        await storageCall(() =>
+          raw.claim(parseInput(appStorageClaimSchema, input)),
+        ),
+      ),
     async watch(input) {
       const key = parseKey(input);
-      const handle = await raw.openEvents(key);
+      const handle = await storageCall(() => raw.openEvents(key));
       let closed = false;
       let failed: AppStorageError | undefined;
       const failureListeners = new Set<(cause: AppStorageError) => void>();

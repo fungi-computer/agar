@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.45.12",
+  "version": "0.45.13",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
@@ -21,6 +21,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./app-host": {
+      "types": "./dist/app-host.d.ts",
+      "import": "./dist/app-host.js"
     },
     "./host": {
       "types": "./dist/host.d.ts",
