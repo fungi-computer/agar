@@ -1,5 +1,17 @@
 # @fungi.computer/agar
 
+## 0.45.11
+
+### Patch Changes
+
+- Changes since 0.45.10:
+
+  - perf(agar): keep the http failure status table out of page first views
+  - fix(darkroom): state each media host failure by a closed reason
+
+- @fungi.computer/approvals@0.6.5
+  - @fungi.computer/puffball@0.26.4
+
 ## 0.45.10
 
 ### Patch Changes

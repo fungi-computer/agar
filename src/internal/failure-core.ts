@@ -257,6 +257,19 @@ export const appFailureReasons = [
   "bazaar_checkout_open",
   "bazaar_seller_not_ready",
   "bazaar_owner_required",
+  "media_composition_unavailable",
+  "media_format_mismatch",
+  "media_permission_unchecked",
+  "media_save_failed",
+  "media_estimate_failed",
+  "media_spending_unchecked",
+  "media_spending_unrecorded",
+  "media_billing_unavailable",
+  "media_output_unusable",
+  "media_output_unretained",
+  "media_operation_unresolved",
+  "media_in_progress",
+  "media_interrupted",
 ] as const;
 /** One cause understood by hosts, the App bridge and Caps. */
 export type AppFailureReason = (typeof appFailureReasons)[number];
@@ -284,6 +297,19 @@ export const hostOwnedReasons = [
   "bazaar_checkout_open",
   "bazaar_seller_not_ready",
   "bazaar_owner_required",
+  "media_composition_unavailable",
+  "media_format_mismatch",
+  "media_permission_unchecked",
+  "media_save_failed",
+  "media_estimate_failed",
+  "media_spending_unchecked",
+  "media_spending_unrecorded",
+  "media_billing_unavailable",
+  "media_output_unusable",
+  "media_output_unretained",
+  "media_operation_unresolved",
+  "media_in_progress",
+  "media_interrupted",
 ] as const satisfies readonly AppFailureReason[];
 
 /** Whether only a host may state this reason. */
@@ -310,6 +336,7 @@ const describedAppErrorSchema = /* @__PURE__ */ z.lazy(() =>
     retryable: z.boolean(),
     need: z.string().optional(),
     reason: z.string().optional(),
+    detail: z.string().optional(),
     ref: z.string().optional(),
     where: z.unknown().optional(),
     approval: z.unknown().optional(),
@@ -345,8 +372,9 @@ export type AppErrorOptions = {
   readonly ref?: string;
   /**
    * One plain sentence a Computer host stated for its own failure, such as a
-   * boot failure. Only Computer chrome words it (`describeComputerRefusal`);
-   * generic App error copy never shows it.
+   * boot failure. It crosses to App copy: Computer chrome
+   * (`describeComputerRefusal`) and `describeAppError` both word it, and each
+   * surface renders one of them, so the person reads it once.
    */
   readonly detail?: string;
   /** For `binding_reply_invalid`: which connection, method and field. */
@@ -744,11 +772,13 @@ export function describeAppError(
     const gitStorage = appGitStorageUsageSchema.safeParse(error.gitStorage);
     const ref = referenceSchema.safeParse(error.ref);
     const need = needSchema.safeParse(error.need);
+    const detail = sentenceSchema.safeParse(error.detail);
     const stated = describableFailureSchema.safeParse({
       reason: error.reason,
       retryable: error.retryable,
       ...(ref.success && { ref: ref.data }),
       ...(need.success && { need: need.data }),
+      ...(detail.success && { detail: detail.data }),
       ...(where.success && { where: where.data }),
       ...(approval.success && { approval: approval.data }),
       ...(gitStorage.success && { gitStorage: gitStorage.data }),
@@ -935,6 +965,19 @@ const additionalReasonCodes = {
   bazaar_checkout_open: "CONFLICT",
   bazaar_seller_not_ready: "HOST_UNSUPPORTED",
   bazaar_owner_required: "CAPABILITY_DENIED",
+  media_composition_unavailable: "HOST_UNSUPPORTED",
+  media_format_mismatch: "HOST_FAILURE",
+  media_permission_unchecked: "HOST_FAILURE",
+  media_save_failed: "HOST_FAILURE",
+  media_estimate_failed: "HOST_FAILURE",
+  media_spending_unchecked: "HOST_FAILURE",
+  media_spending_unrecorded: "HOST_FAILURE",
+  media_billing_unavailable: "HOST_FAILURE",
+  media_output_unusable: "HOST_FAILURE",
+  media_output_unretained: "HOST_FAILURE",
+  media_operation_unresolved: "HOST_FAILURE",
+  media_in_progress: "HOST_FAILURE",
+  media_interrupted: "HOST_FAILURE",
 } as const satisfies Record<
   Exclude<AppFailureReason, (typeof codeReasons)[AppErrorCode]>,
   AppErrorCode
@@ -1155,6 +1198,64 @@ const specificCopy = {
     title: "Owner needed",
     message:
       "Only a Team owner can manage subscriptions. Ask an owner to open Billing.",
+  },
+  media_composition_unavailable: {
+    title: "Composition unavailable",
+    message: "Saved-media composition is unavailable on this media host.",
+  },
+  media_format_mismatch: {
+    title: "Wrong image format",
+    message:
+      "Media provider did not return the requested image format; nothing was saved. Start a new request.",
+  },
+  media_permission_unchecked: {
+    title: "Permission not checked",
+    message: "Media permission could not be checked; try again.",
+  },
+  media_save_failed: {
+    title: "Couldn't save",
+    message:
+      "Media generated an image but could not save it; retry this request to save the retained result.",
+  },
+  media_estimate_failed: {
+    title: "Couldn't estimate",
+    message:
+      "Media could not prepare the image inputs or estimate their cost; check the reference files and retry.",
+  },
+  media_spending_unchecked: {
+    title: "Spending limit not checked",
+    message: "Couldn't check today's spending limit. Try again.",
+  },
+  media_spending_unrecorded: {
+    title: "Spending not recorded",
+    message: "Couldn't record this generation's spending. Retry this request.",
+  },
+  media_billing_unavailable: {
+    title: "Billing unavailable",
+    message: "Media billing is unavailable; retry this request.",
+  },
+  media_output_unusable: {
+    title: "Unusable image",
+    message:
+      "Media provider returned an unusable image; start a new request only after checking provider status.",
+  },
+  media_output_unretained: {
+    title: "Couldn't keep the result",
+    message: "Media generated output could not be retained or read; try again.",
+  },
+  media_operation_unresolved: {
+    title: "Generation unresolved",
+    message: "Media operation is unresolved; try again.",
+  },
+  media_in_progress: {
+    title: "Still generating",
+    message:
+      "Media generation is still in progress; retry this request to check its durable result.",
+  },
+  media_interrupted: {
+    title: "Generation interrupted",
+    message:
+      "Media generation was interrupted before completion; start a new request.",
   },
 } satisfies Partial<Record<AppFailureReason, CopyEntry>>;
 

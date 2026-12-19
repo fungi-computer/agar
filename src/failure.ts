@@ -30,6 +30,8 @@ export {
   appBackendRefusalSchema,
   reportFailureAt,
   appErrorData,
+  fromData as appFailureFromData,
+  toAppError as appFailureToError,
   type UiFailure,
   decodeFailure,
 } from "./internal/failure-core.js";

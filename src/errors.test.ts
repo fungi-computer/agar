@@ -821,3 +821,19 @@ it("reads a request the host refused in its stated reason, never as our bug", as
   expect(reported).not.toHaveBeenCalled();
   reported.mockRestore();
 });
+
+it("says a Computer's own refusal sentence once it crosses as an AppError", () => {
+  expect(
+    describeAppError(
+      new AppError("The Computer refused", {
+        code: "COMPUTER_REFUSED",
+        retryable: false,
+        reason: "computer_refused",
+        detail: "The disk is locked by another save.",
+      }),
+    ),
+  ).toMatchObject({
+    title: "Computer refused the request",
+    message: "The disk is locked by another save.",
+  });
+});

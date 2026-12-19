@@ -182,6 +182,19 @@ readonly reason:
   | "bazaar_checkout_open"
   | "bazaar_seller_not_ready"
   | "bazaar_owner_required"
+  | "media_composition_unavailable"
+  | "media_format_mismatch"
+  | "media_permission_unchecked"
+  | "media_save_failed"
+  | "media_estimate_failed"
+  | "media_spending_unchecked"
+  | "media_spending_unrecorded"
+  | "media_billing_unavailable"
+  | "media_output_unusable"
+  | "media_output_unretained"
+  | "media_operation_unresolved"
+  | "media_in_progress"
+  | "media_interrupted"
   | AppDeliveryRefusalReason
   | undefined;
 ```
@@ -1453,8 +1466,9 @@ readonly optional detail?: string;
 ```
 
 One plain sentence a Computer host stated for its own failure, such as a boot
-failure. Only Computer chrome words it (`describeComputerRefusal`); generic App
-error copy never shows it.
+failure. It crosses to App copy: Computer chrome (`describeComputerRefusal`) and
+`describeAppError` both word it, and each surface renders one of them, so the
+person reads it once.
 
 ##### where?
 
@@ -4428,7 +4442,20 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "bazaar_subscription_exists"
      | "bazaar_checkout_open"
      | "bazaar_seller_not_ready"
-     | "bazaar_owner_required", unknown, $ZodTypeInternals<
+     | "bazaar_owner_required"
+     | "media_composition_unavailable"
+     | "media_format_mismatch"
+     | "media_permission_unchecked"
+     | "media_save_failed"
+     | "media_estimate_failed"
+     | "media_spending_unchecked"
+     | "media_spending_unrecorded"
+     | "media_billing_unavailable"
+     | "media_output_unusable"
+     | "media_output_unretained"
+     | "media_operation_unresolved"
+     | "media_in_progress"
+     | "media_interrupted", unknown, $ZodTypeInternals<
      | "unavailable"
      | "command_access"
      | "authority_error"
@@ -4500,7 +4527,20 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "bazaar_subscription_exists"
      | "bazaar_checkout_open"
      | "bazaar_seller_not_ready"
-    | "bazaar_owner_required", unknown>>>;
+     | "bazaar_owner_required"
+     | "media_composition_unavailable"
+     | "media_format_mismatch"
+     | "media_permission_unchecked"
+     | "media_save_failed"
+     | "media_estimate_failed"
+     | "media_spending_unchecked"
+     | "media_spending_unrecorded"
+     | "media_billing_unavailable"
+     | "media_output_unusable"
+     | "media_output_unretained"
+     | "media_operation_unresolved"
+     | "media_in_progress"
+    | "media_interrupted", unknown>>>;
   ref: ZodOptional<ZodType<string, unknown, $ZodTypeInternals<string, unknown>>>;
 }, $strict>;
 ```

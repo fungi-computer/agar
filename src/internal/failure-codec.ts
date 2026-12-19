@@ -92,6 +92,19 @@ const failureStatuses = {
   bazaar_checkout_open: 409,
   bazaar_seller_not_ready: 409,
   bazaar_owner_required: 403,
+  media_composition_unavailable: 503,
+  media_format_mismatch: 503,
+  media_permission_unchecked: 503,
+  media_save_failed: 503,
+  media_estimate_failed: 503,
+  media_spending_unchecked: 503,
+  media_spending_unrecorded: 503,
+  media_billing_unavailable: 503,
+  media_output_unusable: 503,
+  media_output_unretained: 503,
+  media_operation_unresolved: 503,
+  media_in_progress: 409,
+  media_interrupted: 503,
 } as const satisfies Record<AppFailureReason, number>;
 
 /**

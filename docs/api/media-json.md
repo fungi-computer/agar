@@ -688,7 +688,20 @@ const mediaGenerationJsonOutcomeSchema: Union<
             | "bazaar_subscription_exists"
             | "bazaar_checkout_open"
             | "bazaar_seller_not_ready"
-            | "bazaar_owner_required";
+            | "bazaar_owner_required"
+            | "media_composition_unavailable"
+            | "media_format_mismatch"
+            | "media_permission_unchecked"
+            | "media_save_failed"
+            | "media_estimate_failed"
+            | "media_spending_unchecked"
+            | "media_spending_unrecorded"
+            | "media_billing_unavailable"
+            | "media_output_unusable"
+            | "media_output_unretained"
+            | "media_operation_unresolved"
+            | "media_in_progress"
+            | "media_interrupted";
           ref?: string;
         },
         unknown
@@ -837,7 +850,20 @@ const mediaGenerationJsonReplySchema: Union<readonly [Union<readonly [Struct<{
         | "bazaar_subscription_exists"
         | "bazaar_checkout_open"
         | "bazaar_seller_not_ready"
-        | "bazaar_owner_required";
+        | "bazaar_owner_required"
+        | "media_composition_unavailable"
+        | "media_format_mismatch"
+        | "media_permission_unchecked"
+        | "media_save_failed"
+        | "media_estimate_failed"
+        | "media_spending_unchecked"
+        | "media_spending_unrecorded"
+        | "media_billing_unavailable"
+        | "media_output_unusable"
+        | "media_output_unretained"
+        | "media_operation_unresolved"
+        | "media_in_progress"
+        | "media_interrupted";
      ref?: string;
   }, unknown>;
 }>]>, declare<Readonly<{
