@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.45.8
+
+### Patch Changes
+
+- Changes since 0.45.7:
+
+  - fix(hub): state a hub app surface failure's reason and ref, never host
+    silence
+
 ## 0.45.7
 
 ### Patch Changes

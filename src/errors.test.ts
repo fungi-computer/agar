@@ -730,6 +730,40 @@ it("names the App and capability when its binding needs approval", async () => {
   });
 });
 
+it("keeps the ref a host already logged for its own crash, reporting nothing again", async () => {
+  const reported = vi
+    .spyOn(console, "error")
+    .mockImplementation(() => undefined);
+  const failure = await readAppFailure(
+    AppFailureCodec.toResponse({
+      reason: "internal",
+      retryable: false,
+      ref: "a849c7b2-5d3e-4f1a-9b6c-0e2d4f6a8b1c",
+      stage: "request",
+    }),
+  );
+  expect(failure).toMatchObject({
+    reason: "internal",
+    ref: "a849c7b2-5d3e-4f1a-9b6c-0e2d4f6a8b1c",
+  });
+  expect(describeAppError(failure).message).toBe(
+    "The App host hit a bug of its own on this request. That's our bug, ref a849c7b2-5d3e-4f1a-9b6c-0e2d4f6a8b1c.",
+  );
+  expect(reported).not.toHaveBeenCalled();
+  reported.mockRestore();
+});
+
+it("says only what is known about a host failure that states no reason", () => {
+  expect(
+    describeAppError(
+      new AppError("private host text", {
+        code: "HOST_FAILURE",
+        retryable: false,
+      }),
+    ).message,
+  ).toBe("The host couldn't finish this request and didn't say why.");
+});
+
 it("describes an unimplemented host binding without a host failure or retry", async () => {
   const failure = await readAppFailure(
     Response.json(

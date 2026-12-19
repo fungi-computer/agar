@@ -527,10 +527,11 @@ const errorCopy = {
     message: "Reopen the App to connect again.",
     action: "reconnect",
   },
+  // A code with no stated reason: say only what is known, never that the
+  // host went silent (it answered) or that a reload will help.
   HOST_FAILURE: {
     title: "Couldn't complete the request",
-    message:
-      "The host stopped answering. Reopen the App or reload the workspace.",
+    message: "The host couldn't finish this request and didn't say why.",
   },
   HOST_UNSUPPORTED: {
     title: "Not available here",
