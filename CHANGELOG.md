@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.45.5
+
+### Patch Changes
+
+- Changes since 0.45.4:
+
+  - fix(hub): refuse oversized Git blobs before reading their bodies
+
 ## 0.45.4
 
 ### Patch Changes

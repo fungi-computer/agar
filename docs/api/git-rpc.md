@@ -8,6 +8,77 @@
 
 # git-rpc
 
+## Classes
+
+### AppGitBlobTooLargeError
+
+The signed blob reader rejected the reply before transferring its body.
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new AppGitBlobTooLargeError(message?): AppGitBlobTooLargeError;
+```
+
+###### Parameters
+
+| Parameter  | Type     |
+| ---------- | -------- |
+| `message?` | `string` |
+
+###### Returns
+
+[`AppGitBlobTooLargeError`](#appgitblobtoolargeerror)
+
+###### Inherited from
+
+```ts
+Error.constructor;
+```
+
+##### Constructor
+
+```ts
+new AppGitBlobTooLargeError(message?, options?): AppGitBlobTooLargeError;
+```
+
+###### Parameters
+
+| Parameter  | Type           |
+| ---------- | -------------- |
+| `message?` | `string`       |
+| `options?` | `ErrorOptions` |
+
+###### Returns
+
+[`AppGitBlobTooLargeError`](#appgitblobtoolargeerror)
+
+###### Inherited from
+
+```ts
+Error.constructor;
+```
+
+#### Properties
+
+##### name
+
+```ts
+readonly name: "AppGitBlobTooLargeError" = "AppGitBlobTooLargeError";
+```
+
+###### Overrides
+
+```ts
+Error.name;
+```
+
 ## Type Aliases
 
 ### NativeGitOperation
@@ -47,6 +118,9 @@ type AppGitStorageResult =
   | Readonly<{
       kind: "value";
       value: NativeGitResult;
+    }>
+  | Readonly<{
+      kind: "blob_too_large";
     }>
   | Readonly<{
       kind: "git_storage_full";
@@ -389,6 +463,8 @@ const appGitStorageResultSchema: ZodDiscriminatedUnion<[ZodObject<{
      hash: ZodString;
   }, $strict>>)[]>;
 }, $strict>, ZodObject<{
+  kind: ZodLiteral<"blob_too_large">;
+}, $strict>, ZodObject<{
   kind: ZodLiteral<"git_storage_full">;
   usage: ZodObject<{
      usedBytes: ZodNumber;
@@ -398,7 +474,7 @@ const appGitStorageResultSchema: ZodDiscriminatedUnion<[ZodObject<{
 }, $strict>], "kind">;
 ```
 
-A storage refusal is data before native RPC can discard Error properties.
+Preserve typed refusals before native RPC can discard Error properties.
 
 ## Functions
 
@@ -503,7 +579,7 @@ conversion.
 function captureAppGitStorageResult(run): Promise<AppGitStorageResult>;
 ```
 
-Capture only the typed quota refusal; unrelated failures retain their cause.
+Only blob size and storage quota refusals cross as data.
 
 #### Parameters
 
