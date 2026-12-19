@@ -6,6 +6,7 @@ import {
   rpcVoid,
 } from "./internal/rpc-contract.js";
 import * as z from "zod";
+import { EventSource } from "eventsource";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type {
@@ -19,6 +20,7 @@ import {
   type AppFileWrite,
 } from "./files.js";
 import { restoringAppError } from "./internal/app-error-restore.js";
+import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 import { reportCatchFailure } from "./failure.js";
 import {
   AppError,
@@ -55,17 +57,35 @@ export const computerListingSchema = /* @__PURE__ */ Schema.Struct({
 
 export type ComputerListing = Schema.Schema.Type<typeof computerListingSchema>;
 
+/**
+ * A live object capability carrying the selected Computer's file change
+ * stream, adapted to Fetch so it can drive an `EventSource`. The stream says
+ * only that the files changed (a revision number), never which ones.
+ */
+export type ComputerFileChangesHandle = Disposable & {
+  /** Forward one `EventSource` request to the host's change stream. */
+  fetch(request: Request): Promise<Response>;
+  /** Release the change stream's underlying object capability. */
+  close(): Promise<void>;
+};
+
 export const computerList: CapabilityContract<{
   list(input: {
     path: string;
     limit: number;
     offset: number;
   }): Promise<ComputerListing>;
+  /**
+   * Open the Computer's file change stream. Optional: a host without one
+   * leaves it out, and its Apps re-read on focus instead.
+   */
+  changes?(): Promise<ComputerFileChangesHandle>;
 }> = /* @__PURE__ */ defineCapability(
   "computer.list",
   1,
   /* @__PURE__ */ z.lazy(() =>
     rpcHandleSchema({
+      changes: rpcMethod(rpcFetchHandleSchema).optional(),
       list: rpcMethod(
         rpcDataSchema(
           z
@@ -78,6 +98,121 @@ export const computerList: CapabilityContract<{
     }),
   ),
 );
+
+const computerFileRevisionSchema = /* @__PURE__ */ Schema.Struct({
+  revision: Schema.Number,
+});
+
+/**
+ * How long a view waits before it asks once more after the Computer answered
+ * busy (429): longer than one server wait, so the caller's own parked waits
+ * have ended by then.
+ */
+const computerFilesBusyRetryMs = 25_000;
+
+/**
+ * Hear the selected Computer's files change, from any door (an Agent's file
+ * tool, a command, another App). `changed` runs on each new revision after the
+ * first; a reconnect that missed changes counts as one. A host without a
+ * change stream, or one that refuses it, stays quiet: the caller keeps its own
+ * re-read on focus. A busy Computer (429) is asked once more 25 s later;
+ * a second refusal stops. Returns the function that stops watching.
+ */
+export function watchComputerFiles(
+  capabilities: CapabilityDirectory,
+  changed: () => void,
+): () => void {
+  if (!capabilities.has(computerList)) return () => undefined;
+  let stopped = false;
+  let events: EventSource | undefined;
+  let handle: ComputerFileChangesHandle | undefined;
+  let seen: number | undefined;
+  let busyRetried = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  const release = (opened: ComputerFileChangesHandle) => {
+    void opened
+      .close()
+      .catch((cause: unknown) => {
+        reportCatchFailure("computer.changes.close", cause);
+      })
+      .finally(() => {
+        opened[Symbol.dispose]();
+      });
+  };
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(retry);
+    events?.close();
+    if (handle !== undefined) release(handle);
+  };
+  const connect = (opened: ComputerFileChangesHandle) => {
+    if (stopped) return;
+    const source = new EventSource(
+      "https://computer-files.fungi.invalid/events",
+      {
+        fetch: async (url, init) => {
+          const response = await opened.fetch(new Request(url, init));
+          if (!response.ok) {
+            if (response.status === 429 && !busyRetried) {
+              // Busy: this caller's earlier waits still hold its slots.
+              // Ask once more after they have ended.
+              busyRetried = true;
+              source.close();
+              retry = setTimeout(() => {
+                connect(opened);
+              }, computerFilesBusyRetryMs);
+            } else {
+              // No stream here (an older host) or a refusal: stop retrying.
+              stop();
+            }
+            throw new AppError("Computer file changes are unavailable", {
+              code: "CAPABILITY_DENIED",
+              retryable: false,
+            });
+          }
+          return response;
+        },
+      },
+    );
+    events = source;
+    source.addEventListener("revision", (event) => {
+      const decoded = Schema.decodeUnknownOption(
+        Schema.fromJsonString(computerFileRevisionSchema),
+      )(event.data);
+      if (Option.isNone(decoded)) return;
+      const { revision } = decoded.value;
+      if (seen !== undefined && revision !== seen) changed();
+      seen = revision;
+    });
+  };
+  // Reach the handle inside the promise: a host that refuses it then reports
+  // like a refused stream, and never throws into the caller (a React effect).
+  void Promise.resolve()
+    .then(() => {
+      const list = capabilities.require(computerList);
+      return list.changes === undefined ? undefined : list.changes();
+    })
+    .then((opened) => {
+      // A host with no change stream: the caller's re-read on focus stands in.
+      if (opened === undefined) return;
+      // Stopped while the stream was opening: release it unused.
+      if (stopped) {
+        release(opened);
+        return;
+      }
+      handle = opened;
+      connect(opened);
+    })
+    .catch((cause: unknown) => {
+      // A host that offers no change stream refuses it; the caller's re-read
+      // on focus stands in. Anything else is a real failure to report.
+      if (cause instanceof AppError && cause.code === "CAPABILITY_DENIED")
+        return;
+      reportCatchFailure("computer.changes.open", cause);
+    });
+  return stop;
+}
 
 export const computerRuntimeStateSchema = /* @__PURE__ */ Schema.Union([
   /* @__PURE__ */ Schema.Struct({

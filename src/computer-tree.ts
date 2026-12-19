@@ -1,6 +1,16 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { computerList, type ComputerListing } from "./computer.js";
+import {
+  computerList,
+  watchComputerFiles,
+  type ComputerListing,
+} from "./computer.js";
 import { capabilityQuery, queryKeys } from "./query.js";
 import { useComputerId } from "./react.js";
 import type { AppRoot } from "./root.js";
@@ -230,6 +240,28 @@ export function useComputerTreePages({
       queryKey: queryKeys.of(app, "tree", version),
     });
   };
+  // Files change from other doors too: an Agent's file tool, a command, another
+  // App. Re-read the shown listings when the Computer says so, and, for a host
+  // without a change stream, whenever the person comes back to this window.
+  useEffect(() => {
+    if (computerId === null) return;
+    const reread = () => {
+      void client.invalidateQueries({
+        queryKey: queryKeys.of(app, "tree", version),
+      });
+    };
+    const stop = watchComputerFiles(app.capabilities, reread);
+    const returned = () => {
+      if (document.visibilityState === "visible") reread();
+    };
+    globalThis.addEventListener("focus", returned);
+    document.addEventListener("visibilitychange", returned);
+    return () => {
+      stop();
+      globalThis.removeEventListener("focus", returned);
+      document.removeEventListener("visibilitychange", returned);
+    };
+  }, [app, client, computerId, version]);
   /** A directory was moved or deleted: stop listing it, and re-read the rest. */
   const forget = (path: string) => {
     const gone = path.replace(/\/+$/, "");

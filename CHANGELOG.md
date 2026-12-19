@@ -1,5 +1,18 @@
 # @fungi.computer/agar
 
+## 0.45.9
+
+### Patch Changes
+
+- Changes since 0.45.8:
+
+  - fix(agar): reach the Computer list handle inside the watcher's promise
+  - fix(agar): ask a busy Computer for file changes once more later
+  - fix(oyster): tell an open Explorer when its Computer's files change
+
+- @fungi.computer/approvals@0.6.4
+  - @fungi.computer/puffball@0.26.3
+
 ## 0.45.8
 
 ### Patch Changes
