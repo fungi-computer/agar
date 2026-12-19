@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.45.7
+
+### Patch Changes
+
+- Changes since 0.45.6:
+
+  - fix(agar): let a released handle's own refusal win over DISCONNECTED
+  - fix(hub): state refused app method calls instead of sealing them as bugs
+  - fix(trellis): keep Retry working after permissions are approved
+  - fix(agar): word an app failure's real cause on the page
+
 ## 0.45.6
 
 ### Patch Changes

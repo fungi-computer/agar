@@ -897,9 +897,9 @@ function readAppFailure(response): Promise<AppError>;
 
 The failure a non-ok App backend response states. A host body naming a closed
 reason (and its log ref) becomes an `AppError` carrying both, so
-`describeAppError` words the real cause; a body that names none still says which
-status the backend answered. The one place a response turns into an App failure:
-callers do not word it themselves.
+`describeAppError` words the real cause; a body that names none is our bug,
+sealed as `internal` with a fresh, reported ref. The one place a response turns
+into an App failure: callers do not word it themselves.
 
 #### Parameters
 

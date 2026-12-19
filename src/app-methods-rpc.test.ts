@@ -38,3 +38,33 @@ it("keeps a pending delivery's cause when an App method failure crosses RPC", as
     port2.close();
   }
 });
+
+/** A host whose raw stub, with no capability schema, refuses on a deadline. */
+class TimedOutHost extends RpcTarget {
+  read(): Promise<string> {
+    return Promise.reject(
+      new AppError("private host diagnostic", {
+        code: "TIMEOUT",
+        retryable: false,
+        reason: "timed_out",
+      }),
+    );
+  }
+}
+
+it("words an AppError's stated cause after Cap'n Web drops its class and name", async () => {
+  const { port1, port2 } = new MessageChannel();
+  newMessagePortRpcSession(port1, new TimedOutHost());
+  const stub = newMessagePortRpcSession<TimedOutHost>(port2);
+  try {
+    const failure = await stub.read().catch((cause: unknown) => cause);
+    expect(failure).not.toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ name: "Error", reason: "timed_out" });
+    expect(describeAppError(failure).message).toBe(
+      "The App took too long to answer. Its result isn't known; check before you retry.",
+    );
+  } finally {
+    port1.close();
+    port2.close();
+  }
+});

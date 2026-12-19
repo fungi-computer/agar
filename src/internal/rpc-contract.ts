@@ -1,6 +1,45 @@
 import * as z from "zod";
 import { AppError } from "../errors.js";
-import { disposeRpcValue } from "./rpc-disposal.js";
+import { disposeRpcValue, isDisposedRpcValue } from "./rpc-disposal.js";
+
+/** What a call on a released handle says: the grant it came from was replaced. */
+function retiredHandle(cause?: unknown) {
+  return new AppError("The app's permissions changed while this was running", {
+    cause,
+    code: "DISCONNECTED",
+    retryable: true,
+  });
+}
+
+/** What a Cap'n Web call resolves with, before the method's decoder runs. */
+type RawReply = NonNullable<unknown> | null | undefined;
+
+/**
+ * Bind a method to its receiver. When the receiver has been released (a
+ * permission change replaces every grant) and the call fails without stating
+ * its own cause, it rejects as DISCONNECTED rather than with the transport's
+ * "already disposed" error. The call is always made first, so an owner that
+ * answers a released handle with a specific refusal keeps that refusal.
+ */
+function whileCurrent(
+  receiver: WeakKey,
+  method: (...args: never[]) => PromiseLike<RawReply>,
+): (...args: never[]) => Promise<RawReply> {
+  return async (...args) => {
+    try {
+      return await method.apply(receiver, args);
+    } catch (cause) {
+      if (isDisposedRpcValue(receiver) && !statedCause.safeParse(cause).success)
+        throw retiredHandle(cause);
+      throw cause;
+    }
+  };
+}
+
+const rawMethod = z.function({ output: z.custom<PromiseLike<RawReply>>() });
+
+/** A refusal that names its own cause, such as `revoked`; it is never replaced. */
+const statedCause = z.object({ code: z.string() });
 
 /** Cap'n Web stubs are callable proxies, not records. Select only owner methods
  * and bind their receiver before the maintained function schemas wrap them. */
@@ -24,7 +63,7 @@ export function rpcHandleSchema<S extends z.ZodRawShape>(methods: S) {
       Object.entries(received).flatMap(([name, method]) =>
         method === undefined
           ? []
-          : [[name, z.function().parse(method).bind(receiver)]],
+          : [[name, whileCurrent(receiver, rawMethod.parse(method))]],
       ),
     );
     return {

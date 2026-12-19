@@ -86,6 +86,19 @@ const failureStatuses = {
   not_found: 404,
 } as const satisfies Record<AppFailureReason, number>;
 
+/**
+ * The failure an HTTP body states, already reported by the host that wrote
+ * it; null when the body states none. Its copy is derived locally from the
+ * reason: remote prose is never trusted.
+ */
+export function statedHttpFailure(body: unknown): AppFailureWire | null {
+  const parsed = httpSchema.safeParse(body);
+  if (!parsed.success) return null;
+  const { error: publicCopy, ...failure } = parsed.data;
+  void publicCopy;
+  return failure;
+}
+
 /** One owner for data, HTTP, bounded RPC messages and first-boundary correlation. */
 export const AppFailureCodec = {
   /** Validate a failure before passing its data to another owner. */
@@ -118,12 +131,11 @@ export const AppFailureCodec = {
   /** Decode an HTTP failure, sealing malformed replies as internal failures. */
   async fromResponse(response: Response): Promise<AppFailureWire> {
     try {
-      const parsed = httpSchema.safeParse(await response.json());
-      if (!parsed.success)
-        return reportFailureAt(null, parsed.error, "failure.http");
-      const { error: publicCopy, ...failure } = parsed.data;
-      void publicCopy; // Copy is derived locally from the reason; never trust remote prose.
-      return failure;
+      const body: unknown = await response.json();
+      return (
+        statedHttpFailure(body) ??
+        reportFailureAt(null, httpSchema.safeParse(body).error, "failure.http")
+      );
     } catch (cause) {
       return reportFailureAt(null, cause, "failure.http");
     }

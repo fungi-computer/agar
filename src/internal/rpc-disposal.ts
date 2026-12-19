@@ -25,6 +25,11 @@ export function disposeRpcValue(value: unknown): void {
   }
 }
 
+/** True once {@link disposeRpcValue} has released this value. */
+export function isDisposedRpcValue(value: WeakKey): boolean {
+  return disposedValues.has(value);
+}
+
 /** Own a Cap'n Web result until its decoded data has been copied. */
 export function ownedRpcValue<T extends Partial<Disposable>>(
   value: T,

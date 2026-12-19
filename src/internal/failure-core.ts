@@ -283,9 +283,10 @@ export type AppDeliveryPending = Readonly<{
 /** The reason carried only by a delivery refusal, owned by its wire schema. */
 export type AppDeliveryRefusalReason = "capacity" | "unfunded_capacity_full";
 
+// Not keyed on `name`: Cap'n Web rebuilds a thrown AppError as a plain Error
+// that keeps its fields but not its class or name. A plain object is not one.
 const describedAppErrorSchema = /* @__PURE__ */ z.lazy(() =>
   z.object({
-    name: z.literal("AppError"),
     code: appErrorCodeSchema,
     retryable: z.boolean(),
     need: z.string().optional(),
@@ -297,9 +298,18 @@ const describedAppErrorSchema = /* @__PURE__ */ z.lazy(() =>
   }),
 );
 
+/** The presentation fields of a thrown AppError, however it was rebuilt. */
+function describedAppError(
+  cause: unknown,
+): z.output<typeof describedAppErrorSchema> | null {
+  if (!(cause instanceof Error)) return null;
+  const decoded = describedAppErrorSchema.safeParse(cause);
+  return decoded.success ? decoded.data : null;
+}
+
 /** Whether a separately bundled SDK failure has the owned presentation fields. */
 export function describesAppError(cause: unknown): boolean {
-  return describedAppErrorSchema.safeParse(cause).success;
+  return describedAppError(cause) !== null;
 }
 
 /** Required construction options for an AppError. */
@@ -416,7 +426,7 @@ type CopyEntry = ErrorCopy & Pick<ErrorDescription, "action">;
 
 /** An out-of-contract `need` is ignored rather than failing the whole description. */
 function setupNeed(value: string | undefined): string | undefined {
-  const parsed = z.string().min(1).max(80).safeParse(value);
+  const parsed = needSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
 
@@ -706,9 +716,8 @@ export function describeAppError(
   overrides?: Partial<Record<AppErrorCode, ErrorCopy>>,
   reference: "inline" | "separate" = "inline",
 ): ErrorDescription {
-  const decoded = describedAppErrorSchema.safeParse(cause);
-  if (!decoded.success) return { ...errorCopy.UNKNOWN, retryable: false };
-  const error = decoded.data;
+  const error = describedAppError(cause);
+  if (error === null) return { ...errorCopy.UNKNOWN, retryable: false };
   if (error.reason !== undefined) {
     const where = appFailureWhereSchema.safeParse(error.where);
     const approval = appApprovalRequiredSchema.safeParse(error.approval);

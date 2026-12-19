@@ -593,7 +593,7 @@ describe("a host's stated failure reason", () => {
     );
   });
 
-  it("names the status when the body states no reason, and survives non-JSON", async () => {
+  it("seals a body that states no reason as internal, reported once", async () => {
     for (const response of [
       Response.json({ error: "nope" }, { status: 502 }),
       Response.json(
@@ -602,10 +602,20 @@ describe("a host's stated failure reason", () => {
       ),
       new Response("<html>private upstream</html>", { status: 502 }),
     ]) {
-      const error = await readAppFailure(response);
-      expect(error.message).toBe("The App backend answered HTTP 502");
-      expect(error.reason).toBeUndefined();
-      expect(error.message).not.toContain("private");
+      const report = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      try {
+        const error = await readAppFailure(response);
+        expect(error.reason).toBe("internal");
+        expect(describeAppError(error).message).toMatch(
+          /^The App host hit a bug of its own on this request\. That's our bug, ref [a-f0-9-]{36}\.$/u,
+        );
+        expect(describeAppError(error).message).not.toContain("private");
+        expect(report).toHaveBeenCalledOnce();
+      } finally {
+        report.mockRestore();
+      }
     }
   });
 });
@@ -756,4 +766,24 @@ it("carries Git storage measurements through the ordinary App RPC error decoder"
     "currently uses 8388608 bytes",
   );
   expect(describeAppError(restored).action).toBe("billing");
+});
+
+it("reads a request the host refused in its stated reason, never as our bug", async () => {
+  const reported = vi
+    .spyOn(console, "error")
+    .mockImplementation(() => undefined);
+  const refused = await readAppFailure(
+    AppFailureCodec.toResponse({
+      reason: "invalid_argument",
+      retryable: false,
+    }),
+  );
+  expect(refused).toMatchObject({
+    code: "INVALID_ARGUMENT",
+    reason: "invalid_argument",
+    retryable: false,
+  });
+  expect(refused.ref).toBeUndefined();
+  expect(reported).not.toHaveBeenCalled();
+  reported.mockRestore();
 });

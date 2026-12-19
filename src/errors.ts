@@ -23,7 +23,12 @@ export type {
   ErrorDescription,
 } from "./internal/failure-core.js";
 import * as z from "zod";
-import { appBackendRefusalSchema } from "./internal/failure-core.js";
+import {
+  appBackendRefusalSchema,
+  reportFailureAt,
+  toAppError,
+} from "./internal/failure-core.js";
+import { statedHttpFailure } from "./internal/failure-codec.js";
 import {
   mediaProviderDetailMax,
   mediaProviderDiagnosticSchema,
@@ -210,8 +215,8 @@ const backendReasonCode = {
 /**
  * The failure a non-ok App backend response states. A host body naming a closed
  * reason (and its log ref) becomes an `AppError` carrying both, so
- * `describeAppError` words the real cause; a body that names none still says
- * which status the backend answered. The one place a response turns into an
+ * `describeAppError` words the real cause; a body that names none is our
+ * bug, sealed as `internal` with a fresh, reported ref. The one place a response turns into an
  * App failure: callers do not word it themselves.
  */
 export async function readAppFailure(response: Response): Promise<AppError> {
@@ -222,15 +227,24 @@ export async function readAppFailure(response: Response): Promise<AppError> {
     // A body that is not JSON states no reason.
     if (!(cause instanceof SyntaxError)) throw cause;
   }
-  const retryable = response.status >= 500;
+  const { status } = response;
+  const retryable = status >= 500;
   const stated = appBackendRefusalSchema.safeParse(body);
+  // A host's own failure (a crashed request) states its reason and the ref
+  // it already logged.
+  const coded = stated.success ? null : statedHttpFailure(body);
+  if (coded !== null) return toAppError(coded);
+  // Every host failure states its reason; one that does not is our bug,
+  // reported here once under the reference the person sees.
   if (!stated.success)
-    return new AppError(
-      `The App backend answered HTTP ${String(response.status)}`,
-      {
-        code: "HOST_FAILURE",
-        retryable,
-      },
+    return toAppError(
+      reportFailureAt(
+        null,
+        new Error(
+          `App backend answered HTTP ${String(status)} without a stated reason`,
+        ),
+        "app.http",
+      ),
     );
   const { reason, ref, where, gitStorage, approval } = stated.data;
   if (reason === "free_storage_full" && gitStorage !== undefined)
