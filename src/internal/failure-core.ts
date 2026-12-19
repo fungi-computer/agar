@@ -814,13 +814,16 @@ export function describeAppError(
 /**
  * Report safe cause facts; private diagnostics stay with the host's reporter.
  * A `subject` names the App command concerned and is printed only when it is
- * a plain `app/command` identifier, such as `app_inkcap/save`.
+ * a plain `app/command` identifier, such as `app_inkcap/save`. A denied
+ * capability is the host's answer, not a defect, so it is never reported,
+ * whether it is thrown here or rebuilt by Cap'n Web from a host's refusal.
  */
 export function reportCatchFailure(
   operation: string,
   cause: unknown,
   subject?: string,
 ): void {
+  if (describedAppError(cause)?.code === "CAPABILITY_DENIED") return;
   const plainSubject = z
     .string()
     .regex(/^[\w.-]{1,160}\/[\w.-]{1,160}$/u)

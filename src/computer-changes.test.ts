@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { newMessagePortRpcSession, RpcTarget } from "@fungi.computer/capnweb";
 import { createCapabilityRegistry } from "./capabilities.js";
 import { AppError } from "./errors.js";
 import {
@@ -154,25 +155,41 @@ describe("Computer file changes", () => {
     });
   });
 
-  it("treats a host that refuses the stream as having none", async () => {
-    const registry = createCapabilityRegistry();
-    registry.provide(computerList, {
-      list: () => Promise.reject(new Error("unexpected list")),
-      changes: () =>
-        Promise.reject(
-          new AppError("This host has no file change stream", {
-            code: "CAPABILITY_DENIED",
-            retryable: false,
-          }),
-        ),
-    });
-    let heard = 0;
-    const stop = watchComputerFiles(registry, () => {
-      heard += 1;
-    });
-    await settle();
-    expect(heard).toBe(0);
-    stop();
+  it("stays quiet where the host refuses the stream across RPC", async () => {
+    const errors = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    // Oyster's list handle without a stream, as a Prints page reaches it.
+    class ListWithoutStream extends RpcTarget {
+      list(): Promise<never> {
+        return Promise.reject(new Error("unexpected list"));
+      }
+      changes(): never {
+        throw new AppError("This host has no file change stream", {
+          code: "CAPABILITY_DENIED",
+          retryable: false,
+        });
+      }
+    }
+    const { port1, port2 } = new MessageChannel();
+    newMessagePortRpcSession(port1, new ListWithoutStream());
+    const list = newMessagePortRpcSession<ListWithoutStream>(port2);
+    try {
+      const registry = createCapabilityRegistry();
+      registry.provide(computerList, computerList.schema.parse(list));
+      let heard = 0;
+      const stop = watchComputerFiles(registry, () => {
+        heard += 1;
+      });
+      await settle();
+      expect(heard).toBe(0);
+      expect(errors).not.toHaveBeenCalled();
+      stop();
+    } finally {
+      port1.close();
+      port2.close();
+      errors.mockRestore();
+    }
   });
 
   it("reports, never throws, when the host refuses the list handle itself", async () => {

@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { inspect } from "node:util";
 import { afterEach, expect, it, vi } from "vitest";
+import { newMessagePortRpcSession, RpcTarget } from "@fungi.computer/capnweb";
 import { AppError } from "./errors.js";
 import { reportCatchFailure } from "./failure.js";
 
@@ -101,4 +102,56 @@ it("names an AppError's closed code and a plain subject, never its message", () 
   expect(lines[1]).not.toHaveProperty("code");
   expect(lines[1]).not.toHaveProperty("subject");
   expect(JSON.stringify(report.mock.calls)).not.toContain(marker);
+});
+
+/** A host whose one method refuses the way a host without a grant does. */
+class DenyingHost extends RpcTarget {
+  changes(): Promise<void> {
+    throw new AppError(`secret ${marker}`, {
+      code: "CAPABILITY_DENIED",
+      retryable: false,
+    });
+  }
+}
+
+/** The refusal exactly as an App receives it: rebuilt by Cap'n Web. */
+async function deniedOverRpc(): Promise<Error> {
+  const { port1, port2 } = new MessageChannel();
+  newMessagePortRpcSession(port1, new DenyingHost());
+  const host = newMessagePortRpcSession<DenyingHost>(port2);
+  try {
+    await host.changes();
+  } catch (cause) {
+    if (cause instanceof Error) return cause;
+  } finally {
+    port1.close();
+    port2.close();
+  }
+  throw new Error("the host did not refuse with an Error");
+}
+
+it("keeps a denied capability quiet, local or rebuilt by Cap'n Web", async () => {
+  const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const rebuilt = await deniedOverRpc();
+  // Cap'n Web keeps the fields but not the class: the shape Prints logged.
+  expect(rebuilt).not.toBeInstanceOf(AppError);
+  expect(rebuilt).toMatchObject({ code: "CAPABILITY_DENIED" });
+  reportCatchFailure("computer.changes.open", rebuilt);
+  reportCatchFailure(
+    "computer.changes.open",
+    new AppError("The capability is not granted", {
+      code: "CAPABILITY_DENIED",
+      retryable: false,
+    }),
+  );
+  expect(report).not.toHaveBeenCalled();
+});
+
+it("still reports an Error that only claims a denial code in prose", () => {
+  const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  reportCatchFailure(
+    "fixture.read",
+    new Error("CAPABILITY_DENIED: the capability is not granted"),
+  );
+  expect(report).toHaveBeenCalledOnce();
 });

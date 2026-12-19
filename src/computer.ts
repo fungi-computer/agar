@@ -205,10 +205,8 @@ export function watchComputerFiles(
       connect(opened);
     })
     .catch((cause: unknown) => {
-      // A host that offers no change stream refuses it; the caller's re-read
-      // on focus stands in. Anything else is a real failure to report.
-      if (cause instanceof AppError && cause.code === "CAPABILITY_DENIED")
-        return;
+      // A host that offers no change stream refuses it, which the reporter
+      // keeps quiet; the caller's re-read on focus stands in.
       reportCatchFailure("computer.changes.open", cause);
     });
   return stop;

@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.45.12
+
+### Patch Changes
+
+- Changes since 0.45.11:
+
+  - fix(agar): keep a host's capability denial quiet
+
 ## 0.45.11
 
 ### Patch Changes

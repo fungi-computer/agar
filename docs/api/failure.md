@@ -727,7 +727,9 @@ function reportCatchFailure(operation, cause, subject?): void;
 
 Report safe cause facts; private diagnostics stay with the host's reporter. A
 `subject` names the App command concerned and is printed only when it is a plain
-`app/command` identifier, such as `app_inkcap/save`.
+`app/command` identifier, such as `app_inkcap/save`. A denied capability is the
+host's answer, not a defect, so it is never reported, whether it is thrown here
+or rebuilt by Cap'n Web from a host's refusal.
 
 #### Parameters
 
