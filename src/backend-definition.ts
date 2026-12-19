@@ -25,6 +25,7 @@ import {
   type AppMethodReply,
 } from "./method-refusal.js";
 
+export { AppMethodRefusal };
 export { pending, pendingSchema, type Pending } from "./pending.js";
 export type {
   AppRegionEvent,

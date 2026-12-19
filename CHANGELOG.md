@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.45.14
+
+### Patch Changes
+
+- Changes since 0.45.13:
+
+  - fix(trellis): import refusals through the backend definition
+  - fix(apps): refresh stale method selections before retrying
+
 ## 0.45.13
 
 ### Patch Changes

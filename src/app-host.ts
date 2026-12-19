@@ -12,6 +12,8 @@ export type AppInvocationOptions = {
   signal?: AbortSignal | undefined;
   refusal?: (response: Response) => Promise<void>;
   onFailure?: ((cause: unknown) => void) | undefined;
+  /** Refresh the host's selection after a 409 refusal; true permits one replay. */
+  onSelectionChanged?: (() => Promise<boolean>) | undefined;
 };
 
 export type AppBackendHostOptions = AppInvocationOptions & {
@@ -26,12 +28,15 @@ export type AppMethodsHostOptions = AppInvocationOptions & {
 };
 
 async function invoke(
-  target: AppMethodTarget,
+  resolve: () => Promise<AppMethodTarget> | AppMethodTarget,
   body: string,
   kind: "backend" | "method",
   options: AppInvocationOptions,
   signal: AbortSignal,
+  retried = false,
 ): Promise<WhistleJsonValue> {
+  signal.throwIfAborted();
+  const target = await resolve();
   signal.throwIfAborted();
   if ("early" in target) return target.early;
   const response = await fetch(target.url, {
@@ -51,13 +56,25 @@ async function invoke(
   });
   signal.throwIfAborted();
   if (!response.ok) {
-    await options.refusal?.(response);
-    if (response.status === 401 || response.status === 403)
-      throw new AppError("App permission was denied", {
-        code: "CAPABILITY_DENIED",
-        retryable: false,
-      });
-    throw await readAppFailure(response);
+    try {
+      await options.refusal?.(response);
+      if (response.status === 401 || response.status === 403)
+        throw new AppError("App permission was denied", {
+          code: "CAPABILITY_DENIED",
+          retryable: false,
+        });
+      throw await readAppFailure(response);
+    } catch (cause) {
+      if (
+        response.status === 409 &&
+        cause instanceof AppError &&
+        cause.code === "SELECTION_CHANGED" &&
+        !retried &&
+        (await options.onSelectionChanged?.())
+      )
+        return invoke(resolve, body, kind, options, signal, true);
+      throw cause;
+    }
   }
   const result = parseJsonValue(await response.json());
   signal.throwIfAborted();
@@ -79,13 +96,16 @@ export class AppBackendHost
   async request(input: string): Promise<WhistleJsonValue> {
     this.#signal.throwIfAborted();
     const body = Schema.decodeUnknownSync(Schema.String)(input);
-    const url = await this.#options.resolve(this.#signal);
-    return invoke({ url }, body, "backend", this.#options, this.#signal).catch(
-      (cause: unknown) => {
-        this.#options.onFailure?.(cause);
-        throw cause;
-      },
-    );
+    return invoke(
+      async () => ({ url: await this.#options.resolve(this.#signal) }),
+      body,
+      "backend",
+      this.#options,
+      this.#signal,
+    ).catch((cause: unknown) => {
+      this.#options.onFailure?.(cause);
+      throw cause;
+    });
   }
 }
 
@@ -105,13 +125,16 @@ export class AppMethodsHost
     this.#signal.throwIfAborted();
     const name = Schema.decodeUnknownSync(appApiMethodNameSchema)(method);
     const body = Schema.decodeUnknownSync(Schema.String)(input);
-    const target = await this.#options.resolve(name, body, this.#signal);
-    return invoke(target, body, "method", this.#options, this.#signal).catch(
-      (cause: unknown) => {
-        this.#options.onFailure?.(cause);
-        throw cause;
-      },
-    );
+    return invoke(
+      () => this.#options.resolve(name, body, this.#signal),
+      body,
+      "method",
+      this.#options,
+      this.#signal,
+    ).catch((cause: unknown) => {
+      this.#options.onFailure?.(cause);
+      throw cause;
+    });
   }
 }
 

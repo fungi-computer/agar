@@ -467,6 +467,12 @@ Re-exports [AppBackendGill](gills.md#appbackendgill)
 
 ---
 
+### AppMethodRefusal
+
+Re-exports [AppMethodRefusal](backend.md#appmethodrefusal)
+
+---
+
 ### pending
 
 Re-exports [pending](index.md#pending-1)
