@@ -574,6 +574,7 @@ const mediaGenerationJsonOutcomeSchema: Union<
                   | "timeout"
                   | "credits_exhausted"
                   | "content_refused"
+                  | "reference_refused"
                   | "invalid_input"
                   | "rate_limited"
                   | "provider_unavailable"
@@ -751,7 +752,7 @@ const mediaGenerationJsonReplySchema: Union<readonly [Union<readonly [Struct<{
      provider?:   | {
         category: ... | ... | ... | ... | ... | ...;
         code: ... | ...;
-        reason?: ... | ... | ... | ... | ... | ... | ... | ... | ...;
+        reason?: ... | ... | ... | ... | ... | ... | ... | ... | ... | ...;
         detail?: ... | ...;
       }
         | {

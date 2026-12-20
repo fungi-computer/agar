@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.45.15
+
+### Patch Changes
+
+- Changes since 0.45.14:
+
+  - fix(prints): retain failed videos and explain reference refusals
+
+- @fungi.computer/approvals@0.6.6
+  - @fungi.computer/puffball@0.26.5
+
 ## 0.45.14
 
 ### Patch Changes

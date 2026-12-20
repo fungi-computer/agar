@@ -618,6 +618,7 @@ limitBytes: number;
 type MediaProviderReason =
   | "credits_exhausted"
   | "content_refused"
+  | "reference_refused"
   | "invalid_input"
   | "rate_limited"
   | "provider_unavailable"

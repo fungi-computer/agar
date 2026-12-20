@@ -4327,6 +4327,7 @@ const mediaGenerationFailureSchema: ZodObject<{
         timeout: "timeout";
         credits_exhausted: "credits_exhausted";
         content_refused: "content_refused";
+        reference_refused: "reference_refused";
         invalid_input: "invalid_input";
         rate_limited: "rate_limited";
         provider_unavailable: "provider_unavailable";
