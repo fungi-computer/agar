@@ -364,31 +364,23 @@ const validViews = (state: {
     )
   );
 };
-const navigationStateWireSchema = Schema.Struct({
-  contractVersion: Schema.Literal(APP_NAVIGATION_CONTRACT_VERSION),
+const navigationViewsCheck = Schema.makeFilter(validViews, {
+  message: "Expected a selected view and no duplicate crumb switcher",
+});
+const navigationStateSchema = Schema.Struct({
   canGoBack: Schema.Boolean,
   canGoForward: Schema.Boolean,
   title: Schema.optional(navigationTitleSchema),
   ...navigationFields,
-}).pipe(
-  Schema.check(
-    Schema.makeFilter(validViews, {
-      message: "Expected a selected view and no duplicate crumb switcher",
-    }),
-  ),
-);
+}).pipe(Schema.check(navigationViewsCheck));
+const navigationStateWireSchema = Schema.Struct({
+  contractVersion: Schema.Literal(APP_NAVIGATION_CONTRACT_VERSION),
+  ...navigationStateSchema.fields,
+}).pipe(Schema.check(navigationViewsCheck));
 const navigationStateInputSchema = Schema.Struct({
-  canGoBack: Schema.Boolean,
-  canGoForward: Schema.Boolean,
+  ...navigationStateSchema.fields,
   title: Schema.optional(Schema.String),
-  ...navigationFields,
-}).pipe(
-  Schema.check(
-    Schema.makeFilter(validViews, {
-      message: "Expected a selected view and no duplicate crumb switcher",
-    }),
-  ),
-);
+}).pipe(Schema.check(navigationViewsCheck));
 const navigationActivationSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("view"), viewId: navigationIdSchema }),
   Schema.Struct({
@@ -694,6 +686,13 @@ function navigationOf(value: DecodedNavigation): AppNavigationState {
 export const parseNavigationState = decoder(
   navigationStateWireSchema,
   navigationOf,
+  "INVALID_ARGUMENT",
+);
+/** Shell edge: the host's decoded navigation state, or its cleared state. */
+export const parseNavigationRelay = decoder(
+  Schema.NullOr(navigationStateSchema),
+  (value): AppNavigationState | null =>
+    value === null ? null : navigationOf(value),
   "INVALID_ARGUMENT",
 );
 /** App edge: trim the title, drop an empty one, then check the wire bounds. */

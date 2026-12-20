@@ -9,6 +9,7 @@ import {
   parseContext,
   parseNavigationActivation,
   parseNavigationState,
+  parseNavigationRelay,
   parseNavigationStateInput,
   parseReady,
   parseConnect,
@@ -547,6 +548,12 @@ it("round-trips frozen v3 views and refuses ambiguous or unbounded view reports"
   expect(wire.contractVersion).toBe(3);
   const parsed = parseNavigationState(wire);
   expect(parsed).toEqual(state);
+  const relayed = parseNavigationRelay(parsed);
+  expect(relayed).toEqual(state);
+  expect(Object.isFrozen(relayed)).toBe(true);
+  expect(Object.isFrozen(relayed?.views?.[0])).toBe(true);
+  expect(parseNavigationRelay(null)).toBeNull();
+  expect(() => parseNavigationRelay(wire)).toThrow(AppError);
   expect(Object.isFrozen(parsed.views)).toBe(true);
   expect(Object.isFrozen(parsed.views?.[0])).toBe(true);
   for (const change of [
@@ -573,10 +580,14 @@ it("round-trips frozen v3 views and refuses ambiguous or unbounded view reports"
         },
       ],
     },
-  ])
+  ]) {
     expect(() => parseNavigationStateInput({ ...state, ...change })).toThrow(
       AppError,
     );
+    expect(() => parseNavigationRelay({ ...state, ...change })).toThrow(
+      AppError,
+    );
+  }
   expect(() => parseNavigationState({ ...wire, contractVersion: 2 })).toThrow(
     AppError,
   );

@@ -1259,6 +1259,127 @@ Host edge: one App report, projected without its contract version.
 
 ---
 
+### parseNavigationRelay
+
+```ts
+const parseNavigationRelay: (...a) =>
+  | Readonly<{
+  views?: readonly Readonly<{
+     id: string;
+     label: string;
+     icon?:   | "error"
+        | "write"
+        | "internet"
+        | "computer"
+        | "search"
+        | "agent"
+        | "loop"
+        | "list"
+        | "run"
+        | "read"
+        | "members"
+        | "connected"
+        | "browser"
+        | "bonsai"
+        | "prints"
+        | "inkcap"
+        | "vishnu"
+        | "generateText"
+        | "generateMedia"
+        | "buyApps"
+        | "browseBazaar"
+        | "chat"
+        | "readConversations"
+        | "listAgents"
+        | "createAgents"
+        | "sendPrompts"
+        | "stop"
+        | "working"
+        | "complete"
+        | "installApps"
+        | "restricted"
+        | "trellis"
+        | "games"
+        | "oyster"
+        | "tourtois"
+        | "allApps"
+        | "sell"
+        | "schedule"
+        | "fungi";
+     count?: number;
+     hint?: string;
+  }>[];
+  view?: string;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  title?: string;
+  crumbs?: readonly Readonly<{
+     id: string;
+     label: string;
+     siblings?: readonly Readonly<...>[];
+  }>[];
+  primary?: readonly Readonly<{
+     id: string;
+     label: string;
+     icon?: "play";
+     variant?: "primary" | "outline" | "ghost";
+     tone?: "destructive";
+     disabled?: boolean;
+     hint?: string;
+  }>[];
+  menu?: readonly Readonly<{
+     id: string;
+     label: string;
+     icon?: "play";
+     variant?: "primary" | "outline" | "ghost";
+     tone?: "destructive";
+     disabled?: boolean;
+     hint?: string;
+  }>[];
+  status?: readonly Readonly<{
+     id: string;
+     label: string;
+     presentation?: "bead";
+     tone?: "success" | "error" | "warning" | "info" | "neutral";
+  }>[];
+}>
+  | null;
+```
+
+Shell edge: the host's decoded navigation state, or its cleared state.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+\| `Readonly`\<\{ `views?`: readonly `Readonly`\<\{ `id`: `string`; `label`:
+`string`; `icon?`: \| `"error"` \| `"write"` \| `"internet"` \| `"computer"` \|
+`"search"` \| `"agent"` \| `"loop"` \| `"list"` \| `"run"` \| `"read"` \|
+`"members"` \| `"connected"` \| `"browser"` \| `"bonsai"` \| `"prints"` \|
+`"inkcap"` \| `"vishnu"` \| `"generateText"` \| `"generateMedia"` \| `"buyApps"`
+\| `"browseBazaar"` \| `"chat"` \| `"readConversations"` \| `"listAgents"` \|
+`"createAgents"` \| `"sendPrompts"` \| `"stop"` \| `"working"` \| `"complete"`
+\| `"installApps"` \| `"restricted"` \| `"trellis"` \| `"games"` \| `"oyster"`
+\| `"tourtois"` \| `"allApps"` \| `"sell"` \| `"schedule"` \| `"fungi"`;
+`count?`: `number`; `hint?`: `string`; \}\>[]; `view?`: `string`; `canGoBack`:
+`boolean`; `canGoForward`: `boolean`; `title?`: `string`; `crumbs?`: readonly
+`Readonly`\<\{ `id`: `string`; `label`: `string`; `siblings?`: readonly
+`Readonly`\<...\>[]; \}\>[]; `primary?`: readonly `Readonly`\<\{ `id`: `string`;
+`label`: `string`; `icon?`: `"play"`; `variant?`: `"primary"` \| `"outline"` \|
+`"ghost"`; `tone?`: `"destructive"`; `disabled?`: `boolean`; `hint?`: `string`;
+\}\>[]; `menu?`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`;
+`icon?`: `"play"`; `variant?`: `"primary"` \| `"outline"` \| `"ghost"`; `tone?`:
+`"destructive"`; `disabled?`: `boolean`; `hint?`: `string`; \}\>[]; `status?`:
+readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; `presentation?`:
+`"bead"`; `tone?`: `"success"` \| `"error"` \| `"warning"` \| `"info"` \|
+`"neutral"`; \}\>[]; \}\> \| `null`
+
+---
+
 ### parseNavigationStateInput
 
 ```ts

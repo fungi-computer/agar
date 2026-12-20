@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.46.4
+
+### Patch Changes
+
+- Changes since 0.46.3:
+
+  - fix(tourtois): decode child navigation with Agar's shared contract
+
+- @fungi.computer/approvals@0.6.9
+  - @fungi.computer/puffball@0.26.8
+
 ## 0.46.3
 
 ### Patch Changes

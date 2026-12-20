@@ -43,6 +43,7 @@ export {
   parseNavigation,
   parseNavigationActivation,
   parseNavigationState,
+  parseNavigationRelay,
   parseNavigationStateInput,
   parsePermissionOutcomeResult,
   parsePermissionRequest,

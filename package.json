@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.46.3",
+  "version": "0.46.4",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
@@ -222,7 +222,7 @@
     "smoke": "node test/stranger/runtime.mjs"
   },
   "dependencies": {
-    "@fungi.computer/puffball": "0.26.7",
+    "@fungi.computer/puffball": "0.26.8",
     "@fungi.computer/whistle": "0.5.0",
     "@fungi.computer/capnweb": "0.12.0-fungi.2",
     "effect": "4.0.2",
@@ -233,7 +233,7 @@
     "@fungi.computer/gills": "0.4.2",
     "@fungi.computer/cairn": "0.1.2",
     "@fungi.computer/sprite": "0.2.5",
-    "@fungi.computer/approvals": "0.6.8",
+    "@fungi.computer/approvals": "0.6.9",
     "@fungi.computer/issues": "0.4.2",
     "@fungi.computer/sigils": "0.4.1"
   },
@@ -254,7 +254,7 @@
     }
   },
   "devDependencies": {
-    "@fungi.computer/watchdog": "0.4.2",
+    "@fungi.computer/watchdog": "0.4.3",
     "@types/node": "24.13.3",
     "@types/react": "18.3.3",
     "esbuild": "0.28.2",
