@@ -1,5 +1,30 @@
 # @fungi.computer/agar
 
+## 0.46.3
+
+### Patch Changes
+
+- Changes since 0.46.2:
+
+  - fix(tooling): pack each package once for every stranger proof
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.6.8
+  - @fungi.computer/cairn@0.1.2
+  - @fungi.computer/gills@0.4.2
+  - @fungi.computer/issues@0.4.2
+  - @fungi.computer/puffball@0.26.7
+  - @fungi.computer/sigils@0.4.1
+  - @fungi.computer/sprite@0.2.5
+  - @fungi.computer/whistle@0.5.0
+
 ## 0.46.2
 
 ### Patch Changes
