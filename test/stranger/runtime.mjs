@@ -206,12 +206,18 @@ assert.deepEqual(delivered, ["push_stranger"]);
 
 const { authorMeta, messageAuthor } =
   await import("@fungi.computer/agar/agents");
-assert.deepEqual(messageAuthor(authorMeta({ id: "user_ada", name: "Ada" })), {
-  id: "user_ada",
-  name: "Ada",
-});
+assert.deepEqual(
+  messageAuthor(authorMeta({ kind: "member", id: "user_ada", name: "Ada" })),
+  {
+    kind: "member",
+    id: "user_ada",
+    name: "Ada",
+  },
+);
 assert.equal(
-  messageAuthor({ author: { id: "user_ada", name: "Ada", role: "admin" } }),
+  messageAuthor({
+    author: { kind: "member", id: "user_ada", name: "Ada", role: "admin" },
+  }),
   undefined,
 );
 

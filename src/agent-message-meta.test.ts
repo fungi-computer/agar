@@ -1,8 +1,10 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
+  authorKey,
+  authorMemberId,
   authorMeta,
-  type AuthorMeta,
+  isChannelParty,
   type FungiAuthor,
   FungiMessageMetaSchema,
   messageAuthor,
@@ -12,7 +14,12 @@ import {
 describe("Fungi message metadata", () => {
   it("retains a translated request's original identity without obscuring its author", () => {
     const meta = {
-      ...authorMeta({ id: "visitor_one", name: "Visitor" }),
+      ...authorMeta({
+        kind: "channel",
+        channel: "visitor",
+        id: "visitor_one",
+        name: "Visitor",
+      }),
       sourceRequestId: "composer-original",
     };
     expect(FungiMessageMetaSchema.parse(meta)).toEqual(meta);
@@ -30,7 +37,12 @@ describe("Fungi message metadata", () => {
   });
 
   it("reads the author the host attached", () => {
-    expect(messageAuthor({ author: { id: "user_ada", name: "Ada" } })).toEqual({
+    expect(
+      messageAuthor({
+        author: { kind: "member", id: "user_ada", name: "Ada" },
+      }),
+    ).toEqual({
+      kind: "member",
       id: "user_ada",
       name: "Ada",
     });
@@ -48,46 +60,56 @@ describe("Fungi message metadata", () => {
     for (const meta of cases) expect(messageAuthor(meta)).toBeUndefined();
   });
 
-  it("round-trips the agent kind the host stamped (another Agent's message)", () => {
-    const meta = authorMeta({
-      id: "agent_a",
-      name: "Research agent",
-      kind: "agent",
-    });
-    expect(messageAuthor(meta)).toEqual({
-      id: "agent_a",
-      name: "Research agent",
-      kind: "agent",
-    });
+  it("round-trips every author kind the host stamps", () => {
+    const authors: readonly FungiAuthor[] = [
+      { kind: "member", id: "u1", name: "Ada" },
+      { kind: "team-key", id: "k1", name: "Key" },
+      { kind: "app", id: "i1", name: "App" },
+      { kind: "agent", id: "a1", name: "Agent" },
+      { kind: "system", id: "hub/system", name: "Hub/system" },
+      { kind: "channel", channel: "player", id: "p1", name: "Player" },
+    ];
+    for (const author of authors)
+      expect(messageAuthor(authorMeta(author))).toEqual(author);
   });
 
-  it("gives a human author no kind (human lines unchanged)", () => {
-    const meta = authorMeta({ id: "user_ada", name: "Ada" });
-    expect(meta).toEqual({ author: { id: "user_ada", name: "Ada" } });
-    expect("kind" in (messageAuthor(meta) ?? {})).toBe(false);
+  it("never reads an id's text as a kind", () => {
+    const party = messageAuthor(
+      authorMeta({
+        kind: "channel",
+        channel: "player",
+        id: "member:owner",
+        name: "Player",
+      }),
+    );
+    expect(authorMemberId(party)).toBeNull();
+    expect(isChannelParty(party, "player", "member:owner")).toBe(true);
+    expect(isChannelParty(party, "visitor", "member:owner")).toBe(false);
+    expect(authorMemberId({ kind: "member", id: "owner", name: "O" })).toBe(
+      "owner",
+    );
+    expect(authorKey({ kind: "member", id: "x", name: "X" })).not.toBe(
+      authorKey({ kind: "agent", id: "x", name: "X" }),
+    );
   });
 
-  it("refuses any kind but agent", () => {
-    expect(
-      messageAuthor({ author: { id: "x", name: "X", kind: "operator" } }),
-    ).toBeUndefined();
+  it("refuses an author with no kind, an unknown kind, or a stray field", () => {
+    const authors: readonly Record<string, string>[] = [
+      { id: "x", name: "X" },
+      { kind: "operator", id: "x", name: "X" },
+      { kind: "member", id: "x", name: "X", channel: "visitor" },
+      { kind: "channel", id: "x", name: "X" },
+    ];
+    for (const author of authors)
+      expect(messageAuthor({ author })).toBeUndefined();
   });
 
   it("is a Standard Schema a Shiitake host can supply as its metadata schema", () => {
-    const valid = FungiMessageMetaSchema["~standard"].validate({
-      author: { id: "user_ada", name: "Ada" },
-    });
-    expect(valid).toEqual({
-      value: { author: { id: "user_ada", name: "Ada" } },
+    const author = { kind: "member", id: "user_ada", name: "Ada" };
+    expect(FungiMessageMetaSchema["~standard"].validate({ author })).toEqual({
+      value: { author },
     });
     const invalid = FungiMessageMetaSchema["~standard"].validate({ author: 1 });
     expect("issues" in invalid && invalid.issues !== undefined).toBe(true);
-  });
-
-  it("derives the metadata author from the one FungiAuthor shape, with the same keys", () => {
-    expectTypeOf<AuthorMeta["author"]>().toExtend<Readonly<FungiAuthor>>();
-    expectTypeOf<keyof AuthorMeta["author"]>().toEqualTypeOf<
-      keyof FungiAuthor
-    >();
   });
 });

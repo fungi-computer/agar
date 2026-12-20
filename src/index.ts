@@ -1,10 +1,15 @@
 export {
   FungiAuthorSchema,
+  RequestAuthorSchema,
   FungiDelegationReplySchema,
   FungiMessageMetaSchema,
   messageAuthor,
+  messageDisplayAuthor,
   messageDelegationReply,
   authorMeta,
+  authorKey,
+  authorMemberId,
+  isChannelParty,
 } from "./agent-message-meta.js";
 export type {
   FungiAuthor,
@@ -12,6 +17,7 @@ export type {
   FungiMessageMeta,
   MessageMetaValue,
   AuthorMeta,
+  RequestAuthor,
 } from "./agent-message-meta.js";
 export { createAppHistory } from "./history.js";
 export type { AppHistory, AppHistorySnapshot } from "./history.js";

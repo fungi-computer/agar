@@ -270,6 +270,16 @@ Who a Session line came from, as the admitting host authenticated them.
 
 ---
 
+### RequestAuthor
+
+```ts
+type RequestAuthor = z.infer<typeof RequestAuthorSchema>;
+```
+
+The kinds of author the host stamps from an authenticated request.
+
+---
+
 ### FungiDelegationReply
 
 ```ts
@@ -312,9 +322,7 @@ Any JSON value, as Shiitake returns a message's metadata.
 
 ```ts
 type AuthorMeta = Readonly<{
-  author: Readonly<{
-    [K in keyof FungiAuthor]: Exclude<FungiAuthor[K], undefined>;
-  }>;
+  author: FungiAuthor;
 }>;
 ```
 
@@ -1578,6 +1586,7 @@ checked.
 ```ts
 type AppSetup = Readonly<{
   completion?: "unknown" | "pending" | "finished";
+  completionRefusal?: string;
   models: SetupState;
   media: SetupState;
   git: SetupState;
@@ -3175,22 +3184,77 @@ One shared result row; navigation and previews stay host-authorized.
 
 ## Variables
 
-### FungiAuthorSchema
+### RequestAuthorSchema
 
 ```ts
-const FungiAuthorSchema: ZodLazy<
-  ZodObject<
-    {
-      id: ZodString;
-      name: ZodString;
-      kind: ZodOptional<ZodLiteral<"agent">>;
-    },
-    $strict
-  >
+const RequestAuthorSchema: ZodDiscriminatedUnion<
+  [
+    ZodObject<
+      {
+        kind: ZodLiteral<"member">;
+        id: ZodString;
+        name: ZodString;
+      },
+      $strict
+    >,
+    ZodObject<
+      {
+        kind: ZodLiteral<"team-key">;
+        id: ZodString;
+        name: ZodString;
+      },
+      $strict
+    >,
+  ],
+  "kind"
 >;
 ```
 
-Who a Session line came from, as the admitting host authenticated them.
+The only authors a forwarded request can carry: a member or a Team key.
+
+---
+
+### FungiAuthorSchema
+
+```ts
+const FungiAuthorSchema: ZodLazy<ZodDiscriminatedUnion<[ZodObject<{
+  kind: ZodLiteral<"member">;
+  id: ZodString;
+  name: ZodString;
+}, $strict>, ZodObject<{
+  kind: ZodLiteral<"team-key">;
+  id: ZodString;
+  name: ZodString;
+}, $strict>, ZodObject<{
+  kind: ZodLiteral<"app">;
+  id: ZodString;
+  name: ZodString;
+}, $strict>, ZodObject<{
+  kind: ZodLiteral<"agent">;
+  id: ZodString;
+  name: ZodString;
+}, $strict>, ZodObject<{
+  kind: ZodLiteral<"system">;
+  id: ZodString;
+  name: ZodString;
+}, $strict>, ZodObject<{
+  kind: ZodLiteral<"channel">;
+  channel: ZodEnum<{
+     visitor: "visitor";
+     discord-user: "discord-user";
+     email-sender: "email-sender";
+     player: "player";
+     source: "source";
+  }>;
+  id: ZodString;
+  name: ZodString;
+}, $strict>], "kind">>;
+```
+
+Who a Session line came from, as the admitting host authenticated them. The
+`kind` tag is the namespace of `id`: a channel party whose id reads `member:x`
+is still a channel party. Only the host stamps this; no caller reads an id's
+text to learn what kind of sender it is.
 
 ---
 
@@ -3239,11 +3303,38 @@ id as the sender's `agents.send` receipt.
 
 ```ts
 const FungiMessageMetaSchema: ZodObject<{
-  author: ZodOptional<ZodLazy<ZodObject<{
+  author: ZodOptional<ZodLazy<ZodDiscriminatedUnion<[ZodObject<{
+     kind: ZodLiteral<"member">;
      id: ZodString;
      name: ZodString;
-     kind: ZodOptional<ZodLiteral<"agent">>;
-  }, $strict>>>;
+   }, $strict>, ZodObject<{
+     kind: ZodLiteral<"team-key">;
+     id: ZodString;
+     name: ZodString;
+   }, $strict>, ZodObject<{
+     kind: ZodLiteral<"app">;
+     id: ZodString;
+     name: ZodString;
+   }, $strict>, ZodObject<{
+     kind: ZodLiteral<"agent">;
+     id: ZodString;
+     name: ZodString;
+   }, $strict>, ZodObject<{
+     kind: ZodLiteral<"system">;
+     id: ZodString;
+     name: ZodString;
+   }, $strict>, ZodObject<{
+     kind: ZodLiteral<"channel">;
+     channel: ZodEnum<{
+        visitor: "visitor";
+        discord-user: "discord-user";
+        email-sender: "email-sender";
+        player: "player";
+        source: "source";
+     }>;
+     id: ZodString;
+     name: ZodString;
+  }, $strict>], "kind">>>;
   sourceRequestId: ZodOptional<ZodLazy<ZodString>>;
   delegation: ZodOptional<ZodObject<{
      ancestors: ZodArray<ZodLazy<ZodString>>;
@@ -4871,14 +4962,103 @@ thumbnail.
 
 ## Functions
 
+### authorMemberId()
+
+```ts
+function authorMemberId(author): string | null;
+```
+
+The bare member id of a member author; null for every other kind.
+
+#### Parameters
+
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} \| `undefined` |
+
+#### Returns
+
+`string` \| `null`
+
+---
+
+### authorKey()
+
+```ts
+function authorKey(author): string;
+```
+
+A stable, collision-free key for one author, for grouping and DOM identity.
+
+#### Parameters
+
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} |
+
+#### Returns
+
+`string`
+
+---
+
+### isChannelParty()
+
+```ts
+function isChannelParty(author, channel, id): boolean;
+```
+
+Whether the author is this channel party; a member of the same id is not.
+
+#### Parameters
+
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} \| `undefined` |
+| `channel` | `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `id`      | `string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+
+#### Returns
+
+`boolean`
+
+---
+
 ### messageAuthor()
 
 ```ts
 function messageAuthor(meta):
   | {
+      kind: "member";
       id: string;
       name: string;
-      kind?: "agent";
+    }
+  | {
+      kind: "team-key";
+      id: string;
+      name: string;
+    }
+  | {
+      kind: "app";
+      id: string;
+      name: string;
+    }
+  | {
+      kind: "agent";
+      id: string;
+      name: string;
+    }
+  | {
+      kind: "system";
+      id: string;
+      name: string;
+    }
+  | {
+      kind: "channel";
+      channel:
+        "visitor" | "discord-user" | "email-sender" | "player" | "source";
+      id: string;
+      name: string;
     }
   | undefined;
 ```
@@ -4893,24 +5073,40 @@ The author a message's metadata names; none for anything else.
 
 #### Returns
 
-##### Type Literal
-
-```ts
-{
-  id: string;
-  name: string;
-  kind?: "agent";
-}
-```
-
-| Name    | Type      | Description                                                                                                                                                               |
-| ------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`    | `string`  | -                                                                                                                                                                         |
-| `name`  | `string`  | -                                                                                                                                                                         |
-| `kind?` | `"agent"` | Present only when the author is another Agent the host admitted a delegated send or reply from; a line's text never sets it. Human and host/system authors carry no kind. |
+\| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`:
+`"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`:
+`string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`:
+`string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \|
+\{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \|
+`"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`;
+\} \| `undefined`
 
 ---
 
+### messageDisplayAuthor()
+
+```ts
+function messageDisplayAuthor(meta):
+  | Readonly<{
+      id: string;
+      name: string;
+      kind?: "agent";
+    }>
+  | undefined;
+```
+
+The author a timeline shows for one message: a collision-free identity, the
+name, and `agent` only for another Agent's line. Presentation, never authority.
+
+#### Parameters
+
+| Parameter | Type                                                   |
+| --------- | ------------------------------------------------------ |
+| `meta`    | [`MessageMetaValue`](#messagemetavalue) \| `undefined` |
+
+#### Returns
+
+\| `Readonly`\<\{ `id`: `string`; `name`: `string`; `kind?`: `"agent"`; \}\> \|
 `undefined`
 
 ---
@@ -4984,12 +5180,9 @@ The metadata the host attaches for one authenticated author.
 
 #### Parameters
 
-| Parameter      | Type                                                        | Description                                                                                                                                                               |
-| -------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `author`       | \{ `id`: `string`; `name`: `string`; `kind?`: `"agent"`; \} | -                                                                                                                                                                         |
-| `author.id`    | `string`                                                    | -                                                                                                                                                                         |
-| `author.name`  | `string`                                                    | -                                                                                                                                                                         |
-| `author.kind?` | `"agent"`                                                   | Present only when the author is another Agent the host admitted a delegated send or reply from; a line's text never sets it. Human and host/system authors carry no kind. |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} |
 
 #### Returns
 

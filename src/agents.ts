@@ -1,11 +1,16 @@
 import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 export {
   FungiAuthorSchema,
+  RequestAuthorSchema,
   FungiDelegationReplySchema,
   FungiMessageMetaSchema,
   messageAuthor,
+  messageDisplayAuthor,
   messageDelegationReply,
   authorMeta,
+  authorKey,
+  authorMemberId,
+  isChannelParty,
 } from "./agent-message-meta.js";
 export type {
   FungiAuthor,
@@ -13,6 +18,7 @@ export type {
   FungiMessageMeta,
   MessageMetaValue,
   AuthorMeta,
+  RequestAuthor,
 } from "./agent-message-meta.js";
 import * as z from "zod";
 import { defineCapability } from "./capabilities.js";

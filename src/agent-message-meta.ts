@@ -1,20 +1,94 @@
 import * as z from "zod";
 
-/** Who a Session line came from, as the admitting host authenticated them. */
+const authorName = z.string().min(1).max(128);
+const authorId = z.string().min(1).max(256);
+
+/** A signed-in Team member; `id` is their bare member id. */
+const memberAuthorSchema = z.strictObject({
+  kind: z.literal("member"),
+  id: authorId,
+  name: authorName,
+});
+/** A Team key acting for a host; `id` is the key id. */
+const teamKeyAuthorSchema = z.strictObject({
+  kind: z.literal("team-key"),
+  id: authorId,
+  name: authorName,
+});
+
+/** The only authors a forwarded request can carry: a member or a Team key. */
+export const RequestAuthorSchema = z.discriminatedUnion("kind", [
+  memberAuthorSchema,
+  teamKeyAuthorSchema,
+]);
+
+/**
+ * Who a Session line came from, as the admitting host authenticated them. The
+ * `kind` tag is the namespace of `id`: a channel party whose id reads
+ * `member:x` is still a channel party. Only the host stamps this; no caller
+ * reads an id's text to learn what kind of sender it is.
+ */
 export const FungiAuthorSchema = z.lazy(() =>
-  z.strictObject({
-    id: z.string().min(1).max(256),
-    name: z.string().min(1).max(128),
-    /**
-     * Present only when the author is another Agent the host admitted a
-     * delegated send or reply from; a line's text never sets it. Human and
-     * host/system authors carry no kind.
-     */
-    kind: z.literal("agent").optional(),
-  }),
+  z.discriminatedUnion("kind", [
+    memberAuthorSchema,
+    teamKeyAuthorSchema,
+    /** An installed App; `id` is its installation id. */
+    z.strictObject({ kind: z.literal("app"), id: authorId, name: authorName }),
+    /** Another Agent the host admitted a delegated send or reply from. */
+    z.strictObject({
+      kind: z.literal("agent"),
+      id: authorId,
+      name: authorName,
+    }),
+    /** The Hub/system itself. */
+    z.strictObject({
+      kind: z.literal("system"),
+      id: authorId,
+      name: authorName,
+    }),
+    /** A party outside the Team on a channel; `id` is the sender's own, unverified id. */
+    z.strictObject({
+      kind: z.literal("channel"),
+      channel: z.enum([
+        "visitor",
+        "discord-user",
+        "email-sender",
+        "player",
+        "source",
+      ]),
+      id: authorId,
+      name: authorName,
+    }),
+  ]),
 );
 /** Who a Session line came from, as the admitting host authenticated them. */
 export type FungiAuthor = z.infer<typeof FungiAuthorSchema>;
+
+/** The kinds of author the host stamps from an authenticated request. */
+export type RequestAuthor = z.infer<typeof RequestAuthorSchema>;
+
+/** The bare member id of a member author; null for every other kind. */
+export function authorMemberId(author: FungiAuthor | undefined): string | null {
+  return author?.kind === "member" ? author.id : null;
+}
+
+/** A stable, collision-free key for one author, for grouping and DOM identity. */
+export function authorKey(author: FungiAuthor): string {
+  return author.kind === "channel"
+    ? `channel:${author.channel}:${author.id}`
+    : `${author.kind}:${author.id}`;
+}
+
+/** Whether the author is this channel party; a member of the same id is not. */
+export function isChannelParty(
+  author: FungiAuthor | undefined,
+  channel: Extract<FungiAuthor, { kind: "channel" }>["channel"],
+  id: string,
+): boolean {
+  return (
+    author?.kind === "channel" && author.channel === channel && author.id === id
+  );
+}
 
 const identifier = z.lazy(() => z.string().min(1).max(256));
 
@@ -103,6 +177,19 @@ export function messageAuthor(
 }
 
 /**
+ * The author a timeline shows for one message: a collision-free identity, the
+ * name, and `agent` only for another Agent's line. Presentation, never authority.
+ */
+export function messageDisplayAuthor(
+  meta: MessageMetaValue | undefined,
+): Readonly<{ id: string; name: string; kind?: "agent" }> | undefined {
+  const author = messageAuthor(meta);
+  if (author === undefined) return undefined;
+  const shown = { id: authorKey(author), name: author.name };
+  return author.kind === "agent" ? { ...shown, kind: "agent" } : shown;
+}
+
+/**
  * The authenticated delegation reply a message's metadata carries; none for
  * any other line, including text that merely looks like a reply.
  */
@@ -115,15 +202,10 @@ export function messageDelegationReply(
 
 /** The metadata the host attaches for one authenticated author, as JSON. */
 export type AuthorMeta = Readonly<{
-  author: Readonly<{
-    [K in keyof FungiAuthor]: Exclude<FungiAuthor[K], undefined>;
-  }>;
+  author: FungiAuthor;
 }>;
 
 /** The metadata the host attaches for one authenticated author. */
 export function authorMeta(author: FungiAuthor): AuthorMeta {
-  const { id, name, kind } = author;
-  return kind === undefined
-    ? { author: { id, name } }
-    : { author: { id, name, kind } };
+  return { author: { ...author } };
 }

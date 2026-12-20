@@ -8,6 +8,8 @@ export type SetupState = "ready" | "missing" | "unknown";
 export type AppSetup = Readonly<{
   /** Team conversational setup; absent hosts have no known completion fact. */
   completion?: "unknown" | "pending" | "finished" | undefined;
+  /** Why the setup hand-off was last refused, while setup is still pending. */
+  completionRefusal?: string | undefined;
   /** A language model is connected. */
   models: SetupState;
   /** An image or video provider is connected. */

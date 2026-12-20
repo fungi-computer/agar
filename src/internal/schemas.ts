@@ -153,6 +153,7 @@ const setupSchema = Schema.Struct({
   media: setupStateSchema,
   git: setupStateSchema,
   terminal: Schema.Literals(["ready", "exec-only", "missing", "unknown"]),
+  completionRefusal: Schema.optional(Schema.String),
   terminalReason: Schema.optional(Schema.String),
   computer: Schema.optional(
     Schema.Struct({

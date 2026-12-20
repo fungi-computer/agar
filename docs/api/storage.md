@@ -174,7 +174,7 @@ subscribe to changes, and close when done watching.
 type AppStorage = Readonly<{
   read: Promise<{
     value: Json;
-    source: "none" | "member" | "team";
+    source: "member" | "none" | "team";
     team: {
       value: Json;
       revision: number;
@@ -238,7 +238,7 @@ client-side input validation and error unwrapping.
 ```ts
 read(key): Promise<AppStorageResult<{
   value: Json;
-  source: "none" | "member" | "team";
+  source: "member" | "none" | "team";
   team:   | {
      value: Json;
      revision: number;
@@ -265,7 +265,7 @@ rejection code.
 ###### Returns
 
 `Promise`\<[`AppStorageResult`](#appstorageresult)\<\{ `value`: `Json`;
-`source`: `"none"` \| `"member"` \| `"team"`; `team`: \| \{ `value`: `Json`;
+`source`: `"member"` \| `"none"` \| `"team"`; `team`: \| \{ `value`: `Json`;
 `revision`: `number`; \} \| `null`; `member`: \| \{ `value`: `Json`; `revision`:
 `number`; \} \| `null`; `canWriteTeam`: `boolean`; \}\>\>
 

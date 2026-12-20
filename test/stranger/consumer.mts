@@ -135,7 +135,7 @@ import {
   type FungiAuthor,
 } from "@fungi.computer/agar/agents";
 export const messageMetadataAuthor: FungiAuthor | undefined = messageAuthor(
-  authorMeta({ id: "user_ada", name: "Ada" }),
+  authorMeta({ kind: "member", id: "user_ada", name: "Ada" }),
 );
 
 import { MediaGeneration } from "@fungi.computer/agar/media-json";
