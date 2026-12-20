@@ -35,7 +35,11 @@ const hello = defineAppMethod({
   handler: (name) => `Hello, ${name}`,
 });
 const actor = { kind: "member" as const, memberId: "fern" };
-const caller = { computerId: null, actor };
+const caller = {
+  scope: { kind: "standalone" as const, tenant: "default" },
+  computerId: null,
+  actor,
+};
 console.log(await hello.call("Fern", undefined, caller));
 ```
 

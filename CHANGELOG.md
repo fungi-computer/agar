@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.46.5
+
+### Patch Changes
+
+- Changes since 0.46.4:
+
+  - fix(package-docs): make package quick starts compile
+
 ## 0.46.4
 
 ### Patch Changes
