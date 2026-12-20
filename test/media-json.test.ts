@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Schema from "effect/Schema";
 import { AppError } from "../src/errors.js";
 import { mediaRequestIds } from "../src/media-request-id.js";
-import { parseMediaGenerationInput } from "../src/media.js";
+import {
+  mediaGenerationInputWireSchema,
+  parseMediaGenerationInput,
+} from "../src/media.js";
 import {
   MediaGeneration,
   MediaGenerationAttempt,
@@ -222,6 +225,7 @@ describe("public Media browser handle", () => {
     { category: "InferenceUpstreamError", code: 3031 },
     { category: "Error", code: 2021, reason: "credits_exhausted" },
     { category: "Error", code: 7003, reason: "reference_refused" },
+    { category: "Error", code: 7003, reason: "reference_has_real_person" },
     { category: "result_download", status: 503 },
   ])(
     "preserves safe provider facts through the JSON consumer: $category",
@@ -294,4 +298,55 @@ describe("MediaGeneration quote", () => {
         create(() => Promise.resolve(reply)).quote(settings),
       ).rejects.toThrow();
   });
+});
+
+it.each([false, true])(
+  "carries the explicit AI-character choice %s through JSON",
+  async (useVirtualAvatar) => {
+    const caller = vi.fn<MediaGenerationJsonCaller>(() =>
+      Promise.resolve({
+        kind: "failed",
+        failure: {
+          code: "MEDIA_PROVIDER_FAILURE",
+          message: "Fixture stop",
+          retryable: false,
+        },
+      }),
+    );
+    const selection = {
+      ...input,
+      settings: {
+        ...input.settings,
+        model: "bytedance/seedance-2.0",
+        width: 1280,
+        height: 720,
+        durationSeconds: 4,
+        useVirtualAvatar,
+      },
+    };
+    await (await create(caller).createAttempt()).generate(selection);
+    expect(caller.mock.calls[0]?.[1]).toMatchObject({
+      settings: { useVirtualAvatar },
+    });
+  },
+);
+it("decodes and replays old saved video inputs without introducing a default field", () => {
+  const legacy = {
+    destination: { path: "/media/old.mp4" },
+    settings: {
+      model: "bytedance/seedance-2.0",
+      prompt: "a mushroom waves",
+      width: 1280,
+      height: 720,
+      durationSeconds: 4,
+    },
+  };
+  const encoded = JSON.stringify(legacy);
+  const decoded = parseMediaGenerationInput(
+    Schema.decodeUnknownSync(
+      Schema.fromJsonString(mediaGenerationInputWireSchema),
+    )(encoded),
+  );
+  expect(decoded.settings).not.toHaveProperty("useVirtualAvatar");
+  expect(JSON.stringify(decoded)).toBe(encoded);
 });

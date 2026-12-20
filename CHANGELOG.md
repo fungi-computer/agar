@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.46.2
+
+### Patch Changes
+
+- Changes since 0.46.1:
+
+  - fix(prints): identify AI characters and keep Seedance on the gateway
+
 ## 0.46.1
 
 ### Patch Changes

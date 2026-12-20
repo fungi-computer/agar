@@ -523,6 +523,8 @@ export const mediaGenerationSelectionSchema = /* @__PURE__ */ Schema.Struct({
   resolution: /* @__PURE__ */ Schema.optional(mediaVideoResolutionSchema),
   aspectRatio: /* @__PURE__ */ Schema.optional(mediaVideoAspectRatioSchema),
   generateAudio: /* @__PURE__ */ Schema.optional(Schema.Boolean),
+  /** Seedance only: the references are AI-generated or virtual characters. */
+  useVirtualAvatar: /* @__PURE__ */ Schema.optional(Schema.Boolean),
   references: /* @__PURE__ */ Schema.optional(
     /* @__PURE__ */ Schema.Array(referenceSchema).pipe(
       /* @__PURE__ */ Schema.check(
@@ -560,6 +562,8 @@ export const mediaVideoSelectionSchema = /* @__PURE__ */ Schema.Struct({
   ),
   /** Explicit audio choice. The host owns omitted defaults. */
   generateAudio: /* @__PURE__ */ Schema.optional(Schema.Boolean),
+  /** Seedance only: the references are AI-generated or virtual characters. */
+  useVirtualAvatar: /* @__PURE__ */ Schema.optional(Schema.Boolean),
   /** At most four paths with explicit frame/reference roles. */
   references: /* @__PURE__ */ Schema.optional(
     /* @__PURE__ */ Schema.Array(mediaVideoReferenceSchema).pipe(
@@ -929,6 +933,8 @@ function normalizeSelection(
     normalized.aspectRatio = selection.aspectRatio;
   if (selection.generateAudio !== undefined)
     normalized.generateAudio = selection.generateAudio;
+  if (selection.useVirtualAvatar !== undefined)
+    normalized.useVirtualAvatar = selection.useVirtualAvatar;
   if (selection.references !== undefined)
     normalized.references = Object.freeze(
       selection.references.map((reference) =>

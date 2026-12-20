@@ -619,6 +619,7 @@ type MediaProviderReason =
   | "credits_exhausted"
   | "content_refused"
   | "reference_refused"
+  | "reference_has_real_person"
   | "invalid_input"
   | "rate_limited"
   | "provider_unavailable"
