@@ -7,6 +7,7 @@ import {
   parseFileSave,
   parseVoidResult,
   parseContext,
+  parseNavigationActivation,
   parseNavigationState,
   parseNavigationStateInput,
   parseReady,
@@ -345,10 +346,10 @@ describe("AppContext open request", () => {
 });
 
 describe("App navigation contract", () => {
-  it("projects a version 2 report without its contract version", () => {
+  it("projects a version 3 report without its contract version", () => {
     expect(
       parseNavigationState({
-        contractVersion: 2,
+        contractVersion: 3,
         canGoBack: true,
         canGoForward: false,
         title: "Leaderboard",
@@ -356,7 +357,7 @@ describe("App navigation contract", () => {
     ).toEqual({ canGoBack: true, canGoForward: false, title: "Leaderboard" });
     expect(
       parseNavigationState({
-        contractVersion: 2,
+        contractVersion: 3,
         canGoBack: false,
         canGoForward: false,
       }),
@@ -364,26 +365,26 @@ describe("App navigation contract", () => {
   });
 
   it.each([
-    { contractVersion: 1, canGoBack: true, canGoForward: false },
+    { contractVersion: 2, canGoBack: true, canGoForward: false },
     { canGoBack: true, canGoForward: false },
-    { contractVersion: 2, canGoBack: true },
-    { contractVersion: 2, canGoBack: true, canGoForward: "yes" },
-    { contractVersion: 2, canGoBack: "yes" },
-    { contractVersion: 2, canGoBack: true, canGoForward: false, title: "" },
+    { contractVersion: 3, canGoBack: true },
+    { contractVersion: 3, canGoBack: true, canGoForward: "yes" },
+    { contractVersion: 3, canGoBack: "yes" },
+    { contractVersion: 3, canGoBack: true, canGoForward: false, title: "" },
     {
-      contractVersion: 2,
+      contractVersion: 3,
       canGoBack: true,
       canGoForward: false,
       title: " padded ",
     },
     {
-      contractVersion: 2,
+      contractVersion: 3,
       canGoBack: true,
       canGoForward: false,
       title: "x".repeat(81),
     },
     {
-      contractVersion: 2,
+      contractVersion: 3,
       canGoBack: true,
       canGoForward: false,
       href: "/secret",
@@ -401,7 +402,7 @@ describe("App navigation contract", () => {
         title: "  Detail  ",
       }),
     ).toEqual({
-      contractVersion: 2,
+      contractVersion: 3,
       canGoBack: true,
       canGoForward: false,
       title: "Detail",
@@ -412,7 +413,7 @@ describe("App navigation contract", () => {
         canGoForward: false,
         title: " ",
       }),
-    ).toEqual({ contractVersion: 2, canGoBack: false, canGoForward: false });
+    ).toEqual({ contractVersion: 3, canGoBack: false, canGoForward: false });
     expect(() =>
       parseNavigationStateInput({
         canGoBack: true,
@@ -530,4 +531,56 @@ describe("status item priority", () => {
         ]),
       ).toThrow(AppError);
   });
+});
+
+it("round-trips frozen v3 views and refuses ambiguous or unbounded view reports", () => {
+  const state = {
+    canGoBack: false,
+    canGoForward: false,
+    views: [
+      { id: "inbox", label: "Inbox", icon: "chat", count: 2, hint: "G I" },
+      { id: "approvals", label: "Approvals" },
+    ],
+    view: "inbox",
+  };
+  const wire = parseNavigationStateInput(state);
+  expect(wire.contractVersion).toBe(3);
+  const parsed = parseNavigationState(wire);
+  expect(parsed).toEqual(state);
+  expect(Object.isFrozen(parsed.views)).toBe(true);
+  expect(Object.isFrozen(parsed.views?.[0])).toBe(true);
+  for (const change of [
+    { view: undefined },
+    { view: "absent" },
+    { views: undefined },
+    { views: [] },
+    {
+      views: Array.from({ length: 7 }, (_, id) => ({
+        id: String(id),
+        label: "View",
+      })),
+    },
+    { views: [state.views[0], state.views[0]] },
+    { views: [{ id: "inbox", label: "Inbox", icon: "unknown" }] },
+    { views: [{ id: "inbox", label: "Inbox", count: -1 }] },
+    { views: [{ id: "inbox", label: "Inbox", count: 1.5 }] },
+    {
+      crumbs: [
+        {
+          id: "view",
+          label: "View",
+          siblings: [{ id: "inbox", label: "Inbox" }],
+        },
+      ],
+    },
+  ])
+    expect(() => parseNavigationStateInput({ ...state, ...change })).toThrow(
+      AppError,
+    );
+  expect(() => parseNavigationState({ ...wire, contractVersion: 2 })).toThrow(
+    AppError,
+  );
+  expect(
+    parseNavigationActivation({ kind: "view", viewId: "approvals" }),
+  ).toEqual({ kind: "view", viewId: "approvals" });
 });

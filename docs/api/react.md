@@ -57,10 +57,25 @@ The App's history: Back and Forward move between places already visited.
 
 ---
 
+### ChromeView
+
+```ts
+type ChromeView = AppView;
+```
+
+One sibling view, rendered by the host.
+
+---
+
 ### ChromeParts
 
 ```ts
 type ChromeParts = Readonly<{
+  views?: Readonly<{
+    items: readonly ChromeView[];
+    value: string;
+    select: (id) => void;
+  }>;
   crumbs?: readonly ChromeCrumb[];
   primary?: readonly ChromeCommand[];
   menu?: readonly ChromeCommand[];
@@ -77,6 +92,9 @@ What one part of the App adds to the window header the host draws.
 
 ```ts
 type HostNavigationOptions = Readonly<{
+  views?: readonly AppView[];
+  view?: string;
+  onView?: (id) => void;
   canGoBack: boolean;
   canGoForward: boolean;
   title?: string;
@@ -130,10 +148,10 @@ Add this part's crumbs, commands and status to the header while mounted.
 
 #### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`     | `string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `parts`   | \| `Readonly`\<\{ `crumbs?`: readonly [`ChromeCrumb`](#chromecrumb)[]; `primary?`: readonly [`ChromeCommand`](#chromecommand)[]; `menu?`: readonly [`ChromeCommand`](#chromecommand)[]; `status?`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; `presentation?`: `"bead"`; `tone?`: `"success"` \| `"error"` \| `"warning"` \| `"info"` \| `"neutral"`; \}\>[]; `history?`: `Readonly`\<\{ `canGoBack`: `boolean`; `canGoForward`: `boolean`; `back`: () => `boolean`; `forward`: () => `boolean`; \}\>; \}\> \| `null` |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`     | `string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `parts`   | \| `Readonly`\<\{ `views?`: `Readonly`\<\{ `items`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; `icon?`: \| `"error"` \| `"write"` \| `"internet"` \| `"computer"` \| `"search"` \| `"agent"` \| `"loop"` \| `"list"` \| `"run"` \| `"read"` \| `"members"` \| `"connected"` \| `"browser"` \| `"bonsai"` \| `"prints"` \| `"inkcap"` \| `"vishnu"` \| `"generateText"` \| `"generateMedia"` \| `"buyApps"` \| `"browseBazaar"` \| `"chat"` \| `"readConversations"` \| `"listAgents"` \| `"createAgents"` \| `"sendPrompts"` \| `"stop"` \| `"working"` \| `"complete"` \| `"installApps"` \| `"restricted"` \| `"trellis"` \| `"games"` \| `"oyster"` \| `"tourtois"` \| `"allApps"` \| `"sell"` \| `"schedule"` \| `"fungi"`; `count?`: `number`; `hint?`: `string`; \}\>[]; `value`: `string`; `select`: (`id`) => `void`; \}\>; `crumbs?`: readonly [`ChromeCrumb`](#chromecrumb)[]; `primary?`: readonly [`ChromeCommand`](#chromecommand)[]; `menu?`: readonly [`ChromeCommand`](#chromecommand)[]; `status?`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; `presentation?`: `"bead"`; `tone?`: `"success"` \| `"error"` \| `"warning"` \| `"info"` \| `"neutral"`; \}\>[]; `history?`: `Readonly`\<\{ `canGoBack`: `boolean`; `canGoForward`: `boolean`; `back`: () => `boolean`; `forward`: () => `boolean`; \}\>; \}\> \| `null` |
 
 #### Returns
 

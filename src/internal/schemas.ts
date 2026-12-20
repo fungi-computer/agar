@@ -1,3 +1,4 @@
+import { sigilNames } from "@fungi.computer/sigils/names";
 import { boundedText, decoder } from "./decode.js";
 import { RpcStub, RpcTarget } from "@fungi.computer/capnweb";
 /**
@@ -57,6 +58,7 @@ import {
   APP_NAVIGATION_SIBLINGS_MAX,
   APP_NAVIGATION_STATUS_MAX,
   APP_NAVIGATION_TITLE_MAX,
+  APP_NAVIGATION_VIEWS_MAX,
   type AppCrumb,
   type AppHeaderCommand,
   type AppHeaderStatus,
@@ -93,7 +95,7 @@ const safeInteger = Schema.Number.pipe(
     }),
   ),
 );
-const safeVersion = safeInteger.pipe(
+const nonNegativeInteger = safeInteger.pipe(
   Schema.check(Schema.isGreaterThanOrEqualTo(0)),
 );
 const positiveVersion = safeInteger.pipe(Schema.check(Schema.isGreaterThan(0)));
@@ -301,7 +303,22 @@ const headerStatusSchema = Schema.Struct({
     Schema.Literals(["neutral", "info", "warning", "success", "error"]),
   ),
 });
+const viewSchema = Schema.Struct({
+  id: navigationIdSchema,
+  label: navigationLabelSchema,
+  icon: Schema.optional(Schema.Literals(sigilNames)),
+  count: Schema.optional(nonNegativeInteger),
+  hint: Schema.optional(navigationLabelSchema),
+});
 const navigationFields = {
+  views: Schema.optional(
+    Schema.Array(viewSchema).pipe(
+      Schema.check(Schema.isMinLength(1)),
+      Schema.check(Schema.isMaxLength(APP_NAVIGATION_VIEWS_MAX)),
+      Schema.check(Schema.makeFilter(uniqueIds)),
+    ),
+  ),
+  view: Schema.optional(navigationIdSchema),
   status: Schema.optional(
     Schema.Array(headerStatusSchema).pipe(
       Schema.check(Schema.isMaxLength(APP_NAVIGATION_STATUS_MAX)),
@@ -323,20 +340,57 @@ const navigationFields = {
   primary: Schema.optional(commandsSchema(APP_NAVIGATION_PRIMARY_MAX)),
   menu: Schema.optional(commandsSchema(APP_NAVIGATION_MENU_MAX)),
 };
+const validViews = (state: {
+  readonly views?:
+    readonly { readonly id: string; readonly label: string }[] | undefined;
+  readonly view?: string | undefined;
+  readonly crumbs?:
+    | readonly {
+        readonly siblings?:
+          | readonly { readonly id: string; readonly label: string }[]
+          | undefined;
+      }[]
+    | undefined;
+}): boolean => {
+  if (state.views === undefined) return state.view === undefined;
+  return (
+    state.views.some((item) => item.id === state.view) &&
+    !state.crumbs?.some((crumb) =>
+      crumb.siblings?.some((sibling) =>
+        state.views?.some(
+          (view) => view.id === sibling.id || view.label === sibling.label,
+        ),
+      ),
+    )
+  );
+};
 const navigationStateWireSchema = Schema.Struct({
   contractVersion: Schema.Literal(APP_NAVIGATION_CONTRACT_VERSION),
   canGoBack: Schema.Boolean,
   canGoForward: Schema.Boolean,
   title: Schema.optional(navigationTitleSchema),
   ...navigationFields,
-});
+}).pipe(
+  Schema.check(
+    Schema.makeFilter(validViews, {
+      message: "Expected a selected view and no duplicate crumb switcher",
+    }),
+  ),
+);
 const navigationStateInputSchema = Schema.Struct({
   canGoBack: Schema.Boolean,
   canGoForward: Schema.Boolean,
   title: Schema.optional(Schema.String),
   ...navigationFields,
-});
+}).pipe(
+  Schema.check(
+    Schema.makeFilter(validViews, {
+      message: "Expected a selected view and no duplicate crumb switcher",
+    }),
+  ),
+);
 const navigationActivationSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("view"), viewId: navigationIdSchema }),
   Schema.Struct({
     kind: Schema.Literal("crumb"),
     crumbId: navigationIdSchema,
@@ -576,6 +630,8 @@ export const parseNavigation = decoder(
 type DecodedCrumb = Schema.Schema.Type<typeof crumbSchema>;
 type DecodedCommand = Schema.Schema.Type<typeof headerCommandSchema>;
 type DecodedNavigation = {
+  readonly views?: readonly Schema.Schema.Type<typeof viewSchema>[] | undefined;
+  readonly view?: string | undefined;
   readonly canGoBack: boolean;
   readonly canGoForward: boolean;
   readonly title?: string | undefined;
@@ -617,6 +673,12 @@ function navigationOf(value: DecodedNavigation): AppNavigationState {
     canGoBack: value.canGoBack,
     canGoForward: value.canGoForward,
   };
+  if (value.views !== undefined)
+    state = {
+      ...state,
+      views: frozen(value.views.map((item) => frozen({ ...item }))),
+    };
+  if (value.view !== undefined) state = { ...state, view: value.view };
   if (value.title !== undefined) state = { ...state, title: value.title };
   if (value.crumbs !== undefined)
     state = { ...state, crumbs: frozen(value.crumbs.map(crumbOf)) };
@@ -663,7 +725,7 @@ const parseNavigationStateWire = decoder(
 export const parseNavigationActivation = decoder(
   navigationActivationSchema,
   (value): AppNavigationActivation => {
-    if (value.kind === "action") return frozen({ ...value });
+    if (value.kind !== "crumb") return frozen({ ...value });
     return frozen(
       value.siblingId === undefined
         ? { kind: value.kind, crumbId: value.crumbId }
@@ -732,7 +794,7 @@ export function parseFact<T>(
   parseValue: ReturnType<typeof Schema.decodeUnknownSync<Schema.Decoder<T>>>,
 ) {
   return decoder(
-    Schema.Struct({ value: Schema.Unknown, version: safeVersion }),
+    Schema.Struct({ value: Schema.Unknown, version: nonNegativeInteger }),
     (parsed): Readonly<VersionedFact<T>> =>
       frozen({ value: parseValue(parsed.value), version: parsed.version }),
   );

@@ -3,6 +3,7 @@ import { AppError } from "./errors.js";
 import type {
   AppBackHandler,
   AppForwardHandler,
+  AppView,
   AppCrumb,
   AppHeaderCommand,
   AppHeaderStatus,
@@ -12,6 +13,10 @@ import type {
 
 /** What an App's router can do now, and how it goes back. */
 export type HostNavigationOptions = Readonly<{
+  views?: readonly AppView[] | undefined;
+  view?: string | undefined;
+  /** Select a sibling view requested by the host. */
+  onView?: ((id: string) => void) | undefined;
   canGoBack: boolean;
   /** Whether Forward has somewhere to go; shows Forward in window chrome. */
   canGoForward: boolean;
@@ -41,6 +46,9 @@ export type HostNavigationOptions = Readonly<{
 export function useHostNavigation(
   navigation: HostNavigation | null | undefined,
   {
+    views,
+    view,
+    onView,
     canGoBack,
     canGoForward,
     title,
@@ -54,28 +62,65 @@ export function useHostNavigation(
     onAction,
   }: HostNavigationOptions,
 ): void {
-  const latestBack = useRef(onBack);
-  const latestForward = useRef(onForward);
-  const latestCrumb = useRef(onCrumb);
-  const latestAction = useRef(onAction);
+  const latest = useRef({
+    onBack,
+    onForward,
+    onCrumb,
+    onAction,
+    onView,
+    crumbs,
+    primary,
+    menu,
+    status,
+    views,
+    view,
+  });
   useEffect(() => {
-    latestBack.current = onBack;
-    latestForward.current = onForward;
-    latestCrumb.current = onCrumb;
-    latestAction.current = onAction;
-  }, [onBack, onForward, onCrumb, onAction]);
+    latest.current = {
+      onBack,
+      onForward,
+      onCrumb,
+      onAction,
+      onView,
+      crumbs,
+      primary,
+      menu,
+      status,
+      views,
+      view,
+    };
+  }, [
+    onBack,
+    onForward,
+    onCrumb,
+    onAction,
+    onView,
+    crumbs,
+    primary,
+    menu,
+    status,
+    views,
+    view,
+  ]);
 
   useEffect(() => {
     if (!navigation) return undefined;
-    const releaseBack = navigation.onBack(() => latestBack.current());
-    const releaseForward = navigation.onForward(() => latestForward.current());
+    const releaseBack = navigation.onBack(() => latest.current.onBack());
+    const releaseForward = navigation.onForward(() =>
+      latest.current.onForward(),
+    );
     const releaseActivation = navigation.onActivate((activation) => {
+      if (activation.kind === "view") {
+        const handler = latest.current.onView;
+        handler?.(activation.viewId);
+        return handler !== undefined;
+      }
       if (activation.kind === "action") {
-        const handler = latestAction.current;
+        const handler = latest.current.onAction;
         handler?.(activation.actionId);
         return handler !== undefined;
       }
-      const handler = latestCrumb.current;
+      const handler = latest.current.onCrumb;
       if (activation.siblingId === undefined) handler?.(activation.crumbId);
       else handler?.(activation.crumbId, activation.siblingId);
       return handler !== undefined;
@@ -89,17 +134,15 @@ export function useHostNavigation(
   }, [navigation]);
 
   // Callers pass fresh arrays each render; the report follows their content.
-  const lists = JSON.stringify([crumbs, primary, menu, status]);
-  const latestLists = useRef({ crumbs, primary, menu, status });
-  useEffect(() => {
-    latestLists.current = { crumbs, primary, menu, status };
-  }, [crumbs, primary, menu, status]);
+  const lists = JSON.stringify([crumbs, primary, menu, status, views, view]);
   // Each change replaces the last report; only unmount withdraws Back and Forward.
   useEffect(() => {
     if (!navigation) return;
     let state: AppNavigationState = { canGoBack, canGoForward };
     if (title !== undefined) state = { ...state, title };
-    const current = latestLists.current;
+    const current = latest.current;
+    if (current.views !== undefined) state = { ...state, views: current.views };
+    if (current.view !== undefined) state = { ...state, view: current.view };
     if (current.crumbs !== undefined)
       state = { ...state, crumbs: current.crumbs };
     if (current.primary !== undefined)

@@ -1,5 +1,20 @@
 # @fungi.computer/agar
 
+## 0.46.0
+
+### Minor Changes
+
+- Changes since 0.45.15:
+
+  - fix(chrome): finish compact header props and proof fixtures
+  - fix(chrome): preserve measured overflow within shell budget
+  - feat(chrome): publish App views in one window bar
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/sigils@0.4.0
+
 ## 0.45.15
 
 ### Patch Changes

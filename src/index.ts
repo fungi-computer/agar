@@ -219,6 +219,7 @@ export {
   APP_NAVIGATION_SIBLINGS_MAX,
   APP_NAVIGATION_STATUS_MAX,
   APP_NAVIGATION_TITLE_MAX,
+  APP_NAVIGATION_VIEWS_MAX,
   inertHostNavigation,
   navigationActivationAllowed,
 } from "./window.js";
@@ -228,6 +229,7 @@ export type {
   AppCrumb,
   AppHeaderCommand,
   AppHeaderStatus,
+  AppView,
   AppNavigationActivation,
   AppNavigationActivationHandler,
   AppNavigationState,

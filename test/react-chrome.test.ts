@@ -63,3 +63,62 @@ it("places the root first, routes crumb activation, and removes an unmounted par
   });
   expect(published.crumbs?.map((crumb) => crumb.id)).toEqual(["root"]);
 });
+
+it("publishes one owner's views, routes selection, and withdraws views on unmount", async () => {
+  let published: AppNavigationState = { canGoBack: false, canGoForward: false };
+  let activate: AppNavigationActivationHandler | undefined;
+  const select = vi.fn();
+  const navigation: HostNavigation = {
+    publish: (state) => {
+      published = state;
+      return Promise.resolve();
+    },
+    onBack: () => () => undefined,
+    onForward: () => () => undefined,
+    onActivate: (handler) => {
+      activate = handler;
+      return () => {
+        activate = undefined;
+      };
+    },
+  };
+  function Views() {
+    useChrome("views", {
+      views: {
+        items: [
+          { id: "inbox", label: "Inbox" },
+          { id: "approvals", label: "Approvals" },
+        ],
+        value: "inbox",
+        select,
+      },
+    });
+    return null;
+  }
+  await act(() => {
+    root.render(
+      createElement(ChromeProvider, {
+        navigation,
+        root: "root",
+        children: createElement(Views),
+      }),
+    );
+    return Promise.resolve();
+  });
+  expect(published.view).toBe("inbox");
+  expect(published.views).toHaveLength(2);
+  expect(await activate?.({ kind: "view", viewId: "approvals" })).toBe(true);
+  expect(select).toHaveBeenCalledWith("approvals");
+  await act(() => {
+    root.render(
+      createElement(ChromeProvider, {
+        navigation,
+        root: "root",
+        children: null,
+      }),
+    );
+    return Promise.resolve();
+  });
+  expect(published.views).toBeUndefined();
+  expect(published.view).toBeUndefined();
+});

@@ -433,3 +433,17 @@ Generic cache and feed helpers live in `@fungi.computer/agar/query`. Import
 `useMemberInbox` from `@fungi.computer/agar/inbox-query` when the App needs
 Agent inbox transport. `@fungi.computer/agar/status-data` exposes
 `parseStatusAction` and `parseStatusItems` for data-only host consumers.
+
+## Window views
+
+Navigation contract v3 publishes up to six sibling `views`, the selected `view`,
+and `{ kind: "view", viewId }` activations. Views carry bounded ids and labels,
+an optional approved Sigil icon, a nonnegative integer count and a tooltip hint.
+A report with views must name one of them as selected. A crumb switcher cannot
+repeat a published view. Hosts reject v2 reports; preview Apps must republish.
+Only a published, unselected view may activate.
+
+`useHostNavigation` accepts `views`, `view`, and `onView`. With
+`ChromeProvider`, one `ChromeParts.views` owner supplies
+`{ items, value, select }`; competing owners are an error. App views render in
+the host header, without another App title or navigation row.

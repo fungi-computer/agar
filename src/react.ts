@@ -157,4 +157,5 @@ export {
   type ChromeCrumb,
   type ChromeHistory,
   type ChromeParts,
+  type ChromeView,
 } from "./react-chrome.js";

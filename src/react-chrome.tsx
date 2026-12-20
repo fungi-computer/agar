@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type {
+  AppView,
   AppCrumb,
   AppHeaderCommand,
   AppHeaderStatus,
@@ -34,8 +35,17 @@ export type ChromeHistory = Readonly<{
   forward: () => boolean;
 }>;
 
+/** One sibling view, rendered by the host. */
+export type ChromeView = AppView;
+
 /** What one part of the App adds to the window header the host draws. */
 export type ChromeParts = Readonly<{
+  views?: Readonly<{
+    items: readonly ChromeView[];
+    value: string;
+    /** Select a sibling view in its owning App part. */
+    select: (id: string) => void;
+  }>;
   crumbs?: readonly ChromeCrumb[];
   primary?: readonly ChromeCommand[];
   menu?: readonly ChromeCommand[];
@@ -92,6 +102,9 @@ export function ChromeProvider({
   const all = [...parts]
     .sort(([left], [right]) => Number(right === root) - Number(left === root))
     .map(([, part]) => part);
+  const owners = all.filter((part) => part.views !== undefined);
+  if (owners.length > 1) throw new Error("Only one Chrome part may own views");
+  const views = owners[0]?.views;
   const crumbs = all.flatMap((part) => part.crumbs ?? []);
   const primary = all.flatMap((part) => part.primary ?? []);
   const menu = all.flatMap((part) => part.menu ?? []);
@@ -111,6 +124,9 @@ export function ChromeProvider({
   };
   useHostNavigation(navigation, {
     ...published,
+    views: views?.items,
+    view: views?.value,
+    onView: views?.select,
     crumbs: crumbs.map(crumbData),
     primary: primary.map(commandData),
     menu: menu.map(commandData),

@@ -1,3 +1,4 @@
+import type { SigilName } from "@fungi.computer/sigils/names";
 import type { Disposer } from "./store.js";
 
 /** Consulted before the person closes the App's window; return (or
@@ -8,7 +9,7 @@ export type BeforeAppClose = () => boolean | Promise<boolean>;
  * Version of the navigation contract an App publishes. The host rejects any
  * other version, so a future shape can never be misread as this one.
  */
-export const APP_NAVIGATION_CONTRACT_VERSION = 2 as const;
+export const APP_NAVIGATION_CONTRACT_VERSION = 3 as const;
 
 /** The longest page title a host shows beside the App's own name. */
 export const APP_NAVIGATION_TITLE_MAX = 80;
@@ -25,6 +26,18 @@ export const APP_NAVIGATION_STATUS_MAX = 4;
 export const APP_NAVIGATION_MENU_MAX = 12;
 /** The longest crumb or command label a host shows. */
 export const APP_NAVIGATION_LABEL_MAX = 80;
+
+/** The most sibling views a window header offers. */
+export const APP_NAVIGATION_VIEWS_MAX = 6;
+
+/** An App's sibling view; its label remains the accessible name. */
+export type AppView = Readonly<{
+  id: string;
+  label: string;
+  icon?: SigilName;
+  count?: number;
+  hint?: string;
+}>;
 
 /** One place in the App's path; `siblings` makes it a switcher. */
 export type AppCrumb = Readonly<{
@@ -60,7 +73,8 @@ export type AppHeaderStatus = Readonly<{
 /** The person used a crumb (or a switcher's sibling) or a header command. */
 export type AppNavigationActivation =
   | Readonly<{ kind: "crumb"; crumbId: string; siblingId?: string }>
-  | Readonly<{ kind: "action"; actionId: string }>;
+  | Readonly<{ kind: "action"; actionId: string }>
+  | Readonly<{ kind: "view"; viewId: string }>;
 
 /** Handles one activation; `true` when the App acted on it. */
 export type AppNavigationActivationHandler = (
@@ -72,6 +86,9 @@ export type AppNavigationActivationHandler = (
  * host only offers a Back affordance and relays the person's request.
  */
 export type AppNavigationState = Readonly<{
+  views?: readonly AppView[];
+  /** Required with views; names the selected view. */
+  view?: string;
   canGoBack: boolean;
   /** Whether a step undone by Back can be redone; shows Forward in window chrome. */
   canGoForward: boolean;
@@ -133,6 +150,11 @@ export function navigationActivationAllowed(
   state: AppNavigationState,
   activation: AppNavigationActivation,
 ): boolean {
+  if (activation.kind === "view")
+    return (
+      activation.viewId !== state.view &&
+      state.views?.some((item) => item.id === activation.viewId) === true
+    );
   if (activation.kind === "action") {
     const command = [...(state.primary ?? []), ...(state.menu ?? [])].find(
       (candidate) => candidate.id === activation.actionId,

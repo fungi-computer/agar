@@ -2976,6 +2976,22 @@ to allow the close.
 
 ---
 
+### AppView
+
+```ts
+type AppView = Readonly<{
+  id: string;
+  label: string;
+  icon?: SigilName;
+  count?: number;
+  hint?: string;
+}>;
+```
+
+An App's sibling view; its label remains the accessible name.
+
+---
+
 ### AppCrumb
 
 ```ts
@@ -3038,6 +3054,10 @@ type AppNavigationActivation =
   | Readonly<{
       kind: "action";
       actionId: string;
+    }>
+  | Readonly<{
+      kind: "view";
+      viewId: string;
     }>;
 ```
 
@@ -3071,6 +3091,8 @@ Handles one activation; `true` when the App acted on it.
 
 ```ts
 type AppNavigationState = Readonly<{
+  views?: readonly AppView[];
+  view?: string;
   canGoBack: boolean;
   canGoForward: boolean;
   title?: string;
@@ -4694,7 +4716,7 @@ Maximum UTF-8 text size an App copies in one action.
 ### APP\_NAVIGATION\_CONTRACT\_VERSION
 
 ```ts
-const APP_NAVIGATION_CONTRACT_VERSION: 2;
+const APP_NAVIGATION_CONTRACT_VERSION: 3;
 ```
 
 Version of the navigation contract an App publishes. The host rejects any other
@@ -4769,6 +4791,16 @@ const APP_NAVIGATION_LABEL_MAX: 80 = 80;
 ```
 
 The longest crumb or command label a host shows.
+
+---
+
+### APP\_NAVIGATION\_VIEWS\_MAX
+
+```ts
+const APP_NAVIGATION_VIEWS_MAX: 6 = 6;
+```
+
+The most sibling views a window header offers.
 
 ---
 
