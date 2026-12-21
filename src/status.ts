@@ -46,6 +46,11 @@ export function statusActionAllowed(
   const item = items.find((candidate) => candidate.id === action.itemId);
   if (item === undefined) return false;
   if (item.kind === "text") return false;
+  if (item.kind === "picker")
+    return (
+      item.disabled !== true &&
+      item.options.some((option) => option.id === action.optionId)
+    );
   if (item.kind === "menu") {
     const option = item.options.find(
       (candidate) => candidate.id === action.optionId,

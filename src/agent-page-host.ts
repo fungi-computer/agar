@@ -1,7 +1,7 @@
 import { RpcTarget } from "@fungi.computer/capnweb";
 import * as Schema from "effect/Schema";
 import * as z from "zod";
-import { AppError } from "./errors.js";
+import { AppError, readAppFailure } from "./errors.js";
 import {
   agentList,
   agentManage,
@@ -12,6 +12,8 @@ import {
   agentInstructions,
   type AppAgentTransportHandle,
   type AppAgentCreateInput,
+  type AppAgentAttachComputerInput,
+  appAgentAttachComputerInputSchema,
   type AppAgentRenameInput,
   type AppAgentAvatarInput,
   type AppAgentInstructionsSetInput,
@@ -31,7 +33,14 @@ export type AgentPagePort = {
   directoryEnvelope: boolean;
   request(
     method:
-      "list" | "create" | "computers" | "rename" | "setAvatar" | "read" | "set",
+      | "list"
+      | "create"
+      | "computers"
+      | "attachComputer"
+      | "rename"
+      | "setAvatar"
+      | "read"
+      | "set",
     input?: Schema.Json,
   ): Promise<Response>;
   open(
@@ -65,6 +74,7 @@ type Selection = typeof appAgentInstructionsReadInputSchema.Type;
 type AgentInput =
   | Selection
   | AppAgentCreateInput
+  | AppAgentAttachComputerInput
   | AppAgentRenameInput
   | AppAgentAvatarInput
   | AppAgentInstructionsSetInput;
@@ -106,6 +116,7 @@ export function createAgentPageHandle(
       port.signal?.throwIfAborted();
       return value;
     }
+    if (method === "attachComputer") throw await readAppFailure(response);
     if (
       method === "create" &&
       response.status === 403 &&
@@ -171,6 +182,14 @@ export function createAgentPageHandle(
         return port.directoryEnvelope
           ? decode(Schema.Struct({ computers: choices }), value).computers
           : decode(Schema.NullOr(choices), value);
+      }
+      async attachComputer(input: AppAgentAttachComputerInput) {
+        const selected = decode(appAgentAttachComputerInputSchema, input);
+        segment(selected.agentId);
+        return decode(
+          appAgentComputerChoiceSchema,
+          await request("attachComputer", selected),
+        );
       }
       async create(input: AppAgentCreateInput) {
         const value = await request(

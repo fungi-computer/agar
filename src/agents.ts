@@ -171,7 +171,7 @@ export const appAgentComputerSchema = Schema.Union([
 export type AppAgentComputer = Schema.Schema.Type<
   typeof appAgentComputerSchema
 >;
-/** One existing Team Computer a new Agent may start on. */
+/** One existing Computer the owner may attach to an Agent. */
 export const appAgentComputerChoiceSchema = Schema.Struct({
   computerId: boundedIdentity,
   name: boundedIdentity,
@@ -182,7 +182,7 @@ export type AppAgentComputerChoice = Schema.Schema.Type<
   typeof appAgentComputerChoiceSchema
 >;
 /**
- * The host's existing Computers for a new Agent, or null when the host makes
+ * The host's existing Computers for an Agent, or null when the host makes
  * no creation-time Computer choice at all.
  */
 const appAgentComputerChoicesSchema = Schema.NullOr(
@@ -192,6 +192,17 @@ const decodeComputerChoices = Schema.decodeUnknownSync(
   appAgentComputerChoicesSchema,
   { onExcessProperty: "error" },
 );
+/** Attach an existing, owner-offered Computer without creating an Agent. */
+export const appAgentAttachComputerInputSchema = Schema.Struct({
+  agentId: boundedIdentity,
+  computerId: boundedIdentity,
+  requestId: boundedIdentity,
+});
+/** Owner selection of an existing Computer for an Agent. */
+export type AppAgentAttachComputerInput = Schema.Schema.Type<
+  typeof appAgentAttachComputerInputSchema
+>;
+
 /** Validates Agent creation input: a name, a caller-chosen request id, an
  * optional Computer provisioning choice and an optional chosen avatar. */
 export const appAgentCreateInputSchema = Schema.Struct({
@@ -231,12 +242,16 @@ export type AppAgentListHandle = {
   /** List the Agents visible to this App in the directory. */
   list(): Promise<readonly AppAgent[]>;
 };
-/** Capability handle for creating a new Agent in a directory. */
+/** Capability handle for creating and managing Agents in a directory. */
 export type AppAgentCreateHandle = {
   /** Create a new Agent with the given name and request id. */
   create(input: AppAgentCreateInput): Promise<AppAgent>;
-  /** The Team Computers a new Agent may use; null when the host offers no choice. */
+  /** The Computers an Agent may use; null when the host offers no choice. */
   computers(): Promise<readonly AppAgentComputerChoice[] | null>;
+  /** Attach one offered Computer, returning its current name for Home selection. */
+  attachComputer(
+    input: AppAgentAttachComputerInput,
+  ): Promise<AppAgentComputerChoice>;
 };
 /**
  * Live capability handle for listing and creating Agents in a Team or
@@ -263,15 +278,27 @@ export const agentList: CapabilityContract<AppAgentListHandle> =
       }),
     ),
   );
-/** Capability to create new Agents and open transports to them. */
+/** Capability to create Agents, attach Computers and open transports to them. */
 export const agentManage: CapabilityContract<
-  Pick<AppAgentDirectoryHandle, "create" | "computers" | "open">
+  Pick<
+    AppAgentDirectoryHandle,
+    "create" | "computers" | "attachComputer" | "open"
+  >
 > = defineCapability(
   "agent.manage",
-  1,
+  2,
   z.lazy(() =>
     rpcHandleSchema({
       open: rpcMethod(rpcFetchHandleSchema),
+      attachComputer: rpcMethod(
+        rpcDataSchema(
+          z
+            .unknown()
+            .transform((value) =>
+              Schema.decodeUnknownSync(appAgentComputerChoiceSchema)(value),
+            ),
+        ),
+      ),
       computers: rpcMethod(
         rpcDataSchema(
           z.unknown().transform((value) => decodeComputerChoices(value)),
@@ -759,7 +786,7 @@ export async function createAppAgent(
 }
 
 /**
- * The Team Computers a new Agent may use, newest first, or null when the host
+ * The Computers an Agent may use, newest first, or null when the host
  * makes no creation-time Computer choice.
  */
 export async function listAppAgentComputers(
@@ -771,6 +798,19 @@ export async function listAppAgentComputers(
   return choices === null
     ? null
     : [...choices].sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** Attach through the current owner-granted Agent management capability. */
+export async function attachAppAgentComputer(
+  capabilities: CapabilityDirectory,
+  input: AppAgentAttachComputerInput,
+): Promise<AppAgentComputerChoice> {
+  const request = Schema.decodeUnknownSync(appAgentAttachComputerInputSchema)(
+    input,
+  );
+  return Schema.decodeUnknownSync(appAgentComputerChoiceSchema)(
+    await capabilities.require(agentManage).attachComputer(request),
+  );
 }
 
 /**

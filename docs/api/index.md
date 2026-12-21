@@ -449,7 +449,7 @@ List the Agents visible to this App in the directory.
 type AppAgentCreateHandle = object;
 ```
 
-Capability handle for creating a new Agent in a directory.
+Capability handle for creating and managing Agents in a directory.
 
 #### Methods
 
@@ -509,11 +509,37 @@ Create a new Agent with the given name and request id.
 computers(): Promise<readonly object[] | null>;
 ```
 
-The Team Computers a new Agent may use; null when the host offers no choice.
+The Computers an Agent may use; null when the host offers no choice.
 
 ###### Returns
 
 `Promise`\<readonly `object`[] \| `null`\>
+
+##### attachComputer()
+
+```ts
+attachComputer(input): Promise<{
+  computerId: string;
+  name: string;
+  createdAt: number;
+}>;
+```
+
+Attach one offered Computer, returning its current name for Home selection.
+
+###### Parameters
+
+| Parameter          | Type                                                                      |
+| ------------------ | ------------------------------------------------------------------------- |
+| `input`            | \{ `agentId`: `string`; `computerId`: `string`; `requestId`: `string`; \} |
+| `input.agentId`    | `string`                                                                  |
+| `input.computerId` | `string`                                                                  |
+| `input.requestId`  | `string`                                                                  |
+
+###### Returns
+
+`Promise`\<\{ `computerId`: `string`; `name`: `string`; `createdAt`: `number`;
+\}\>
 
 ---
 
@@ -2685,6 +2711,21 @@ type AppStatusItem =
       text: string;
       end?: boolean;
       priority?: AppStatusPriority;
+      kind: "picker";
+      plural: string;
+      value: string | null;
+      placeholder: string;
+      disabled?: boolean;
+      options: readonly Readonly<{
+        id: string;
+        text: string;
+      }>[];
+    }>
+  | Readonly<{
+      id: string;
+      text: string;
+      end?: boolean;
+      priority?: AppStatusPriority;
       kind: "menu";
       count?: number;
       title?: string;
@@ -3652,11 +3693,14 @@ Capability to list the Agents visible to this App in read-only form.
 
 ```ts
 const agentManage: CapabilityContract<
-  Pick<AppAgentDirectoryHandle, "create" | "computers" | "open">
+  Pick<
+    AppAgentDirectoryHandle,
+    "create" | "computers" | "attachComputer" | "open"
+  >
 >;
 ```
 
-Capability to create new Agents and open transports to them.
+Capability to create Agents, attach Computers and open transports to them.
 
 ---
 

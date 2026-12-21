@@ -72,6 +72,31 @@ const statusItemsSchema = Schema.Array(
     }),
     Schema.Struct({
       ...statusBase,
+      kind: Schema.Literal("picker"),
+      plural: statusText(APP_STATUS_TEXT_MAX),
+      value: Schema.NullOr(boundedText(256)),
+      placeholder: statusText(APP_STATUS_TEXT_MAX),
+      disabled: Schema.optionalKey(Schema.Boolean),
+      // A searchable resource picker carries the owner's complete directory;
+      // the RPC body bounds it, unlike the short list of commands in a menu.
+      options: Schema.Array(
+        Schema.Struct({
+          id: boundedText(256),
+          text: statusText(APP_STATUS_TEXT_MAX),
+        }),
+      ).pipe(
+        Schema.check(
+          Schema.makeFilter(
+            (options: readonly { id: string }[]) =>
+              new Set(options.map((option) => option.id)).size ===
+              options.length,
+            { message: "Expected unique picker option ids" },
+          ),
+        ),
+      ),
+    }),
+    Schema.Struct({
+      ...statusBase,
       kind: Schema.Literal("menu"),
       count: statusCount,
       title: Schema.optionalKey(statusText(1_024)),
@@ -114,7 +139,7 @@ export const parseStatusItems = decoder(
   (items): readonly AppStatusItem[] =>
     frozen(
       items.map((item) =>
-        item.kind === "menu"
+        item.kind === "menu" || item.kind === "picker"
           ? frozen({
               ...item,
               options: frozen(item.options.map((option) => frozen(option))),
@@ -128,7 +153,7 @@ export const parseStatusItems = decoder(
 export const parseStatusAction = decoder(
   Schema.Struct({
     itemId: boundedText(64),
-    optionId: Schema.optionalKey(boundedText(64)),
+    optionId: Schema.optionalKey(boundedText(256)),
     anchor: Schema.optionalKey(
       Schema.Struct({
         start: Schema.Number.pipe(

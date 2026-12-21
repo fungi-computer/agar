@@ -47,11 +47,20 @@ it("decodes the broker Agent list projection without directory-only fields", () 
 });
 
 function directory(
-  handle: Omit<AppAgentDirectoryHandle, "openInbox" | "computers"> &
-    Partial<Pick<AppAgentDirectoryHandle, "openInbox" | "computers">>,
+  handle: Omit<
+    AppAgentDirectoryHandle,
+    "openInbox" | "computers" | "attachComputer"
+  > &
+    Partial<
+      Pick<
+        AppAgentDirectoryHandle,
+        "openInbox" | "computers" | "attachComputer"
+      >
+    >,
 ): CapabilityDirectory {
   const value: AppAgentDirectoryHandle = {
     openInbox: () => Promise.reject(new Error("unexpected inbox")),
+    attachComputer: () => Promise.reject(new Error("Unexpected attach")),
     computers: () => Promise.resolve(null),
     ...handle,
   };
@@ -322,6 +331,7 @@ it("opens a management-only App transport without adding read or send grants", a
   );
   registry.provide(agentManage, {
     create: () => Promise.reject(new Error("Agent creation is not requested")),
+    attachComputer: () => Promise.reject(new Error("Unexpected attach")),
     computers: () => Promise.resolve(null),
     open: opened,
   });
@@ -360,6 +370,7 @@ it.each(["send", "manage"] as const)(
     registry.provide(agentManage, {
       open: open("manage"),
       create: () => Promise.reject(new Error("No Agent creation requested")),
+      attachComputer: () => Promise.reject(new Error("Unexpected attach")),
       computers: () => Promise.resolve(null),
     });
     if (writer === "send")

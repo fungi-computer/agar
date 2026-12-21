@@ -145,6 +145,18 @@ export type AppStatusItem =
   | Readonly<{
       id: string;
       text: string;
+      end?: boolean;
+      priority?: AppStatusPriority;
+      kind: "picker";
+      plural: string;
+      value: string | null;
+      placeholder: string;
+      disabled?: boolean;
+      options: readonly Readonly<{ id: string; text: string }>[];
+    }>
+  | Readonly<{
+      id: string;
+      text: string;
       /** Hold this item at the bar's far end, like a save state. */
       end?: boolean;
       /** `low` items drop first when the bar runs out of room. */
