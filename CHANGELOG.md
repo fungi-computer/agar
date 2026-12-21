@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.46.8
+
+### Patch Changes
+
+- Changes since 0.46.7:
+
+  - fix(oyster): expose an in-progress home repair
+  - fix(oyster): repair existing starters without a home computer
+
 ## 0.46.7
 
 ### Patch Changes

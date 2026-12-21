@@ -10,6 +10,7 @@ import {
   readAppAgentInstructions,
   setAppAgentInstructions,
   appAgentInstructionsSetInputSchema,
+  appAgentInstructionsSchema,
   agentList,
   agentManage,
   agentRename,
@@ -646,4 +647,39 @@ describe("Agent hosted-extension capability", () => {
       appAgentExtensionsResultSchema.parse({ error: "something_else" }),
     ).toThrow();
   });
+});
+
+it("preserves a named Home attach failure and rejects malformed failure facts", () => {
+  const file = {
+    agentId: "agent_a",
+    home: null,
+    content: null,
+    bytes: 0,
+    limit: 32000,
+  };
+  const failure = {
+    state: "failed",
+    computerId: "workspace",
+    reason: "The Computer is asleep",
+    at: 0,
+  };
+  const decode = Schema.decodeUnknownSync(appAgentInstructionsSchema);
+  expect(decode(file)).toEqual(file);
+  const pending = { computerId: "workspace", state: "pending" };
+  expect(decode({ ...file, homeRepair: pending })).toEqual({
+    ...file,
+    homeRepair: pending,
+  });
+  expect(decode({ ...file, homeRepair: failure })).toEqual({
+    ...file,
+    homeRepair: failure,
+  });
+  for (const bad of [
+    { ...failure, reason: "" },
+    { ...failure, computerId: "" },
+    { ...failure, at: -1 },
+    { ...failure, reason: "x".repeat(501) },
+  ]) {
+    expect(() => decode({ ...file, homeRepair: bad })).toThrow();
+  }
 });

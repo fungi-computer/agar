@@ -501,6 +501,23 @@ export const appAgentInstructionsSetInputSchema = Schema.Struct({
  */
 export const appAgentInstructionsSchema = Schema.Struct({
   agentId: boundedIdentity,
+  /** Present only while this host's Home repair is pending or has failed. */
+  homeRepair: Schema.optionalKey(
+    Schema.Union([
+      Schema.Struct({
+        computerId: boundedIdentity,
+        state: Schema.Literal("pending"),
+      }),
+      Schema.Struct({
+        computerId: boundedIdentity,
+        state: Schema.Literal("failed"),
+        reason: Schema.String.pipe(
+          Schema.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
+        ),
+        at: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
+      }),
+    ]),
+  ),
   home: Schema.NullOr(Schema.Struct({ name: Schema.String })),
   content: Schema.NullOr(Schema.String),
   bytes: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),

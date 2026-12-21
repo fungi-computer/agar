@@ -801,6 +801,16 @@ Capability handle for reading and replacing an Agent's AGENTS.md.
 ```ts
 read(input): Promise<Readonly<{
   agentId: string;
+  homeRepair?:   | {
+     computerId: string;
+     state: "pending";
+   }
+     | {
+     computerId: string;
+     state: "failed";
+     reason: string;
+     at: number;
+   };
   home:   | {
      name: string;
    }
@@ -821,15 +831,27 @@ Read the AGENTS.md on this Agent's Home Computer.
 
 ###### Returns
 
-`Promise`\<`Readonly`\<\{ `agentId`: `string`; `home`: \| \{ `name`: `string`;
-\} \| `null`; `content`: `string` \| `null`; `bytes`: `number`; `limit`:
-`number`; \}\>\>
+`Promise`\<`Readonly`\<\{ `agentId`: `string`; `homeRepair?`: \| \{
+`computerId`: `string`; `state`: `"pending"`; \} \| \{ `computerId`: `string`;
+`state`: `"failed"`; `reason`: `string`; `at`: `number`; \}; `home`: \| \{
+`name`: `string`; \} \| `null`; `content`: `string` \| `null`; `bytes`:
+`number`; `limit`: `number`; \}\>\>
 
 ##### set()
 
 ```ts
 set(input): Promise<Readonly<{
   agentId: string;
+  homeRepair?:   | {
+     computerId: string;
+     state: "pending";
+   }
+     | {
+     computerId: string;
+     state: "failed";
+     reason: string;
+     at: number;
+   };
   home:   | {
      name: string;
    }
@@ -851,9 +873,11 @@ instructions.
 
 ###### Returns
 
-`Promise`\<`Readonly`\<\{ `agentId`: `string`; `home`: \| \{ `name`: `string`;
-\} \| `null`; `content`: `string` \| `null`; `bytes`: `number`; `limit`:
-`number`; \}\>\>
+`Promise`\<`Readonly`\<\{ `agentId`: `string`; `homeRepair?`: \| \{
+`computerId`: `string`; `state`: `"pending"`; \} \| \{ `computerId`: `string`;
+`state`: `"failed"`; `reason`: `string`; `at`: `number`; \}; `home`: \| \{
+`name`: `string`; \} \| `null`; `content`: `string` \| `null`; `bytes`:
+`number`; `limit`: `number`; \}\>\>
 
 ---
 
@@ -3778,6 +3802,22 @@ is never overwritten. The host states the size limit.
 ```ts
 const appAgentInstructionsSchema: Struct<{
   agentId: String;
+  homeRepair: optionalKey<
+    Union<
+      readonly [
+        Struct<{
+          computerId: String;
+          state: Literal<"pending">;
+        }>,
+        Struct<{
+          computerId: String;
+          state: Literal<"failed">;
+          reason: String;
+          at: Int;
+        }>,
+      ]
+    >
+  >;
   home: NullOr<
     Struct<{
       name: String;
@@ -5393,6 +5433,17 @@ function readAppAgentInstructions(
 ): Promise<
   Readonly<{
     agentId: string;
+    homeRepair?:
+      | {
+          computerId: string;
+          state: "pending";
+        }
+      | {
+          computerId: string;
+          state: "failed";
+          reason: string;
+          at: number;
+        };
     home: {
       name: string;
     } | null;
@@ -5414,9 +5465,11 @@ Read an Agent's AGENTS.md through the owner-only capability.
 
 #### Returns
 
-`Promise`\<`Readonly`\<\{ `agentId`: `string`; `home`: \| \{ `name`: `string`;
-\} \| `null`; `content`: `string` \| `null`; `bytes`: `number`; `limit`:
-`number`; \}\>\>
+`Promise`\<`Readonly`\<\{ `agentId`: `string`; `homeRepair?`: \| \{
+`computerId`: `string`; `state`: `"pending"`; \} \| \{ `computerId`: `string`;
+`state`: `"failed"`; `reason`: `string`; `at`: `number`; \}; `home`: \| \{
+`name`: `string`; \} \| `null`; `content`: `string` \| `null`; `bytes`:
+`number`; `limit`: `number`; \}\>\>
 
 ---
 
@@ -5429,6 +5482,17 @@ function setAppAgentInstructions(
 ): Promise<
   Readonly<{
     agentId: string;
+    homeRepair?:
+      | {
+          computerId: string;
+          state: "pending";
+        }
+      | {
+          computerId: string;
+          state: "failed";
+          reason: string;
+          at: number;
+        };
     home: {
       name: string;
     } | null;
@@ -5450,9 +5514,11 @@ Replace an Agent's AGENTS.md through the owner-only capability.
 
 #### Returns
 
-`Promise`\<`Readonly`\<\{ `agentId`: `string`; `home`: \| \{ `name`: `string`;
-\} \| `null`; `content`: `string` \| `null`; `bytes`: `number`; `limit`:
-`number`; \}\>\>
+`Promise`\<`Readonly`\<\{ `agentId`: `string`; `homeRepair?`: \| \{
+`computerId`: `string`; `state`: `"pending"`; \} \| \{ `computerId`: `string`;
+`state`: `"failed"`; `reason`: `string`; `at`: `number`; \}; `home`: \| \{
+`name`: `string`; \} \| `null`; `content`: `string` \| `null`; `bytes`:
+`number`; `limit`: `number`; \}\>\>
 
 ---
 
