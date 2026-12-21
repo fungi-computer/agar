@@ -1321,7 +1321,7 @@ const parseNavigationRelay: (...a) =>
   primary?: readonly Readonly<{
      id: string;
      label: string;
-     icon?: "play";
+     icon?: "folder" | "play";
      variant?: "primary" | "outline" | "ghost";
      tone?: "destructive";
      disabled?: boolean;
@@ -1330,7 +1330,7 @@ const parseNavigationRelay: (...a) =>
   menu?: readonly Readonly<{
      id: string;
      label: string;
-     icon?: "play";
+     icon?: "folder" | "play";
      variant?: "primary" | "outline" | "ghost";
      tone?: "destructive";
      disabled?: boolean;
@@ -1369,14 +1369,14 @@ Shell edge: the host's decoded navigation state, or its cleared state.
 `boolean`; `canGoForward`: `boolean`; `title?`: `string`; `crumbs?`: readonly
 `Readonly`\<\{ `id`: `string`; `label`: `string`; `siblings?`: readonly
 `Readonly`\<...\>[]; \}\>[]; `primary?`: readonly `Readonly`\<\{ `id`: `string`;
-`label`: `string`; `icon?`: `"play"`; `variant?`: `"primary"` \| `"outline"` \|
-`"ghost"`; `tone?`: `"destructive"`; `disabled?`: `boolean`; `hint?`: `string`;
-\}\>[]; `menu?`: readonly `Readonly`\<\{ `id`: `string`; `label`: `string`;
-`icon?`: `"play"`; `variant?`: `"primary"` \| `"outline"` \| `"ghost"`; `tone?`:
-`"destructive"`; `disabled?`: `boolean`; `hint?`: `string`; \}\>[]; `status?`:
-readonly `Readonly`\<\{ `id`: `string`; `label`: `string`; `presentation?`:
-`"bead"`; `tone?`: `"success"` \| `"error"` \| `"warning"` \| `"info"` \|
-`"neutral"`; \}\>[]; \}\> \| `null`
+`label`: `string`; `icon?`: `"folder"` \| `"play"`; `variant?`: `"primary"` \|
+`"outline"` \| `"ghost"`; `tone?`: `"destructive"`; `disabled?`: `boolean`;
+`hint?`: `string`; \}\>[]; `menu?`: readonly `Readonly`\<\{ `id`: `string`;
+`label`: `string`; `icon?`: `"folder"` \| `"play"`; `variant?`: `"primary"` \|
+`"outline"` \| `"ghost"`; `tone?`: `"destructive"`; `disabled?`: `boolean`;
+`hint?`: `string`; \}\>[]; `status?`: readonly `Readonly`\<\{ `id`: `string`;
+`label`: `string`; `presentation?`: `"bead"`; `tone?`: `"success"` \| `"error"`
+\| `"warning"` \| `"info"` \| `"neutral"`; \}\>[]; \}\> \| `null`
 
 ---
 

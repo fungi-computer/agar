@@ -1,5 +1,20 @@
 # @fungi.computer/agar
 
+## 0.47.0
+
+### Minor Changes
+
+- Changes since 0.46.9:
+
+  - fix(whistle): guard native agent execution and form schemas
+  - feat(whistle): expose mounted forms through agent ui tools
+  - fix(prints): move library controls into window chrome
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/whistle@0.6.0
+
 ## 0.46.9
 
 ### Patch Changes

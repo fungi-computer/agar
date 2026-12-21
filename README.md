@@ -396,3 +396,30 @@ bound and depth 32.
 Run `pnpm --filter @fungi.computer/agar test` for the SDK suites and
 `pnpm --filter @fungi.computer/agar build` to compile the package. The package
 uses the MIT license in [`LICENSE`](LICENSE).
+
+### Agent commands and human-only authority
+
+The shared mounted App host preserves `origin: "agent"` for both ordinary
+commands and form tools. Whistle owns the shared Agent execution refusal and
+active-handler fence for native and guest contributions. Agar classifies the
+host's admitted capability handles against Puffball's human-class vocabulary and
+passes the same live source authority into the command contribution. An App with
+any human-class or unclassified handle receives `human_confirmation_required`;
+guest command metadata cannot opt out.
+
+This is deliberately conservative: benign Agent commands in such an App are also
+blocked. Human-class operations need confirmation rendered by the host, bound to
+the exact operation, targets and grants, requiring real user activation in the
+host realm. This change does not add that confirmation UI. Removing a handle
+does not relax the fence within the same connection; remount to establish a new
+authority lifetime. Adding human-class access while an Agent callback is in
+flight is refused before the new handles reach the App.
+
+Grove's existing member-window approval handle remains a separate exposure:
+`apps/hub/src/app-surface/approvals.ts` forwards `answer`, `setAutoApprove` and
+`setFullAccess` without operation-bound host confirmation. Agent command/form
+dispatch into a Grove connection carrying `approvals` is refused for **all**
+commands, including benign `set-draft` and `stop`. This known co-op limitation
+stays fail-closed. The underlying approval rail still needs host confirmation
+before lifting this connection-wide fence; changing guest projections alone
+cannot secure it.

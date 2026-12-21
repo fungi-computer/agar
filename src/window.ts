@@ -51,7 +51,7 @@ export type AppHeaderCommand = Readonly<{
   id: string;
   label: string;
   /** Supported icon-only presentation; label remains the accessible name. */
-  icon?: "play";
+  icon?: "play" | "folder";
   /** The Caps button a primary command wears; default `outline`. */
   variant?: "primary" | "outline" | "ghost";
   /** A menu command that removes or discards something. */

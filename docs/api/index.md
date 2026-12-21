@@ -3049,7 +3049,7 @@ One place in the App's path; `siblings` makes it a switcher.
 type AppHeaderCommand = Readonly<{
   id: string;
   label: string;
-  icon?: "play";
+  icon?: "play" | "folder";
   variant?: "primary" | "outline" | "ghost";
   tone?: "destructive";
   disabled?: boolean;

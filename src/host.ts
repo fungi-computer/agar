@@ -1,4 +1,8 @@
 import {
+  appCapabilityIds,
+  requiresHumanApproval,
+} from "@fungi.computer/puffball";
+import {
   type LegacyToast,
   parseLegacyToast,
   parseNotice,
@@ -27,7 +31,10 @@ import type {
   WhistleExecutionOrigin,
   WhistleJsonValue,
 } from "@fungi.computer/whistle";
-import { WhistleActionError } from "@fungi.computer/whistle";
+import {
+  WhistleActionError,
+  WhistleAgentAuthority,
+} from "@fungi.computer/whistle";
 import type {
   AppContext,
   AppIdentity,
@@ -160,6 +167,8 @@ export type AppHostHandlers = {
     input: AppPermissionRequest,
   ) => Promise<AppPermissionOutcome>;
   readonly registerCommands: (input: {
+    /** Host-only live authority; never supplied by the guest declaration. */
+    readonly agentAuthority?: WhistleAgentAuthority;
     readonly commands: readonly AppCommand[];
     readonly invoke: (
       commandId: string,
@@ -260,7 +269,10 @@ type PendingRegistration = Readonly<{
   readonly command: RetainedCommand;
 }>;
 
+const observeAgentAuthority = Symbol("observeAgentAuthority");
+
 class MountedHost extends RpcTarget implements AppHostRpc {
+  readonly #agentAuthority = new WhistleAgentAuthority("automatic");
   readonly #commands = new Map<string, RetainedCommand>();
   readonly #pendingCommands = new Map<string, RetainedCommand>();
   readonly #pendingUnregistrations = new Set<string>();
@@ -282,6 +294,7 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     super();
     this.#launch = parseLocalHostBootstrap(launch);
     this.#handlers = handlers;
+    this[observeAgentAuthority](launch.capabilities);
   }
 
   connect(value: ConnectRequestWire) {
@@ -304,6 +317,29 @@ class MountedHost extends RpcTarget implements AppHostRpc {
       );
     } catch (cause) {
       return Promise.resolve(rpcFailure<HostBootstrapWire>(cause));
+    }
+  }
+
+  [observeAgentAuthority](capabilities: AppHostLaunch["capabilities"]): void {
+    const human = capabilities.some(({ id }) => {
+      const known = appCapabilityIds.find((candidate) => candidate === id);
+      // An unknown host handle has no established automatic-execution contract.
+      return known === undefined || requiresHumanApproval([known]);
+    });
+    if (!human) return;
+    try {
+      this.#agentAuthority.requireHuman();
+    } catch (cause) {
+      if (
+        !(cause instanceof WhistleActionError) ||
+        cause.code !== "agent_command_in_progress"
+      )
+        throw cause;
+      throw new AppError(cause.message, {
+        cause,
+        code: "CAPABILITY_DENIED",
+        retryable: true,
+      });
     }
   }
 
@@ -672,11 +708,14 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     if (commands.length === 0) return;
     const contribution = await this.#handlers.registerCommands({
       commands,
+      agentAuthority: this.#agentAuthority,
       invoke: (id, input) => {
         const commandId = `${this.#launch.identity.appId}/${id}`;
         const command = this.#commands.get(commandId);
         if (command === undefined) throw disconnected();
-        return this.#invoke(command.callback, commandId, input);
+        return this.#agentAuthority.run(input.origin, () =>
+          this.#invoke(command.callback, commandId, input),
+        );
       },
     });
     if (!Predicate.isObject(contribution))
@@ -1174,6 +1213,7 @@ function createHost(options: {
         capabilities: value.capabilities,
         context,
       };
+      options.target[observeAgentAuthority](value.capabilities);
       await callRpc(options.client.reconfigure(capabilities), parseVoidResult);
     },
     updateLifecycle: (fact: AppHostFact<"connected" | "suspended">) =>

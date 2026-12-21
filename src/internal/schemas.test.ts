@@ -429,7 +429,10 @@ it("preserves bounded icon commands and bead statuses across the navigation wire
   const state = {
     canGoBack: true,
     canGoForward: false,
-    primary: [{ id: "run", label: "Run", icon: "play", disabled: true }],
+    primary: [
+      { id: "run", label: "Run", icon: "play", disabled: true },
+      { id: "collections", label: "Collections", icon: "folder" },
+    ],
     status: [{ id: "saved", label: "Saved", presentation: "bead" }],
   };
   const wire = parseNavigationStateInput(state);

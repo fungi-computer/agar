@@ -281,7 +281,7 @@ const crumbSchema = Schema.Struct({
 const headerCommandSchema = Schema.Struct({
   id: navigationIdSchema,
   label: navigationLabelSchema,
-  icon: Schema.optional(Schema.Literal("play")),
+  icon: Schema.optional(Schema.Literals(["play", "folder"])),
   variant: Schema.optional(Schema.Literals(["primary", "outline", "ghost"])),
   tone: Schema.optional(Schema.Literal("destructive")),
   disabled: Schema.optional(Schema.Boolean),
