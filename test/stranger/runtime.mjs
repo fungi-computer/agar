@@ -4,6 +4,7 @@ import { TextEncoder, TextDecoder } from "node:util";
 import { cwd } from "node:process";
 import * as z from "zod";
 import { build } from "esbuild";
+import { appOpenCommands } from "@fungi.computer/agar/app-open-commands";
 import { connectAppHost } from "@fungi.computer/agar/host";
 import { AppError } from "@fungi.computer/agar";
 import { computerPortsSchema } from "@fungi.computer/agar/computer";
@@ -15,6 +16,14 @@ assert.deepEqual(
     code: "DELIVERY_PENDING",
   }),
   { code: "DELIVERY_PENDING" },
+);
+
+assert.equal(
+  appOpenCommands({
+    open: () => Promise.resolve(),
+    role: () => Promise.resolve(null),
+  }).namespace,
+  "host-apps",
 );
 
 const previewPort = {

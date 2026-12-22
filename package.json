@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.48.1",
+  "version": "0.49.0",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
@@ -213,6 +213,10 @@
     "./git-pack-admission": {
       "types": "./dist/git-pack-admission.d.ts",
       "import": "./dist/git-pack-admission.js"
+    },
+    "./app-open-commands": {
+      "types": "./dist/app-open-commands.d.ts",
+      "import": "./dist/app-open-commands.js"
     }
   },
   "scripts": {

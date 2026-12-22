@@ -24,6 +24,8 @@ const backendFailureReasons = [
   "timed_out",
   /** The App's access was revoked or narrowed while it was working. */
   "permission_changed",
+  /** A verified read method attempted a write. */
+  "read_only",
   /** A declared operation lacks the installation owner's approval. */
   "approval_required",
   /** A reply from one of the App's connections did not match its contract: our bug. */
@@ -194,6 +196,7 @@ export const appFailureReasons = [
   "disabled",
   "timed_out",
   "permission_changed",
+  "read_only",
   "binding_reply_invalid",
   "backend_error",
   "free_storage_full",
@@ -287,6 +290,7 @@ export const hostOwnedReasons = [
   ...doorErrorCodes,
   "approval_required",
   "permission_changed",
+  "read_only",
   "binding_reply_invalid",
   "internal",
   "media_paused",
@@ -701,6 +705,10 @@ const reasonCopy = {
     message: "This App needs your approval. Open App permissions to review it.",
     action: "grant",
   }),
+  read_only: () => ({
+    title: "Read-only action",
+    message: "This action may only read data; it cannot make changes.",
+  }),
   permission_changed: () => ({
     title: "Access changed",
     message:
@@ -859,7 +867,12 @@ export const referenceSchema: z.ZodType<string> = /* @__PURE__ */ z.lazy(() =>
     .regex(/^[A-Za-z0-9_-]+$/u),
 );
 const doorReferenceSchema = /* @__PURE__ */ z.lazy(() => z.uuidv4());
-const stageSchema = /* @__PURE__ */ z.lazy(() => z.string().min(1).max(256));
+/** An App-facing platform code can grow without changing the App contract.
+ * Hosts still admit causes through their canonical closed vocabularies.
+ * Uses the existing failure-stage wire bound. */
+export const platformFailureCodeSchema = /* @__PURE__ */ z.lazy(() =>
+  z.string().min(1).max(256),
+);
 const sentenceSchema = /* @__PURE__ */ z.lazy(() =>
   z
     .string()
@@ -874,7 +887,7 @@ const needSchema = /* @__PURE__ */ z.lazy(() => z.string().min(1).max(80));
 const failureFields = () => ({
   retryable: z.boolean(),
   // Null means the producer minted a reference but has not reported it yet.
-  stage: stageSchema.nullable().optional(),
+  stage: platformFailureCodeSchema.nullable().optional(),
   need: needSchema.optional(),
   where: appFailureWhereSchema.optional(),
   detail: sentenceSchema.optional(),
@@ -923,7 +936,7 @@ export const doorFailureSchema = /* @__PURE__ */ z.lazy(() =>
   z.strictObject({
     code: /* @__PURE__ */ z.enum(doorErrorCodes),
     ref: doorReferenceSchema,
-    stage: /* @__PURE__ */ stageSchema.nullable(),
+    stage: /* @__PURE__ */ platformFailureCodeSchema.nullable(),
   }),
 );
 /** The Door's result fields; causes stay with its host reporter. */
@@ -939,6 +952,7 @@ const additionalReasonCodes = {
   execution_not_admitted: "CAPABILITY_DENIED",
   artifact_unavailable: "HOST_FAILURE",
   disabled: "HOST_UNSUPPORTED",
+  read_only: "HOST_FAILURE",
   binding_reply_invalid: "HOST_FAILURE",
   backend_error: "HOST_FAILURE",
   free_storage_full: "INSUFFICIENT_CREDIT",

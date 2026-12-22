@@ -121,6 +121,7 @@ readonly reason:
   | "disabled"
   | "timed_out"
   | "permission_changed"
+  | "read_only"
   | "binding_reply_invalid"
   | "backend_error"
   | "free_storage_full"
@@ -1775,11 +1776,13 @@ type AppOpenRequest =
   | Readonly<{
       kind: "compose";
       requestId: string;
+      origin?: "agent";
       text: string;
     }>
   | Readonly<{
       kind: "navigate";
       requestId: string;
+      origin?: "agent";
       params: readonly Readonly<{
         key: string;
         value: string;
@@ -3092,6 +3095,7 @@ type AppHeaderCommand = Readonly<{
   label: string;
   icon?: "play" | "folder";
   variant?: "primary" | "outline" | "ghost";
+  statusTone?: "neutral" | "info" | "warning" | "success" | "error";
   tone?: "destructive";
   disabled?: boolean;
   hint?: string;
@@ -4581,6 +4585,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "disabled"
      | "timed_out"
      | "permission_changed"
+     | "read_only"
      | "binding_reply_invalid"
      | "backend_error"
      | "free_storage_full"
@@ -4666,6 +4671,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "disabled"
      | "timed_out"
      | "permission_changed"
+     | "read_only"
      | "binding_reply_invalid"
      | "backend_error"
      | "free_storage_full"

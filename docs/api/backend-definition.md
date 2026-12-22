@@ -305,7 +305,7 @@ function defineAppMethod<I, O, Context>(
         id: string;
         title: string;
         detail?: string;
-        tone?: "error" | "running" | "attention" | "settled" | "muted";
+        tone?: "error" | "settled" | "running" | "attention" | "muted";
         status?: {
           label: string;
           tone:
@@ -331,7 +331,7 @@ function defineAppMethod<I, O, Context>(
     id: string;
     title: string;
     detail?: string;
-    tone?: "error" | "running" | "attention" | "settled" | "muted";
+    tone?: "error" | "settled" | "running" | "attention" | "muted";
     status?: {
       label: string;
       tone:
@@ -377,15 +377,15 @@ Define a typed method once; neither discovery nor builds execute its handler.
 `output`: \| `ZodType`\<`unknown`, `unknown`, `$ZodTypeInternals`\<`unknown`,
 `unknown`\>\> \| `Schema`\<\{ `media?`: \{ `path`: `string`; `format`:
 `"fungi:image"` \| `"fungi:video"`; \}; `id`: `string`; `title`: `string`;
-`detail?`: `string`; `tone?`: `"error"` \| `"running"` \| `"attention"` \|
-`"settled"` \| `"muted"`; `status?`: \{ `label`: `string`; `tone`: \|
+`detail?`: `string`; `tone?`: `"error"` \| `"settled"` \| `"running"` \|
+`"attention"` \| `"muted"`; `status?`: \{ `label`: `string`; `tone`: \|
 `"success"` \| `"error"` \| `"warning"` \| `"info"` \| `"neutral"` \|
 `"primary"` \| `"secondary"` \| `"accent"`; \}; `open?`: \{ `params`: readonly
 `object`[]; \}; \}\>; `present?`: (`input`, `output`) => `object`;
 `presentRow?`: `Schema`\<\{ `media?`: \{ `path`: `string`; `format`:
 `"fungi:image"` \| `"fungi:video"`; \}; `id`: `string`; `title`: `string`;
-`detail?`: `string`; `tone?`: `"error"` \| `"running"` \| `"attention"` \|
-`"settled"` \| `"muted"`; `status?`: \{ `label`: `string`; `tone`: \|
+`detail?`: `string`; `tone?`: `"error"` \| `"settled"` \| `"running"` \|
+`"attention"` \| `"muted"`; `status?`: \{ `label`: `string`; `tone`: \|
 `"success"` \| `"error"` \| `"warning"` \| `"info"` \| `"neutral"` \|
 `"primary"` \| `"secondary"` \| `"accent"`; \}; `open?`: \{ `params`: readonly
 `object`[]; \}; \}\>; `call`: (`input`, `context`, `caller`) =>

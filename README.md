@@ -423,3 +423,41 @@ commands, including benign `set-draft` and `stop`. This known co-op limitation
 stays fail-closed. The underlying approval rail still needs host confirmation
 before lifting this connection-wide fence; changing guest projections alone
 cannot secure it.
+
+### Host-owned Agent App opening
+
+`appOpenCommands` from `@fungi.computer/agar/app-open-commands` contributes
+presentation-only Agent commands through ordinary Whistle. Bind it to the host's
+existing `AppOpenHost`, which retains target decoding, admission and mounted
+lifetime. `ui.open_app` accepts an App id or role and sends an empty navigate
+intent; `ui.open_file` accepts the existing files-role location and opens that
+role. The shell still chooses the installed recipient. No arbitrary intent,
+command or automatic consent is exposed.
+
+The factory supplies host-owned execution authority for this fixed navigation
+source. It does not classify guest commands or accept an authority hint from
+their declarations. A request already cancelled when its command starts never
+reaches routing.
+
+Hub's workbench and Oyster's selected window supply native routing. Unmounting
+withdraws that route immediately, before asynchronous cleanup finishes. Agent
+commands in human-class Apps continue to require human confirmation; these
+presentation commands do not call their guest handlers.
+
+Agent openings stamp `origin: "agent"` on the native opening request and the
+recipient's `AppContext.openRequest`. The shared Agar request schema preserves
+it through the shell and App context decoders. This is presentation provenance;
+neither its presence nor its absence proves human activation or grants
+authority.
+
+Hub's Agent view contains only the two host opening commands and the selected
+window's Release-validated Agent commands. Other windows are not discoverable or
+executable through that view, and changing the selection invalidates old views.
+Human-class selected App commands still pass through the shared Whistle refusal.
+
+App-facing `apps.open` input has no `origin` field. `AppOpenHost`, the App RPC
+door used by both hosts, rejects caller-supplied provenance before admission or
+handoff. Native commands use the host-only `AppOpenController` and routing port;
+`appOpenCommands` alone assigns the Agent marker from its execution context. The
+RPC adapter and native controller share the same admission and lifetime owner.
+The controller is never exposed as an App capability.

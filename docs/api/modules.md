@@ -11,7 +11,9 @@
 | Module                                        | Description |
 | --------------------------------------------- | ----------- |
 | [app-build-contract](app-build-contract.md)   | -           |
+| [app-open-commands](app-open-commands.md)     | -           |
 | [approvals](approvals.md)                     | -           |
+| [apps](apps.md)                               | -           |
 | [backend-declaration](backend-declaration.md) | -           |
 | [backend-definition](backend-definition.md)   | -           |
 | [backend](backend.md)                         | -           |

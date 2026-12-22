@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { platformFailureCodeSchema } from "./failure-core.js";
 
 const categories = [
   "InferenceUpstreamError",
@@ -67,5 +68,18 @@ export const mediaProviderDiagnosticSchema = z.union([
   z.strictObject({
     category: z.literal("media_service"),
     failure: z.enum(mediaServiceFailures),
+  }),
+]);
+
+/** Apps carry the host's bounded classification without freezing its vocabulary.
+ * Numeric bounds, safe detail and the three record shapes remain canonical. */
+export const appMediaProviderDiagnosticSchema = z.union([
+  mediaProviderDiagnosticSchema.options[0].extend({
+    category: platformFailureCodeSchema,
+    reason: platformFailureCodeSchema.optional(),
+  }),
+  mediaProviderDiagnosticSchema.options[1],
+  mediaProviderDiagnosticSchema.options[2].extend({
+    failure: platformFailureCodeSchema,
   }),
 ]);

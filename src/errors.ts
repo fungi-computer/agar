@@ -33,9 +33,10 @@ import {
   mediaProviderDetailMax,
   mediaProviderDiagnosticSchema,
   mediaProviderErrorCategorySchema,
+  appMediaProviderDiagnosticSchema,
 } from "./internal/media-diagnostic.js";
 
-export { mediaProviderDetailMax };
+export { mediaProviderDetailMax, appMediaProviderDiagnosticSchema };
 
 /** Why a provider call failed, in the closed set Prints can explain. */
 export type MediaProviderReason =
@@ -199,6 +200,7 @@ const backendReasonCode = {
   timed_out: "TIMEOUT",
   permission_changed: "CAPABILITY_REVOKED",
   approval_required: "CAPABILITY_DENIED",
+  read_only: "HOST_FAILURE",
   binding_reply_invalid: "HOST_FAILURE",
   backend_error: "HOST_FAILURE",
   free_storage_full: "INSUFFICIENT_CREDIT",
@@ -256,6 +258,7 @@ export async function readAppFailure(response: Response): Promise<AppError> {
     // A timeout's outcome is unknown, so never invite a blind retry.
     retryable:
       reason === "approval_required" ||
+      reason === "read_only" ||
       reason === "not_offered" ||
       reason === "timed_out" ||
       reason === "free_storage_full"

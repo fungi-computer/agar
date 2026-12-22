@@ -54,6 +54,8 @@ export type AppHeaderCommand = Readonly<{
   icon?: "play" | "folder";
   /** The Caps button a primary command wears; default `outline`. */
   variant?: "primary" | "outline" | "ghost";
+  /** The current state of the resource controlled by this command. */
+  statusTone?: "neutral" | "info" | "warning" | "success" | "error";
   /** A menu command that removes or discards something. */
   tone?: "destructive";
   disabled?: boolean;

@@ -157,6 +157,7 @@ readonly reason:
   | "disabled"
   | "timed_out"
   | "permission_changed"
+  | "read_only"
   | "binding_reply_invalid"
   | "backend_error"
   | "free_storage_full"
@@ -437,6 +438,7 @@ readonly reason:
   | "disabled"
   | "timed_out"
   | "permission_changed"
+  | "read_only"
   | "binding_reply_invalid"
   | "backend_error"
   | "free_storage_full"
@@ -787,6 +789,43 @@ const mediaProviderDetailMax: 160 = 160;
 ```
 
 Longest provider sentence kept; the host decodes it before it crosses.
+
+---
+
+### appMediaProviderDiagnosticSchema
+
+```ts
+const appMediaProviderDiagnosticSchema: ZodUnion<
+  readonly [
+    ZodObject<
+      {
+        code: ZodNullable<ZodNumber>;
+        detail: ZodOptional<ZodString>;
+        category: ZodLazy<ZodString>;
+        reason: ZodOptional<ZodLazy<ZodString>>;
+      },
+      $strict
+    >,
+    ZodObject<
+      {
+        category: ZodLiteral<"result_download">;
+        status: ZodNumber;
+      },
+      $strict
+    >,
+    ZodObject<
+      {
+        category: ZodLiteral<"media_service">;
+        failure: ZodLazy<ZodString>;
+      },
+      $strict
+    >,
+  ]
+>;
+```
+
+Apps carry the host's bounded classification without freezing its vocabulary.
+Numeric bounds, safe detail and the three record shapes remain canonical.
 
 ## Functions
 

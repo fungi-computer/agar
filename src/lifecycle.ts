@@ -72,11 +72,15 @@ export type AppOpenRequest =
   | Readonly<{
       kind: "compose";
       requestId: string;
+      /** Informational Agent provenance, never proof of human activation or permission. */
+      origin?: "agent";
       text: string;
     }>
   | Readonly<{
       kind: "navigate";
       requestId: string;
+      /** Informational Agent provenance, never proof of human activation or permission. */
+      origin?: "agent";
       params: readonly Readonly<{ key: string; value: string }>[];
     }>;
 /** The App's own identity, as admitted by its host. */

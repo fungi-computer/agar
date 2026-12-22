@@ -31,7 +31,9 @@
     "src/run-observation.ts",
     "src/host-contract.ts",
     "src/approvals.ts",
-    "src/issues.ts"
+    "src/issues.ts",
+    "src/app-open-commands.ts",
+    "src/apps.ts"
   ],
   "tsconfig": "tsconfig.json",
   "out": "docs/api",

@@ -1,6 +1,10 @@
+export { appOpenRequestSchema } from "./internal/app-open-request.js";
 import * as z from "zod";
 import { parseJsonValue } from "@fungi.computer/whistle/wire";
-import type { WhistleJsonValue } from "@fungi.computer/whistle";
+import type {
+  WhistleCommandKey,
+  WhistleJsonValue,
+} from "@fungi.computer/whistle";
 import { defineCapability } from "./capabilities.js";
 import {
   rpcHandleSchema,
@@ -36,6 +40,7 @@ export const appIntentSchema = Schema.Union([
     ).pipe(Schema.check(Schema.isMaxLength(16))),
   }),
 ]);
+/** A presentation request whose recipient owns the resulting view. */
 export type AppIntent = Schema.Schema.Type<typeof appIntentSchema>;
 /** The navigate form of an App intent, whose params a role contract defines. */
 export type AppNavigateIntent = Extract<AppIntent, { kind: "navigate" }>;
@@ -46,36 +51,67 @@ export const appRoleNameSchema = Schema.String.pipe(
   Schema.check(Schema.isMaxLength(80)),
 );
 
+const appOpenAppIdSchema = Schema.String.pipe(
+  Schema.check(Schema.isMinLength(1)),
+  Schema.check(Schema.isMaxLength(128)),
+);
+const roleTarget = Schema.Struct({ role: appRoleNameSchema });
+const appTarget = Schema.Struct({ appId: appOpenAppIdSchema });
+/** A recipient identity, without authority to submit or perform an action. */
+export const appOpenTargetSchema = Schema.Union([roleTarget, appTarget], {
+  mode: "oneOf",
+});
+/** A host-owned semantic command for presenting an App. */
+export const appOpenCommand: WhistleCommandKey = Object.freeze({
+  namespace: "host-apps",
+  id: "open",
+});
+/** A host-owned semantic command for presenting a location in the files role. */
+export const appOpenFileCommand: WhistleCommandKey = Object.freeze({
+  namespace: "host-apps",
+  id: "open-file",
+});
+
+/** Exactly one recipient and a bounded presentation intent. */
 export const appOpenInputSchema = Schema.Union(
   [
     Schema.Struct({
-      role: appRoleNameSchema,
+      ...roleTarget.fields,
       intent: appIntentSchema,
     }),
     Schema.Struct({
-      appId: Schema.String.pipe(
-        Schema.check(Schema.isMinLength(1)),
-        Schema.check(Schema.isMaxLength(128)),
-      ),
+      ...appTarget.fields,
       intent: appIntentSchema,
     }),
   ],
   { mode: "oneOf" },
 );
+/** The App-facing request; callers cannot assign host provenance. */
 export type AppOpenInput = Schema.Schema.Type<typeof appOpenInputSchema>;
+/** Host-only presentation metadata, assigned by native command execution. */
+export type AppOpenPresentation = AppOpenInput & Readonly<{ origin?: "agent" }>;
 
 /** The App the Team chose for a role, as the host's role routing resolves it; a null name is an unnamed App. */
 export const appRoleChoiceSchema = z
   .strictObject({ displayName: z.string().min(1).max(80).nullable() })
   .nullable();
+/** The Team's chosen App label for a role, or no installed choice. */
 export type AppRoleChoice = z.output<typeof appRoleChoiceSchema>;
 
-/** The embedding shell chooses the recipient and owns the resulting window. */
-export type AppOpenRouting = Readonly<{
+/** The opening capability exposed to an App; no host provenance is accepted. */
+export type AppOpenCapability = Readonly<{
   /** Deliver a bounded presentation intent; never send a composed message. */
   open(input: AppOpenInput): Promise<void>;
   /** Resolve the shell's current role choice without opening it. */
   role(role: string): Promise<AppRoleChoice>;
+}>;
+
+/** The host-only shell port; never expose it as an App RPC capability. */
+export type AppOpenRouting = Readonly<{
+  /** Deliver host-assigned provenance with the bounded presentation. */
+  open(input: AppOpenPresentation): Promise<void>;
+  /** Resolve the shell's current installed role choice. */
+  role: AppOpenCapability["role"];
 }>;
 
 /**
@@ -83,7 +119,7 @@ export type AppOpenRouting = Readonly<{
  * `role` answers which App that open would reach (null when none fills it),
  * so a caller can name or hide its entry without hard-coding another App.
  */
-export const appsOpen: CapabilityContract<AppOpenRouting> = defineCapability(
+export const appsOpen: CapabilityContract<AppOpenCapability> = defineCapability(
   "apps.open",
   1,
   z.lazy(() =>
@@ -94,6 +130,7 @@ export const appsOpen: CapabilityContract<AppOpenRouting> = defineCapability(
   ),
 );
 
+/** Present an App through the caller's already admitted opening capability. */
 export const openApp = (directory: CapabilityDirectory, input: AppOpenInput) =>
   directory.require(appsOpen).open(input);
 

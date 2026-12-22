@@ -1496,7 +1496,11 @@ export {
   type ComputerReadFilePort,
 } from "./computer-read-file-host.js";
 
-export { AppOpenHost, type AppOpenHostOptions } from "./app-open-host.js";
+export {
+  AppOpenHost,
+  AppOpenController,
+  type AppOpenHostOptions,
+} from "./app-open-host.js";
 export {
   createAgentPageHandle,
   AgentPageTransport,

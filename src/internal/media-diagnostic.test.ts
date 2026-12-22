@@ -6,10 +6,43 @@ import * as ts from "typescript";
 import {
   decodeMediaProviderDiagnostic,
   mediaProviderDiagnosticWireSchema,
+  appMediaProviderDiagnosticSchema,
 } from "../errors.js";
 import { mediaGenerationFailureSchema } from "../media.js";
 
 describe("safe Media provider facts", () => {
+  it.each([
+    { category: "FutureProviderError", code: null },
+    { category: "Error", code: 3031, reason: "future_provider_reason" },
+    { category: "media_service", failure: "future_service_failure" },
+  ])(
+    "carries a later host classification through an App without admitting it at the host: %j",
+    (diagnostic) => {
+      expect(appMediaProviderDiagnosticSchema.parse(diagnostic)).toEqual(
+        diagnostic,
+      );
+      expect(
+        mediaProviderDiagnosticWireSchema.safeParse(diagnostic).success,
+      ).toBe(false);
+    },
+  );
+  it.each([
+    { category: "FutureProviderError", code: 100_000 },
+    { category: "FutureProviderError", code: -1 },
+    { category: "FutureProviderError", code: 1.5 },
+    { category: "FutureProviderError", code: null, detail: "x".repeat(161) },
+    { category: "FutureProviderError", code: null, body: "private response" },
+    { category: "FutureProviderError", code: null, reason: "" },
+    { category: "FutureProviderError", code: null, reason: "x".repeat(257) },
+    { category: "result_download", status: 600 },
+  ])(
+    "rejects unsafe facts even under a later App-facing classification: %j",
+    (diagnostic) => {
+      expect(
+        appMediaProviderDiagnosticSchema.safeParse(diagnostic).success,
+      ).toBe(false);
+    },
+  );
   it("can declare provider facts in an App method's JSON Schema output", () => {
     expect(z.toJSONSchema(mediaProviderDiagnosticWireSchema)).toHaveProperty(
       "anyOf",

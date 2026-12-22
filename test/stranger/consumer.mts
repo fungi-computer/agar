@@ -1,4 +1,6 @@
+import { appOpenCommands } from "@fungi.computer/agar/app-open-commands";
 import {
+  AppOpenHost,
   connectAppHost,
   type ConnectAppHostOptions,
   type AppHost,
@@ -313,3 +315,10 @@ import { parseStatusAction } from "@fungi.computer/agar/status-data";
 import { useMemberInbox } from "@fungi.computer/agar/inbox-query";
 export const parsedStatusAction = parseStatusAction({ itemId: "open" });
 export const inboxHook: typeof useMemberInbox = useMemberInbox;
+
+export const openingCommands = appOpenCommands(
+  new AppOpenHost({
+    open: () => Promise.resolve(),
+    role: () => Promise.resolve(null),
+  }),
+);

@@ -1,3 +1,4 @@
+import { appOpenRequestSchema } from "./app-open-request.js";
 import { sigilNames } from "@fungi.computer/sigils/names";
 import { boundedText, decoder } from "./decode.js";
 import { RpcStub, RpcTarget } from "@fungi.computer/capnweb";
@@ -108,21 +109,6 @@ const focusSchema = Schema.Struct({
   editing: Schema.Boolean,
   surface: Schema.Union([boundedText(160), Schema.Null]),
 });
-const appOpenRequestSchema = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal("compose"),
-    requestId: boundedText(160),
-    // Empty is Quick chat asking an open App for a composer; text is a draft.
-    text: Schema.String.pipe(Schema.check(Schema.isMaxLength(2_000))),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("navigate"),
-    requestId: boundedText(160),
-    params: Schema.Array(
-      Schema.Struct({ key: boundedText(64), value: boundedText(4_096) }),
-    ).pipe(Schema.check(Schema.isMaxLength(16))),
-  }),
-]);
 const rightState = Schema.optionalKey(Schema.Literals(["granted", "missing"]));
 /** A strict struct, so an unknown right name is refused rather than ignored. */
 const permissionsSchema = Schema.Struct({
@@ -284,6 +270,9 @@ const headerCommandSchema = Schema.Struct({
   icon: Schema.optional(Schema.Literals(["play", "folder"])),
   variant: Schema.optional(Schema.Literals(["primary", "outline", "ghost"])),
   tone: Schema.optional(Schema.Literal("destructive")),
+  statusTone: Schema.optional(
+    Schema.Literals(["neutral", "info", "warning", "success", "error"]),
+  ),
   disabled: Schema.optional(Schema.Boolean),
   hint: Schema.optional(navigationLabelSchema),
 });
@@ -655,6 +644,8 @@ function commandOf(command: DecodedCommand): AppHeaderCommand {
   if (command.variant !== undefined)
     copy = { ...copy, variant: command.variant };
   if (command.tone !== undefined) copy = { ...copy, tone: command.tone };
+  if (command.statusTone !== undefined)
+    copy = { ...copy, statusTone: command.statusTone };
   if (command.disabled !== undefined)
     copy = { ...copy, disabled: command.disabled };
   if (command.hint !== undefined) copy = { ...copy, hint: command.hint };

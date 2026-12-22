@@ -29,6 +29,7 @@ const failureStatuses = {
   disabled: 503,
   timed_out: 504,
   permission_changed: 403,
+  read_only: 502,
   binding_reply_invalid: 500,
   backend_error: 502,
   free_storage_full: 402,

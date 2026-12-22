@@ -1,10 +1,14 @@
 import { RpcTarget } from "@fungi.computer/capnweb";
 import * as Schema from "effect/Schema";
+import * as Tuple from "effect/Tuple";
+import { agentOpenOrigin } from "./internal/app-open-request.js";
 import { AppError } from "./errors.js";
 import {
   appOpenInputSchema,
   appRoleNameSchema,
   type AppOpenInput,
+  type AppOpenCapability,
+  type AppOpenPresentation,
   type AppOpenRouting,
   type AppRoleChoice,
 } from "./apps.js";
@@ -32,13 +36,16 @@ function decode<A>(schema: Schema.Codec<A, unknown>, input: unknown): A {
   }
 }
 
-/** Both hosts use one bounded role/intent decoder and one mount/admission fence. */
-export class AppOpenHost extends RpcTarget implements AppOpenRouting {
+const presentationSchema = appOpenInputSchema.mapMembers(
+  Tuple.map(Schema.fieldsAssign({ origin: agentOpenOrigin })),
+);
+
+/** Host-only routing and the common mount/admission fence; never grant this to an App. */
+export class AppOpenController implements AppOpenRouting {
   readonly #routing: AppOpenRouting;
   readonly #signal: AbortSignal;
   readonly #admit: AppOpenHostOptions["admit"];
   constructor(routing: AppOpenRouting, options: AppOpenHostOptions = {}) {
-    super();
     this.#routing = routing;
     this.#signal = options.signal ?? new AbortController().signal;
     this.#admit = options.admit;
@@ -48,8 +55,8 @@ export class AppOpenHost extends RpcTarget implements AppOpenRouting {
     await this.#admit?.(this.#signal);
     this.#signal.throwIfAborted();
   }
-  async open(value: AppOpenInput): Promise<void> {
-    const input = decode(appOpenInputSchema, value);
+  async open(value: AppOpenPresentation): Promise<void> {
+    const input = decode(presentationSchema, value);
     await this.#admitted();
     await this.#routing.open(input);
     this.#signal.throwIfAborted();
@@ -60,5 +67,20 @@ export class AppOpenHost extends RpcTarget implements AppOpenRouting {
     const result = await this.#routing.role(role);
     this.#signal.throwIfAborted();
     return result;
+  }
+}
+
+/** App RPC door: strict App input is decoded before reaching host-only routing. */
+export class AppOpenHost extends RpcTarget implements AppOpenCapability {
+  readonly #controller: AppOpenController;
+  constructor(routing: AppOpenRouting, options: AppOpenHostOptions = {}) {
+    super();
+    this.#controller = new AppOpenController(routing, options);
+  }
+  async open(value: AppOpenInput): Promise<void> {
+    await this.#controller.open(decode(appOpenInputSchema, value));
+  }
+  role(value: string): Promise<AppRoleChoice> {
+    return this.#controller.role(value);
   }
 }

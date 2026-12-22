@@ -1,5 +1,25 @@
 # @fungi.computer/agar
 
+## 0.49.0
+
+### Minor Changes
+
+- Changes since 0.48.1:
+
+  - fix(darkroom): separate platform causes from App method pins
+  - fix(oyster): distinguish read-only actions from missing approval
+  - fix(caps): align compact controls and lifecycle feedback
+  - fix(agar): reserve app opening origin for host execution
+  - perf(agar): keep app opening metadata out of the first view
+  - fix(nacre): scope agent opening to its selected app window
+  - fix(agar): admit native opening through shared agent authority
+  - fix(agents): expose open_app and retain human authority fencing
+  - feat(agents): open apps and files through the live browser
+
+### Patch Changes
+
+- @fungi.computer/sigils@0.4.1
+
 ## 0.48.1
 
 ### Patch Changes

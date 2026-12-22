@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { AppError } from "./errors.js";
+import { AppError, readAppFailure } from "./errors.js";
 import { rpcFailure } from "./host-contract.js";
 
 it("retains the host's cause and reference across the page RPC envelope", () => {
@@ -25,7 +25,7 @@ it("retains the host's cause and reference across the page RPC envelope", () => 
 });
 
 import { afterEach, vi } from "vitest";
-import { AppFailureCodec, decodeFailure } from "./failure.js";
+import { AppFailureCodec, appErrorData, decodeFailure } from "./failure.js";
 import { AppFailure } from "./failure-effect.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -52,6 +52,52 @@ it("carries a host's approval cause through HTTP and the page data decoder", asy
     action: "approve",
     retryable: false,
     ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
+  });
+});
+
+it("names a read-only action through HTTP and page data without offering approval", async () => {
+  const response = new Response(
+    JSON.stringify({
+      reason: "read_only",
+      retryable: false,
+      ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
+      error: "This action may only read data; it cannot make changes.",
+    }),
+    { status: 502 },
+  );
+  const received = await AppFailureCodec.fromResponse(response);
+  expect(AppFailureCodec.toResponse(received).status).toBe(502);
+  expect(decodeFailure(received)).toEqual({
+    kind: "read_only",
+    message: "This action may only read data; it cannot make changes.",
+    action: null,
+    retryable: false,
+    ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
+  });
+  expect(() => AppFailureCodec.toRpcError(received)).toThrow(RangeError);
+});
+
+it("keeps the native backend's read-only refusal non-retryable in the App bridge", async () => {
+  const failure = await readAppFailure(
+    Response.json(
+      {
+        error: "App execution unavailable",
+        reason: "read_only",
+        ref: "a84992eb-a762-42e5-bb8b-0729433ca7fe",
+      },
+      { status: 502 },
+    ),
+  );
+  expect(failure).toMatchObject({
+    code: "HOST_FAILURE",
+    reason: "read_only",
+    retryable: false,
+  });
+  expect(decodeFailure(appErrorData(failure))).toMatchObject({
+    kind: "read_only",
+    message: "This action may only read data; it cannot make changes.",
+    action: null,
+    retryable: false,
   });
 });
 
@@ -237,6 +283,7 @@ it.each([
   "wrong_team",
   "approval_required",
   "permission_changed",
+  "read_only",
   "binding_reply_invalid",
   "internal",
 ] as const)(

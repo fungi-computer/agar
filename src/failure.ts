@@ -15,6 +15,7 @@ export {
   doorErrorCodes,
   appFailureReasons,
   appFailureReasonSchema,
+  platformFailureCodeSchema,
   type AppFailureReason,
   referenceSchema as failureReferenceSchema,
   hostOwnedReasons,
