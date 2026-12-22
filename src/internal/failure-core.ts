@@ -582,7 +582,7 @@ const errorCopy = {
   // host went silent (it answered) or that a reload will help.
   HOST_FAILURE: {
     title: "Couldn't complete the request",
-    message: "The host couldn't finish this request and didn't say why.",
+    message: "Something went wrong on our side. Try again.",
   },
   HOST_UNSUPPORTED: {
     title: "Not available here",

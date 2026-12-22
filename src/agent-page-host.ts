@@ -117,6 +117,10 @@ export function createAgentPageHandle(
       return value;
     }
     if (method === "attachComputer") throw await readAppFailure(response);
+    // Home's known Computer failures use the shared HTTP grammar. Preserve the
+    // existing conflict/size responses below; generic denials keep their copy.
+    if ((method === "read" || method === "set") && response.status >= 500)
+      throw await readAppFailure(response);
     if (
       method === "create" &&
       response.status === 403 &&

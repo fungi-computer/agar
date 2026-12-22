@@ -889,8 +889,7 @@ so a caller can punctuate once. An App error states its cause through
 [describeAppError](#describeapperror); a
 [NetworkRequestError](#networkrequesterror) says the connection failed; any
 other thrown Error states its own message (our own code wrote it), capped;
-anything else says no reason was given. Never the generic "something went
-wrong".
+anything else says no reason was given.
 
 #### Parameters
 
@@ -934,8 +933,7 @@ function typedFailureMessage(what, cause): string;
 ```
 
 [failureMessage](#failuremessage) for an App whose host may put private text in
-an untyped error. A typed App error states its cause; anything else says only
-that the host returned an error it did not describe.
+an untyped error. The cause is [typedFailureCause](#typedfailurecause).
 
 #### Parameters
 
@@ -957,8 +955,8 @@ function typedFailureCause(cause): string;
 ```
 
 Why a call failed, for an App whose host may put private text in an untyped
-error: a typed App error states its cause, anything else says only that the host
-returned an error it did not describe. No trailing period.
+error: a typed App error or a dropped connection states its cause. Only a truly
+unknown failure takes the generic line. No trailing period.
 
 #### Parameters
 

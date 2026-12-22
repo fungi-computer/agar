@@ -704,7 +704,7 @@ describe("typedFailureMessage", () => {
       new Error("EACCES /secret/path"),
     );
     expect(message).toBe(
-      "That action did not finish: the host returned an error it did not describe.",
+      "That action did not finish: something went wrong on our side. Try again.",
     );
     expect(message).not.toContain("secret");
   });
@@ -761,7 +761,7 @@ it("says only what is known about a host failure that states no reason", () => {
         retryable: false,
       }),
     ).message,
-  ).toBe("The host couldn't finish this request and didn't say why.");
+  ).toBe("Something went wrong on our side. Try again.");
 });
 
 it("describes an unimplemented host binding without a host failure or retry", async () => {

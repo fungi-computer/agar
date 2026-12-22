@@ -139,8 +139,7 @@ export class NetworkRequestError extends Error {
  * period so a caller can punctuate once. An App error states its cause through
  * {@link describeAppError}; a {@link NetworkRequestError} says the connection
  * failed; any other thrown Error states its own message (our own code wrote
- * it), capped; anything else says no reason was given. Never the generic
- * "something went wrong".
+ * it), capped; anything else says no reason was given.
  */
 export function failureCause(
   cause: unknown,
@@ -167,8 +166,7 @@ export function failureMessage(what: string, cause: unknown): string {
 
 /**
  * {@link failureMessage} for an App whose host may put private text in an
- * untyped error. A typed App error states its cause; anything else says only
- * that the host returned an error it did not describe.
+ * untyped error. The cause is {@link typedFailureCause}.
  */
 export function typedFailureMessage(what: string, cause: unknown): string {
   return `${what}: ${typedFailureCause(cause)}.`;
@@ -176,13 +174,13 @@ export function typedFailureMessage(what: string, cause: unknown): string {
 
 /**
  * Why a call failed, for an App whose host may put private text in an untyped
- * error: a typed App error states its cause, anything else says only that the
- * host returned an error it did not describe. No trailing period.
+ * error: a typed App error or a dropped connection states its cause. Only a
+ * truly unknown failure takes the generic line. No trailing period.
  */
 export function typedFailureCause(cause: unknown): string {
-  return describesAppError(cause)
+  return describesAppError(cause) || cause instanceof NetworkRequestError
     ? failureCause(cause)
-    : "the host returned an error it did not describe";
+    : "something went wrong on our side. Try again";
 }
 
 /**

@@ -290,7 +290,7 @@ describe("typedFailureNotice", () => {
     ).toEqual({
       tone: "error",
       title: "Couldn't save a: b.ts",
-      cause: "The host returned an error it did not describe.",
+      cause: "Something went wrong on our side. Try again.",
     });
   });
 });

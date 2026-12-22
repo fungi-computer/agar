@@ -1,5 +1,18 @@
 # @fungi.computer/agar
 
+## 0.49.1
+
+### Patch Changes
+
+- Changes since 0.49.0:
+
+  - fix(agents): name an unavailable home computer
+  - fix(oyster): open setup once and explain computer failures
+  - fix(agar): say an unknown failure in plain words
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.26.12
+
 ## 0.49.0
 
 ### Minor Changes
