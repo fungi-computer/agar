@@ -39,6 +39,7 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "computerSizeResourcesText",
       "computerIdleSleepAfterText",
       "computerQueueNotice",
+      "computerRestartConfirmationText",
       "computerRefusalMessage",
       "computerUnreachableMessage",
       "connectorOperationBudgetRefusalSchema",

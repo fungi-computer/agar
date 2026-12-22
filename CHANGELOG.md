@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.48.1
+
+### Patch Changes
+
+- Changes since 0.48.0:
+
+  - fix(computer): require confirmed restart to discard startup writes
+
+- Updated dependencies
+  - @fungi.computer/approvals@0.6.10
+
 ## 0.48.0
 
 ### Minor Changes

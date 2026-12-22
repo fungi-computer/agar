@@ -300,6 +300,10 @@ export function computerIdleSleepAfterText(
   return minutes === 1 ? "a minute" : `${String(minutes)} minutes`;
 }
 
+/** What the owner confirms before a Restart may discard startup writes. */
+export const computerRestartConfirmationText =
+  "Restart saves files from a Computer that has started. If it never finished starting, files written while it was starting will be lost.";
+
 /** One Computer size as a person reads it, before any host prices it. */
 export const computerSizeCatalog = /* @__PURE__ */ Object.freeze({
   small: { label: "Small", vcpus: 2, memoryGib: 4 },
