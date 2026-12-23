@@ -837,3 +837,22 @@ it("says a Computer's own refusal sentence once it crosses as an AppError", () =
     message: "The disk is locked by another save.",
   });
 });
+
+describe("terminal deadlines", () => {
+  it.each([
+    ["shell_silent", "The shell didn't answer."],
+    [
+      "terminal_connection_timeout",
+      "The terminal connection didn't answer within 90 seconds.",
+    ],
+  ] as const)("words %s with its own cause", (reason, message) => {
+    const description = describeAppError(
+      new AppError("private transport text", {
+        code: "TIMEOUT",
+        retryable: true,
+        reason,
+      }),
+    );
+    expect(description).toMatchObject({ message, retryable: true });
+  });
+});

@@ -2,6 +2,7 @@ import { RpcTarget } from "@fungi.computer/capnweb";
 import * as Schema from "effect/Schema";
 import * as z from "zod";
 import { AppError, readAppFailure } from "./errors.js";
+import { isCreditCause } from "./internal/failure-core.js";
 import {
   agentList,
   agentManage,
@@ -136,7 +137,13 @@ export function createAgentPageHandle(
         port.onFundingRequired?.(failure.data.message);
         throw new AppError(
           "Add credit to this Team in Billing to create Agents and Computers.",
-          { code: "INSUFFICIENT_CREDIT", retryable: false },
+          {
+            code: "INSUFFICIENT_CREDIT",
+            retryable: false,
+            ...(isCreditCause(failure.data.message) && {
+              detail: failure.data.message,
+            }),
+          },
         );
       }
     }

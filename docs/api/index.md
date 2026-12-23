@@ -168,6 +168,8 @@ readonly reason:
   | "computer_storage_full"
   | "computer_machine_unreachable"
   | "computer_refused"
+  | "shell_silent"
+  | "terminal_connection_timeout"
   | "process_request_id_required"
   | "approval_required"
   | "binding_not_granted"
@@ -4194,6 +4196,40 @@ Capacity copy for a Team whose funding admission is unfunded.
 
 ---
 
+### creditRefillingMessage
+
+```ts
+const creditRefillingMessage: "Your Team’s automatic refill is on its way. Try again in a few minutes." =
+  "Your Team’s automatic refill is on its way. Try again in a few minutes.";
+```
+
+What a Team reads instead of "add credit" while its automatic refill is on its
+way. A host states it as the message or `detail` of an `INSUFFICIENT_CREDIT`
+failure; only `detail` survives a thrown failure's trip to an App. Readers
+released before it use that code's own copy.
+
+---
+
+### creditTakenBackMessages
+
+```ts
+const creditTakenBackMessages: object;
+```
+
+What a Team reads instead of "add credit" while a disputed card payment is on
+hold, or once credit was spent that a refund or lost dispute took back. New
+credit covers that first, so an amount alone may not help. Hosts state these the
+same way as `creditRefillingMessage`.
+
+#### Type Declaration
+
+| Name                                    | Type                                                                                                                                     | Default value                                                                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-on_hold"></a> `on_hold` | `"A card payment for your Team is disputed, so its credit is on hold. What is left does not cover this. Billing shows how much to add."` | `"A card payment for your Team is disputed, so its credit is on hold. What is left does not cover this. Billing shows how much to add."` |
+| <a id="property-owed"></a> `owed`       | `"Your Team already spent credit from a payment that was taken back. Add credit in Billing; it pays that first."`                        | `"Your Team already spent credit from a payment that was taken back. Add credit in Billing; it pays that first."`                        |
+
+---
+
 ### APP\_PROTOCOL\_VERSION
 
 ```ts
@@ -4633,6 +4669,8 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "computer_storage_full"
      | "computer_machine_unreachable"
      | "computer_refused"
+     | "shell_silent"
+     | "terminal_connection_timeout"
      | "process_request_id_required"
      | "approval_required"
      | "binding_not_granted"
@@ -4719,6 +4757,8 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "computer_storage_full"
      | "computer_machine_unreachable"
      | "computer_refused"
+     | "shell_silent"
+     | "terminal_connection_timeout"
      | "process_request_id_required"
      | "approval_required"
      | "binding_not_granted"
@@ -5774,6 +5814,26 @@ Start a history at `initial`; entries are held as given, so keep them immutable.
 #### Returns
 
 [`AppHistory`](#apphistory)\<`Entry`\>
+
+---
+
+### isCreditCause()
+
+```ts
+function isCreditCause(words): words is string;
+```
+
+Whether a host's words say why credit is missing, so they stand as they are.
+
+#### Parameters
+
+| Parameter | Type                    |
+| --------- | ----------------------- |
+| `words`   | `string` \| `undefined` |
+
+#### Returns
+
+`words is string`
 
 ---
 

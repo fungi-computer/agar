@@ -90,6 +90,48 @@ export const appDeliveryRefusedMessage =
 export const unfundedAppDeliveryRefusedMessage =
   "This App can't start right now: free capacity is full. Add credit to run it.";
 
+/**
+ * What a Team reads instead of "add credit" while its automatic refill is on
+ * its way. A host states it as the message or `detail` of an
+ * `INSUFFICIENT_CREDIT` failure; only `detail` survives a thrown failure's trip
+ * to an App. Readers released before it use that code's own copy.
+ */
+export const creditRefillingMessage =
+  "Your Team’s automatic refill is on its way. Try again in a few minutes.";
+
+/**
+ * What a Team reads instead of "add credit" while a disputed card payment is on
+ * hold, or once credit was spent that a refund or lost dispute took back. New
+ * credit covers that first, so an amount alone may not help. Hosts state these
+ * the same way as `creditRefillingMessage`.
+ */
+export const creditTakenBackMessages = {
+  on_hold:
+    "A card payment for your Team is disputed, so its credit is on hold. What is left does not cover this. Billing shows how much to add.",
+  owed: "Your Team already spent credit from a payment that was taken back. Add credit in Billing; it pays that first.",
+} as const;
+
+/** Titles by the exact words a host may state as the reason credit is missing. */
+const creditCauses: ReadonlyMap<string, Omit<CopyEntry, "message">> = new Map([
+  [creditRefillingMessage, { title: "Refill on its way" }],
+  [
+    creditTakenBackMessages.on_hold,
+    { title: "Credit on hold", action: "billing" },
+  ],
+  [creditTakenBackMessages.owed, { title: "Credit owed", action: "billing" }],
+]);
+
+/** Whether a host's words say why credit is missing, so they stand as they are. */
+export const isCreditCause = (words: string | undefined): words is string =>
+  words !== undefined && creditCauses.has(words);
+
+function creditCauseCopy(words: string | undefined): CopyEntry | undefined {
+  const cause = words === undefined ? undefined : creditCauses.get(words);
+  return cause === undefined || words === undefined
+    ? undefined
+    : { ...cause, message: words };
+}
+
 /** The closed set of reasons an AppError can state; every SDK and
  * host-reported failure is tagged with exactly one of these codes. */
 export const appErrorCodes = [
@@ -244,6 +286,8 @@ export const appFailureReasons = [
   "computer_storage_full",
   "computer_machine_unreachable",
   "computer_refused",
+  "shell_silent",
+  "terminal_connection_timeout",
   "process_request_id_required",
   "approval_required",
   "binding_not_granted",
@@ -288,6 +332,8 @@ export const appFailureReasonSchema: z.ZodType<AppFailureReason> =
  */
 export const hostOwnedReasons = [
   ...doorErrorCodes,
+  "shell_silent",
+  "terminal_connection_timeout",
   "approval_required",
   "permission_changed",
   "read_only",
@@ -804,6 +850,12 @@ export function describeAppError(
     };
     return action ? { ...description, action } : description;
   }
+  if (error.code === "INSUFFICIENT_CREDIT") {
+    const stated =
+      creditCauseCopy(error.detail) ??
+      creditCauseCopy(cause instanceof Error ? cause.message : undefined);
+    if (stated !== undefined) return { ...stated, retryable: error.retryable };
+  }
   const entry: CopyEntry = errorCopy[error.code];
   const copy =
     overrides?.[error.code] ??
@@ -945,6 +997,8 @@ export type DoorFailure = z.output<typeof doorFailureSchema>;
 export type FailureReporter = (failure: AppFailureWire, cause: unknown) => void;
 
 const additionalReasonCodes = {
+  shell_silent: "TIMEOUT",
+  terminal_connection_timeout: "TIMEOUT",
   unavailable: "HOST_FAILURE",
   command_access: "HOST_FAILURE",
   authority_error: "HOST_FAILURE",
@@ -1274,12 +1328,25 @@ const specificCopy = {
     message:
       "Media generation was interrupted before completion; start a new request.",
   },
+  shell_silent: {
+    title: "The shell didn't answer",
+    message: "The shell didn't answer.",
+  },
+  terminal_connection_timeout: {
+    title: "The terminal connection didn't answer within 90 seconds",
+    message: "The terminal connection didn't answer within 90 seconds.",
+  },
 } satisfies Partial<Record<AppFailureReason, CopyEntry>>;
 
 export function describeFailure(
   failure: DescribableFailure,
   reference: "inline" | "separate" = "inline",
 ): ErrorCopy & Pick<ErrorDescription, "action"> {
+  const creditCause =
+    failure.reason === "insufficient_credit"
+      ? creditCauseCopy(failure.detail)
+      : undefined;
+  if (creditCause !== undefined) return creditCause;
   if (failure.reason === "computer_refused" && failure.detail !== undefined)
     return { title: "Computer refused the request", message: failure.detail };
 

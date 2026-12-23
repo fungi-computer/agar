@@ -1,5 +1,11 @@
 import * as z from "zod";
 
+/**
+ * Set on a file response when the host could not ask the running Computer: the
+ * bytes are its last saved copy, and something running there may hold newer.
+ */
+export const computerSavedCopyHeader = "X-Fungi-Saved-Copy";
+
 /** Existing attachment budget operation kinds shared by Computer and Media. */
 export const connectorOperationBudgetKindSchema = /* @__PURE__ */ z.enum([
   "exec",

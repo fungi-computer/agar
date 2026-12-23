@@ -147,3 +147,65 @@ it.each(["open", "information"])(
     expect(describeComputerRefusal(failure).message).toBe(reason);
   },
 );
+
+it("passes a stable pane key on every terminal attempt", async () => {
+  const { createCapabilityRegistry } = await import("./capabilities.js");
+  const capabilities = createCapabilityRegistry();
+  const attempts: unknown[][] = [];
+  capabilities.provide(computerTerminal, {
+    open: (...args) => {
+      attempts.push(args);
+      return Promise.reject(
+        new AppError("Hub unavailable", {
+          code: "HOST_FAILURE",
+          retryable: true,
+        }),
+      );
+    },
+  });
+  for (const cols of [80, 100]) {
+    await expect(
+      openComputerTerminal(
+        capabilities,
+        { cols, rows: 24 },
+        { session: "pane-a" },
+      ),
+    ).rejects.toMatchObject({ code: "HOST_FAILURE" });
+  }
+  expect(attempts).toEqual([
+    [{ cols: 80, rows: 24 }, "pane-a"],
+    [{ cols: 100, rows: 24 }, "pane-a"],
+  ]);
+});
+
+it.each(["shell_silent", "terminal_connection_timeout"] as const)(
+  "keeps %s through terminal RPC",
+  async (reason) => {
+    const { createCapabilityRegistry } = await import("./capabilities.js");
+    const capabilities = createCapabilityRegistry();
+    capabilities.provide(computerTerminal, {
+      open: () =>
+        Promise.reject(
+          Object.assign(new Error("private transport text"), {
+            code: "TIMEOUT",
+            reason,
+            retryable: true,
+          }),
+        ),
+    });
+    const response = AppFailureCodec.toResponse({ reason, retryable: true });
+    expect(response.status).toBe(504);
+    expect(await AppFailureCodec.fromResponse(response)).toMatchObject({
+      reason,
+      retryable: true,
+    });
+    await expect(
+      openComputerTerminal(capabilities, { cols: 80, rows: 24 }),
+    ).rejects.toMatchObject({
+      name: "AppError",
+      code: "TIMEOUT",
+      reason,
+      retryable: true,
+    });
+  },
+);

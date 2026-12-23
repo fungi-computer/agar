@@ -28,6 +28,8 @@ const failureStatuses = {
   artifact_unavailable: 503,
   disabled: 503,
   timed_out: 504,
+  shell_silent: 504,
+  terminal_connection_timeout: 504,
   permission_changed: 403,
   read_only: 502,
   binding_reply_invalid: 500,

@@ -17,7 +17,12 @@ import {
 export type { Approvals } from "@fungi.computer/approvals";
 
 const refusal = ApprovalRefusalSchema;
-/** The canonical bounded approval page returned to Apps. */
+/**
+ * The canonical bounded approval page returned to Apps.
+ * A withdrawn request did not run: withdrawalCause records whether its owner
+ * restarted or its call ended. Withdrawal is neither a person's denial nor a
+ * deadline expiry, and a prior approval does not mean the action ran.
+ */
 export const approvalPageSchema = Schema.Struct({
   items: Schema.Array(ApprovalViewSchema),
   nextCursor: Schema.NullOr(Schema.String),

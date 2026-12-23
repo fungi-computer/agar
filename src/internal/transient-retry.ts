@@ -23,14 +23,18 @@ function causes(error: AppError): unknown[] {
 
 /**
  * A read failed in transit, not by decision: a fetch TypeError, a browser
- * network-change error, a 5xx status, or the host's generic retryable remote
- * failure. Typed refusals, 4xx statuses and unexpected errors are final.
+ * network-change error, a 5xx status, the host's generic retryable remote
+ * failure, or a Computer's refusal its host calls retryable. Every other typed
+ * refusal, 4xx statuses and unexpected errors are final.
  */
 function isTransientReadFailure(error: AppError): boolean {
   return causes(error).some((cause) => {
     if (cause instanceof TypeError) return true;
     if (cause instanceof AppError)
-      return cause.code === "HOST_FAILURE" && cause.retryable;
+      return (
+        cause.retryable &&
+        (cause.code === "HOST_FAILURE" || cause.code === "COMPUTER_REFUSED")
+      );
     const status = statusFact.safeParse(cause);
     if (status.success) return status.data.status >= 500;
     return cause instanceof Error && networkMessage.test(cause.message);

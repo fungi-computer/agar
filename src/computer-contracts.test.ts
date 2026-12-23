@@ -41,6 +41,7 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "computerQueueNotice",
       "computerRestartConfirmationText",
       "computerRefusalMessage",
+      "computerSavedCopyHeader",
       "computerUnreachableMessage",
       "connectorOperationBudgetRefusalSchema",
       "unsyncedMessage",

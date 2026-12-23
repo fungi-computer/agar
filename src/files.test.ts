@@ -1,5 +1,6 @@
 import { RpcTarget, newMessagePortRpcSession } from "@fungi.computer/capnweb";
 import { expect, it } from "vitest";
+import { computerSavedCopyHeader } from "./computer-contracts.js";
 import { readAppFile, writeAppFile } from "./files.js";
 
 const bytes = new Uint8Array([0, 128, 255, 10]);
@@ -32,6 +33,36 @@ it.each([
     expect(disposed).toBe(true);
   },
 );
+
+it("tells the reader when the Computer could not be asked", async () => {
+  const told = async (headers: Record<string, string>) => {
+    class Read extends RpcTarget {
+      response() {
+        return new Response(bytes, { headers });
+      }
+      close() {
+        // Nothing to release.
+      }
+    }
+    const channel = new MessageChannel();
+    const peer = newMessagePortRpcSession(channel.port1, new Read());
+    using read = newMessagePortRpcSession<Read>(channel.port2, {});
+    let savedCopy = false;
+    try {
+      await readAppFile(read, {
+        name: "notes.md",
+        onSavedCopy: () => {
+          savedCopy = true;
+        },
+      });
+      return savedCopy;
+    } finally {
+      peer[Symbol.dispose]();
+    }
+  };
+  expect(await told({ [computerSavedCopyHeader]: "1" })).toBe(true);
+  expect(await told({})).toBe(false);
+});
 
 it("receives native binary and releases the parent read after local File construction", async () => {
   let closed = false;

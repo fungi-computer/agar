@@ -54,12 +54,13 @@ Native Response crosses RPC; File is constructed only in the receiving App.
 
 #### Parameters
 
-| Parameter         | Type                                              |
-| ----------------- | ------------------------------------------------- |
-| `read`            | [`AppFileRead`](#appfileread)                     |
-| `options`         | \{ `name`: `string`; `signal?`: `AbortSignal`; \} |
-| `options.name`    | `string`                                          |
-| `options.signal?` | `AbortSignal`                                     |
+| Parameter              | Type                                                                            | Description                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `read`                 | [`AppFileRead`](#appfileread)                                                   | -                                                                                  |
+| `options`              | \{ `name`: `string`; `signal?`: `AbortSignal`; `onSavedCopy?`: () => `void`; \} | -                                                                                  |
+| `options.name`         | `string`                                                                        | -                                                                                  |
+| `options.signal?`      | `AbortSignal`                                                                   | -                                                                                  |
+| `options.onSavedCopy?` | () => `void`                                                                    | Told when the Computer could not be asked and these bytes are its last saved copy. |
 
 #### Returns
 

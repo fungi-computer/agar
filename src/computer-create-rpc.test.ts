@@ -5,12 +5,14 @@ import {
   computerWriteFile,
   createComputerFile,
   createComputerFolder,
+  describeComputerRefusal,
   readComputerFailure,
   replaceComputerFileIfUnchanged,
   writeComputerFile,
 } from "./computer.js";
 import { computerRefusalMessage } from "./computer-contracts.js";
-import { AppError, typedFailureMessage } from "./errors.js";
+import { AppError, describeAppError, typedFailureMessage } from "./errors.js";
+import { creditRefillingMessage, creditTakenBackMessages } from "./failure.js";
 
 /** The upload half every host hands back. */
 type AppWrite = RpcTarget & {
@@ -198,6 +200,49 @@ it.each([
             cause,
           );
         }
+      },
+    );
+  },
+);
+
+it.each([
+  [{ title: "Refill on its way", message: creditRefillingMessage }],
+  [
+    {
+      title: "Credit on hold",
+      message: creditTakenBackMessages.on_hold,
+      action: "billing",
+    },
+  ],
+  [
+    {
+      title: "Credit owed",
+      message: creditTakenBackMessages.owed,
+      action: "billing",
+    },
+  ],
+])(
+  "passes on why credit is missing, after it crosses RPC: %o",
+  async (copy) => {
+    await overRpc(
+      new RefusingHost(() =>
+        Response.json(
+          { error: "unfunded", reason: copy.message },
+          { status: 402 },
+        ),
+      ),
+      async (capabilities) => {
+        const failure = await createComputerFolder(capabilities, {
+          path: "/a.txt",
+        }).then(
+          () => null,
+          (reason: unknown) => reason,
+        );
+        expect(describeAppError(failure)).toEqual({
+          ...copy,
+          retryable: false,
+        });
+        expect(describeComputerRefusal(failure).message).toBe(copy.message);
       },
     );
   },

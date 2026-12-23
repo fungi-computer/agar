@@ -1,5 +1,24 @@
 # @fungi.computer/agar
 
+## 0.49.2
+
+### Patch Changes
+
+- Changes since 0.49.1:
+
+  - fix(hub): say why credit is missing on /v1, in Media and in Apps
+  - fix(shed): keep shell recovery on its original session
+  - fix(agar): carry the saved-copy fact to pages and Agent read tools
+  - fix(agar): document withdrawn approval outcomes
+  - fix(agar): explain non-executed approval withdrawals
+  - fix(agar): retry a read its Computer refused for now
+  - fix(hub): say a refill is on its way wherever credit runs short
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.6.11
+  - @fungi.computer/puffball@0.26.13
+
 ## 0.49.1
 
 ### Patch Changes

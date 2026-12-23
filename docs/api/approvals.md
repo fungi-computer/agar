@@ -49,9 +49,10 @@ type Approvals = Readonly<{
         }>>>;
         authorityFence: Schema.String;
         reversibility: Schema.Literals<readonly ["reversible", "irreversible-external"]>;
-        state: Schema.Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "expired", "outcome_unknown"]>;
+        state: Schema.Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
         by: Schema.NullOr<Schema.Union<readonly [..., ...]>>;
         reason: Schema.NullOr<Schema.Literals<readonly [..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ...]>>;
+        withdrawalCause: Schema.optionalKey<Schema.Literals<readonly [..., ...]>>;
         refusalDetail: Schema.optionalKey<Schema.String>;
         refusalCode: Schema.optionalKey<Schema.Literals<readonly [..., ...]>>;
         denialNote: Schema.optionalKey<Schema.String>;
@@ -153,9 +154,10 @@ const approvalPageSchema: Struct<{
         }>>>;
         authorityFence: String;
         reversibility: Literals<readonly ["reversible", "irreversible-external"]>;
-        state: Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "expired", "outcome_unknown"]>;
+        state: Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
         by: NullOr<Union<readonly [Struct<...>, Struct<...>]>>;
         reason: NullOr<Literals<readonly ["not-found", "not-eligible", "already-answered", "stale-revision", "expired", "declined", "fenced", "not-granted", "read-only", "not-executed", "pending", "in-flight", "outcome-unknown", "identity-conflict"]>>;
+        withdrawalCause: optionalKey<Literals<readonly ["restarted", "call-ended"]>>;
         refusalDetail: optionalKey<String>;
         refusalCode: optionalKey<Literals<readonly ["too_large", "channel_approval_limit"]>>;
         denialNote: optionalKey<String>;
@@ -172,7 +174,10 @@ const approvalPageSchema: Struct<{
 }>;
 ```
 
-The canonical bounded approval page returned to Apps.
+The canonical bounded approval page returned to Apps. A withdrawn request did
+not run: withdrawalCause records whether its owner restarted or its call ended.
+Withdrawal is neither a person's denial nor a deadline expiry, and a prior
+approval does not mean the action ran.
 
 ---
 
@@ -206,9 +211,10 @@ const approvalAnswerResultSchema: Union<readonly [Struct<{
         evidence: optionalKey<$Array<Struct<...>>>;
         authorityFence: String;
         reversibility: Literals<readonly ["reversible", "irreversible-external"]>;
-        state: Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "expired", "outcome_unknown"]>;
+        state: Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
         by: NullOr<Union<readonly [..., ...]>>;
         reason: NullOr<Literals<readonly [..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ...]>>;
+        withdrawalCause: optionalKey<Literals<readonly [..., ...]>>;
         refusalDetail: optionalKey<String>;
         refusalCode: optionalKey<Literals<readonly [..., ...]>>;
         denialNote: optionalKey<String>;

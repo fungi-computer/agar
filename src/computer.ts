@@ -21,7 +21,7 @@ import {
 } from "./files.js";
 import { restoringAppError } from "./internal/app-error-restore.js";
 import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
-import { reportCatchFailure } from "./failure.js";
+import { isCreditCause, reportCatchFailure } from "./failure.js";
 import {
   AppError,
   describeAppError,
@@ -965,7 +965,12 @@ export const computerReadFile: CapabilityContract<{
 export async function readComputerFile(
   capabilities: CapabilityDirectory,
   input: { path: string },
-  options: { signal?: AbortSignal; resize?: ComputerImageResize },
+  options: {
+    signal?: AbortSignal;
+    resize?: ComputerImageResize;
+    /** Told when the Computer could not be asked and these bytes are its last saved copy. */
+    onSavedCopy?: () => void;
+  },
 ): Promise<File> {
   const read = async (resize: ComputerImageResize | undefined) =>
     readAppFile(
@@ -1131,7 +1136,11 @@ export type ComputerTerminal = Readonly<{
 }>;
 
 export const computerTerminal: CapabilityContract<{
-  open(size: ComputerTerminalSize): Promise<AppComputerTerminal>;
+  /** A stable pane key resumes its shell within this App window and Computer. */
+  open(
+    size: ComputerTerminalSize,
+    session?: string,
+  ): Promise<AppComputerTerminal>;
 }> = /* @__PURE__ */ defineCapability(
   "computer.terminal",
   2,
@@ -1174,11 +1183,11 @@ export const computerTerminal: CapabilityContract<{
 export async function openComputerTerminal(
   capabilities: CapabilityDirectory,
   size: ComputerTerminalSize,
-  options: { signal?: AbortSignal } = {},
+  options: { signal?: AbortSignal; session?: string } = {},
 ): Promise<ComputerTerminal> {
   options.signal?.throwIfAborted();
   const terminal = await restoringAppError(() =>
-    capabilities.require(computerTerminal).open(size),
+    capabilities.require(computerTerminal).open(size, options.session),
   );
   let closing: Promise<void> | undefined;
   const close = () => {
@@ -1422,7 +1431,9 @@ export async function readComputerFailure(
       retryable: false,
     });
   }
-  const refused = z.object({ error: z.string() }).safeParse(body);
+  const refused = z
+    .object({ error: z.string(), reason: z.string().optional() })
+    .safeParse(body);
   if (retryable) {
     // The Computer door's own 503 states its cause (a typed start state, a
     // boot failure, a Stop that did not finish); decode that first and let an
@@ -1463,6 +1474,9 @@ export async function readComputerFailure(
       refused.data.error === "unfunded"
     )
       code = "INSUFFICIENT_CREDIT";
+    const { reason } = refused.data;
+    if (isCreditCause(reason))
+      return new AppError(reason, { code, retryable, detail: reason });
   }
   // A 409 that names no known cause says only that the Computer refused, with
   // the host's own code (a short snake_case word) for the log.

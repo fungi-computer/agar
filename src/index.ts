@@ -150,6 +150,9 @@ export {
 } from "./internal/delivery-pending.js";
 export {
   appDeliveryRefusedMessage,
+  creditRefillingMessage,
+  creditTakenBackMessages,
+  isCreditCause,
   unfundedAppDeliveryRefusedMessage,
 } from "./failure.js";
 export type { AppDeliveryPending } from "./errors.js";

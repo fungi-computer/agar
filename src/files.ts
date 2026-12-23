@@ -2,6 +2,7 @@ import { disposeRpcValue } from "./internal/rpc-disposal.js";
 import * as Schema from "effect/Schema";
 import { reportCatchFailure } from "./failure.js";
 import { AppError } from "./errors.js";
+import { computerSavedCopyHeader } from "./computer-contracts.js";
 
 const decodeTooLarge = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ error: Schema.Literal("too_large") })),
@@ -18,7 +19,12 @@ export type AppFileRead = Disposable & {
 /** Native Response crosses RPC; File is constructed only in the receiving App. */
 export async function readAppFile(
   read: AppFileRead,
-  options: { name: string; signal?: AbortSignal },
+  options: {
+    name: string;
+    signal?: AbortSignal;
+    /** Told when the Computer could not be asked and these bytes are its last saved copy. */
+    onSavedCopy?: () => void;
+  },
 ): Promise<File> {
   let closing: Promise<void> | undefined;
   const close = () => (closing ??= read.close());
@@ -60,6 +66,8 @@ export async function readAppFile(
         throw new Error(`App file unavailable (${String(response.status)})`);
       const blob = await response.blob();
       options.signal?.throwIfAborted();
+      if (response.headers.has(computerSavedCopyHeader))
+        options.onSavedCopy?.();
       return new File([blob], options.name, {
         type: blob.type,
         lastModified: 0,
