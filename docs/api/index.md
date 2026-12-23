@@ -57,6 +57,7 @@ Error.constructor;
 ```ts
 readonly code:
   | "APP_CONFIGURATION_FAILED"
+  | "APP_STORAGE_FULL"
   | "CANCELLED"
   | "CAPABILITY_DENIED"
   | "CAPABILITY_REVOKED"
@@ -2529,7 +2530,8 @@ finishes.
 openTeamBilling(): Promise<void>;
 ```
 
-Leave the App for the host's Billing page for this Team.
+Open the host's Billing for this Team. A host that opens it over the App
+resolves when it closes, so the App can read again.
 
 ###### Returns
 
@@ -3345,8 +3347,8 @@ const FungiDelegationReplySchema: ZodLazy<
         failed: "failed";
         outcome_unknown: "outcome_unknown";
       }>;
-      diagnostic: ZodOptional<ZodString>;
-      waitingOnYou: ZodOptional<
+      diagnostic: ZodExactOptional<ZodString>;
+      waitingOnYou: ZodExactOptional<
         ZodArray<
           ZodObject<
             {
@@ -3374,7 +3376,7 @@ id as the sender's `agents.send` receipt.
 
 ```ts
 const FungiMessageMetaSchema: ZodObject<{
-  author: ZodOptional<ZodLazy<ZodDiscriminatedUnion<[ZodObject<{
+  author: ZodExactOptional<ZodLazy<ZodDiscriminatedUnion<[ZodObject<{
      kind: ZodLiteral<"member">;
      id: ZodString;
      name: ZodString;
@@ -3406,13 +3408,28 @@ const FungiMessageMetaSchema: ZodObject<{
      id: ZodString;
      name: ZodString;
   }, $strict>], "kind">>>;
-  sourceRequestId: ZodOptional<ZodLazy<ZodString>>;
-  delegation: ZodOptional<ZodObject<{
+  workOrigin: ZodExactOptional<ZodDiscriminatedUnion<[ZodObject<{
+     kind: ZodLiteral<"outside">;
+     sources: ZodArray<ZodObject<{
+        sessionId: ZodLazy<...>;
+        bindingId: ZodLazy<...>;
+        provider: ZodString;
+     }, $strict>>;
+   }, $strict>, ZodObject<{
+     kind: ZodLiteral<"unknown">;
+     sources: ZodExactOptional<ZodArray<ZodObject<{
+        sessionId: ...;
+        bindingId: ...;
+        provider: ...;
+     }, $strict>>>;
+  }, $strict>], "kind">>;
+  sourceRequestId: ZodExactOptional<ZodLazy<ZodString>>;
+  delegation: ZodExactOptional<ZodObject<{
      ancestors: ZodArray<ZodLazy<ZodString>>;
      maxDepth: ZodNumber;
-     steer: ZodOptional<ZodLiteral<true>>;
-     goal: ZodOptional<ZodUnion<readonly [ZodString, ZodLiteral<false>]>>;
-     reply: ZodOptional<ZodLazy<ZodObject<{
+     steer: ZodExactOptional<ZodLiteral<true>>;
+     goal: ZodExactOptional<ZodUnion<readonly [ZodString, ZodLiteral<false>]>>;
+     reply: ZodExactOptional<ZodLazy<ZodObject<{
         agentId: ZodLazy<ZodString>;
         sessionId: ZodLazy<ZodString>;
         commandId: ZodLazy<ZodString>;
@@ -3423,8 +3440,8 @@ const FungiMessageMetaSchema: ZodObject<{
            failed: ...;
            outcome_unknown: ...;
         }>;
-        diagnostic: ZodOptional<ZodString>;
-        waitingOnYou: ZodOptional<ZodArray<...>>;
+        diagnostic: ZodExactOptional<ZodString>;
+        waitingOnYou: ZodExactOptional<ZodArray<...>>;
      }, $strict>>>;
   }, $strict>>;
 }, $strict>;
@@ -4188,8 +4205,8 @@ Host-owned capacity copy, shared with the SDK's error presentation.
 ### unfundedAppDeliveryRefusedMessage
 
 ```ts
-const unfundedAppDeliveryRefusedMessage: "This App can't start right now: free capacity is full. Add credit to run it." =
-  "This App can't start right now: free capacity is full. Add credit to run it.";
+const unfundedAppDeliveryRefusedMessage: "The free App slots are all in use. Try opening the App again in a minute." =
+  "The free App slots are all in use. Try opening the App again in a minute.";
 ```
 
 Capacity copy for a Team whose funding admission is unfunded.
@@ -4541,8 +4558,8 @@ const mediaGenerationFailureSchema: ZodObject<{
   message: ZodString;
   stage: ZodOptional<ZodEnum<{
      billing: "billing";
-     operation: "operation";
      provider: "provider";
+     operation: "operation";
      artifact: "artifact";
      admission: "admission";
      generation-authorization: "generation-authorization";

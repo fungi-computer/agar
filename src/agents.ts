@@ -4,6 +4,9 @@ export {
   RequestAuthorSchema,
   FungiDelegationReplySchema,
   FungiMessageMetaSchema,
+  FungiWorkOriginSchema,
+  messageWorkOrigin,
+  mergeWorkMetadata,
   messageAuthor,
   messageDisplayAuthor,
   messageDelegationReply,
@@ -16,6 +19,7 @@ export type {
   FungiAuthor,
   FungiDelegationReply,
   FungiMessageMeta,
+  FungiWorkOrigin,
   MessageMetaValue,
   AuthorMeta,
   RequestAuthor,
@@ -28,8 +32,12 @@ import {
   rpcMethod,
 } from "./internal/rpc-contract.js";
 import * as Schema from "effect/Schema";
+import * as SchemaGetter from "effect/SchemaGetter";
+import * as Struct from "effect/Struct";
 import {
   avatarEnvelopeSchema,
+  laterAvatarSchema,
+  seededAvatar,
   type Avatar,
 } from "@fungi.computer/sprite/avatar";
 
@@ -131,6 +139,12 @@ export const appAgentAvatarSchema = Schema.declare(
   { expected: "an Avatar v1 descriptor" },
 );
 
+const sessionOperationSchema = Schema.Literals([
+  "agent.read",
+  "agent.send",
+  "agent.manage",
+]);
+
 /**
  * Validates the wire shape of an Agent record: its id, display name, avatar,
  * and which session operations (read, send, manage) this App may perform on
@@ -141,9 +155,7 @@ export const appAgentSchema = Schema.Struct({
   agentId: boundedIdentity,
   name: boundedIdentity,
   avatar: appAgentAvatarSchema,
-  sessionOperations: Schema.Array(
-    Schema.Literals(["agent.read", "agent.send", "agent.manage"]),
-  ),
+  sessionOperations: Schema.Array(sessionOperationSchema),
 });
 
 /**
@@ -188,9 +200,9 @@ export type AppAgentComputerChoice = Schema.Schema.Type<
 const appAgentComputerChoicesSchema = Schema.NullOr(
   Schema.Array(appAgentComputerChoiceSchema),
 );
+// A host of a later release may say more than this App knows. That is dropped.
 const decodeComputerChoices = Schema.decodeUnknownSync(
   appAgentComputerChoicesSchema,
-  { onExcessProperty: "error" },
 );
 /** Attach an existing, owner-offered Computer without creating an Agent. */
 export const appAgentAttachComputerInputSchema = Schema.Struct({
@@ -220,10 +232,34 @@ export type AppAgentCreateInput = Readonly<
   Schema.Schema.Type<typeof appAgentCreateInputSchema>
 >;
 
-const appAgentDirectorySchema = Schema.Array(appAgentSchema);
-const decodeAgents = Schema.decodeUnknownSync(appAgentDirectorySchema, {
-  onExcessProperty: "error",
-});
+// What a host of a later release answers. An operation this App does not know is
+// one it cannot use, so leaving it out only ever means fewer rights. A look it
+// cannot draw is the Agent's own default.
+const isSessionOperation = Schema.is(sessionOperationSchema);
+const laterAgentSchema = appAgentSchema
+  .mapFields(
+    Struct.assign({
+      avatar: Schema.declare(
+        (value): value is z.input<typeof laterAvatarSchema> =>
+          laterAvatarSchema.safeParse(value).success,
+        { expected: "an Avatar" },
+      ),
+      sessionOperations: Schema.Array(Schema.String),
+    }),
+  )
+  .pipe(
+    Schema.decodeTo(Schema.toType(appAgentSchema), {
+      decode: SchemaGetter.transform((agent) => ({
+        ...agent,
+        avatar:
+          laterAvatarSchema.parse(agent.avatar) ?? seededAvatar(agent.agentId),
+        sessionOperations: agent.sessionOperations.filter(isSessionOperation),
+      })),
+      encode: SchemaGetter.transform((agent) => agent),
+    }),
+  );
+const decodeAgents = Schema.decodeUnknownSync(Schema.Array(laterAgentSchema));
+const decodeAgent = Schema.decodeUnknownSync(laterAgentSchema);
 const decodeAgentId = Schema.decodeUnknownSync(boundedIdentity);
 const decodeResponse = Schema.decodeUnknownSync(Schema.instanceOf(Response));
 
@@ -305,13 +341,7 @@ export const agentManage: CapabilityContract<
         ),
       ),
       create: rpcMethod(
-        rpcDataSchema(
-          z
-            .unknown()
-            .transform((value) =>
-              Schema.decodeUnknownSync(appAgentSchema)(value),
-            ),
-        ),
+        rpcDataSchema(z.unknown().transform((value) => decodeAgent(value))),
       ),
     }),
   ),
@@ -341,13 +371,7 @@ export const agentRename: CapabilityContract<AppAgentRenameHandle> =
     z.lazy(() =>
       rpcHandleSchema({
         rename: rpcMethod(
-          rpcDataSchema(
-            z
-              .unknown()
-              .transform((value) =>
-                Schema.decodeUnknownSync(appAgentSchema)(value),
-              ),
-          ),
+          rpcDataSchema(z.unknown().transform((value) => decodeAgent(value))),
         ),
       }),
     ),
@@ -359,7 +383,7 @@ export async function renameAppAgent(
 ): Promise<AppAgent> {
   const request = Schema.decodeUnknownSync(appAgentRenameInputSchema)(input);
   const agent = await capabilities.require(agentRename).rename(request);
-  return Schema.decodeUnknownSync(appAgentSchema)(agent);
+  return decodeAgent(agent);
 }
 
 /** Validates Stop all input: the Agent whose tree to stop. */
@@ -485,13 +509,7 @@ export const agentAvatar: CapabilityContract<AppAgentAvatarHandle> =
     z.lazy(() =>
       rpcHandleSchema({
         setAvatar: rpcMethod(
-          rpcDataSchema(
-            z
-              .unknown()
-              .transform((value) =>
-                Schema.decodeUnknownSync(appAgentSchema)(value),
-              ),
-          ),
+          rpcDataSchema(z.unknown().transform((value) => decodeAgent(value))),
         ),
       }),
     ),
@@ -503,7 +521,7 @@ export async function setAppAgentAvatar(
 ): Promise<AppAgent> {
   const request = Schema.decodeUnknownSync(appAgentAvatarInputSchema)(input);
   const agent = await capabilities.require(agentAvatar).setAvatar(request);
-  return Schema.decodeUnknownSync(appAgentSchema)(agent);
+  return decodeAgent(agent);
 }
 
 /** Validates a read of one Agent's AGENTS.md. */
@@ -782,7 +800,7 @@ export async function createAppAgent(
 ): Promise<AppAgent> {
   const request = Schema.decodeUnknownSync(appAgentCreateInputSchema)(input);
   const agent = await capabilities.require(agentManage).create(request);
-  return Schema.decodeUnknownSync(appAgentSchema)(agent);
+  return decodeAgent(agent);
 }
 
 /**

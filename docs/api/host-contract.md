@@ -1275,8 +1275,8 @@ const parseNavigationRelay: (...a) =>
         | "search"
         | "agent"
         | "loop"
-        | "list"
         | "run"
+        | "list"
         | "members"
         | "browser"
         | "inkcap"
@@ -1360,7 +1360,7 @@ Shell edge: the host's decoded navigation state, or its cleared state.
 
 \| `Readonly`\<\{ `views?`: readonly `Readonly`\<\{ `id`: `string`; `label`:
 `string`; `icon?`: \| `"error"` \| `"read"` \| `"write"` \| `"internet"` \|
-`"computer"` \| `"search"` \| `"agent"` \| `"loop"` \| `"list"` \| `"run"` \|
+`"computer"` \| `"search"` \| `"agent"` \| `"loop"` \| `"run"` \| `"list"` \|
 `"members"` \| `"browser"` \| `"inkcap"` \| `"connected"` \| `"bonsai"` \|
 `"prints"` \| `"vishnu"` \| `"generateText"` \| `"generateMedia"` \| `"buyApps"`
 \| `"browseBazaar"` \| `"chat"` \| `"readConversations"` \| `"listAgents"` \|

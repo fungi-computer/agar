@@ -553,8 +553,8 @@ const mediaGenerationJsonOutcomeSchema: Union<
           message: string;
           stage?:
             | "billing"
-            | "operation"
             | "provider"
+            | "operation"
             | "artifact"
             | "admission"
             | "generation-authorization"
@@ -747,8 +747,8 @@ const mediaGenerationJsonReplySchema: Union<readonly [Union<readonly [Struct<{
   failure: declare<{
      message: string;
      stage?:   | "billing"
-        | "operation"
         | "provider"
+        | "operation"
         | "artifact"
         | "admission"
         | "generation-authorization"

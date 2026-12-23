@@ -102,6 +102,8 @@
     "package/dist/internal/git-edit-tree.js",
     "package/dist/internal/git-indexer.d.ts",
     "package/dist/internal/git-indexer.js",
+    "package/dist/internal/inbox-notices.d.ts",
+    "package/dist/internal/inbox-notices.js",
     "package/dist/internal/media-diagnostic.d.ts",
     "package/dist/internal/media-diagnostic.js",
     "package/dist/internal/memory-fs.d.ts",

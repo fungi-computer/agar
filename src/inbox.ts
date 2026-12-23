@@ -1,9 +1,10 @@
 import {
-  memberInboxItemSchema,
+  agentIdentityInboxItemSchema,
   memberInboxDeltaItemSchema,
+  memberInboxItemSchema,
   memberInboxItemKey,
-  type MemberInboxItem,
-  type MemberInboxDeltaItem,
+  memberInboxSessionSchema,
+  workflowReviewInboxItemSchema,
 } from "@fungi.computer/puffball/inbox";
 export {
   memberInboxItemSchema,
@@ -19,10 +20,11 @@ export {
   type WorkflowReviewInboxItem,
   type WorkflowReviewKey,
 } from "@fungi.computer/puffball/inbox";
-import { sellerClosureNoticeSchema } from "@fungi.computer/puffball/seller-closure-notice";
-import { artifactDispositionNoticeSchema } from "@fungi.computer/puffball/artifact-dispositions";
-import type { AppAgentTransport } from "./agents.js";
+// Its own module: an App's first view reads the inbox, not the notices.
+export { readTeamInboxNoticePage } from "./internal/inbox-notices.js";
 import * as Schema from "effect/Schema";
+import * as SchemaGetter from "effect/SchemaGetter";
+import * as Struct from "effect/Struct";
 import * as z from "zod";
 import { reportCatchFailure } from "./failure.js";
 import { AppError } from "./errors.js";
@@ -51,14 +53,106 @@ export const inboxVisitResultSchema = z.strictObject({
   visited: z.literal(true),
 });
 
-const decodePage = Schema.decodeUnknownSync(memberInboxPageSchema);
+// What an App reads. The host may be of a later release: a field this App does
+// not know is dropped, and a state it does not know is read as "unknown": the
+// row is there, and nothing is claimed about it. The schemas above stay closed;
+// they check what a host sends.
+const [closedSession, unavailableSession] = memberInboxSessionSchema.members;
+/** The state, or "unknown" for any text a later host may send. */
+const laterState = <const Known extends string>(known: readonly Known[]) =>
+  Schema.String.pipe(
+    Schema.decodeTo(Schema.Literals([...known, "unknown"]), {
+      decode: SchemaGetter.transform(
+        (state) => known.find((item) => item === state) ?? "unknown",
+      ),
+      encode: SchemaGetter.transform((state: string) => state),
+    }),
+  );
+/** One Inbox Session as an App reads it. */
+export const laterMemberInboxSessionSchema = Schema.Union([
+  unavailableSession,
+  closedSession.mapFields(
+    Struct.assign({ state: laterState(closedSession.fields.state.literals) }),
+  ),
+]);
+/** An Inbox Session whose state may be one this App does not know. */
+export type LaterMemberInboxSession = typeof laterMemberInboxSessionSchema.Type;
+const knownKinds: readonly string[] = [
+  workflowReviewInboxItemSchema.fields.kind.literal,
+  agentIdentityInboxItemSchema.fields.kind.literal,
+];
+const name = Schema.optionalKey(Schema.String);
+/**
+ * A row of a kind this App does not know. It may need the person, so it is not
+ * left out: `id` names it, so that it is counted once and can be removed.
+ */
+const unknownRowSchema = Schema.Struct({
+  kind: Schema.String.check(
+    Schema.makeFilter((kind) => !knownKinds.includes(kind)),
+  ),
+  agentId: name,
+  sessionId: name,
+  installationId: name,
+  key: Schema.optionalKey(Schema.Json),
+  deleted: Schema.optionalKey(Schema.Literal(true)),
+}).pipe(
+  Schema.decodeTo(
+    Schema.Struct({
+      kind: Schema.Literal("unknown"),
+      id: Schema.String,
+      deleted: Schema.optionalKey(Schema.Literal(true)),
+    }),
+    {
+      decode: SchemaGetter.transform(({ deleted, ...row }) => ({
+        kind: "unknown" as const,
+        id: JSON.stringify([
+          row.kind,
+          row.agentId,
+          row.sessionId,
+          row.installationId,
+          row.key,
+        ]),
+        ...(deleted && { deleted }),
+      })),
+      encode: SchemaGetter.transform((row) => row),
+    },
+  ),
+);
+/**
+ * One Inbox row as an App reads it. A chat has no kind, so a row of an unknown
+ * kind is taken out first: with all fields of a chat it would be read as one.
+ */
+export const laterMemberInboxItemSchema = Schema.Union([
+  unknownRowSchema,
+  laterMemberInboxSessionSchema,
+  workflowReviewInboxItemSchema.mapFields(
+    Struct.assign({
+      state: laterState(workflowReviewInboxItemSchema.fields.state.literals),
+    }),
+  ),
+]);
+/** An Inbox row whose state or kind may be one this App does not know. */
+export type LaterMemberInboxItem = typeof laterMemberInboxItemSchema.Type;
+/** An Inbox page as an App reads it. */
+export const laterMemberInboxPageSchema = memberInboxPageSchema.mapFields(
+  Struct.assign({ items: Schema.Array(laterMemberInboxItemSchema) }),
+);
+
+const decodePage = Schema.decodeUnknownSync(laterMemberInboxPageSchema);
+const [, , deletedSession] = memberInboxDeltaItemSchema.members;
+const laterDeltaItemSchema = Schema.Union([
+  laterMemberInboxItemSchema,
+  agentIdentityInboxItemSchema,
+  deletedSession,
+]);
+type LaterDeltaItem = typeof laterDeltaItemSchema.Type;
 const decodeRows = Schema.decodeUnknownSync(
   Schema.fromJsonString(
     Schema.Struct({
       kind: Schema.Literal("rows"),
       from: time,
       to: time,
-      items: Schema.Array(memberInboxDeltaItemSchema),
+      items: Schema.Array(laterDeltaItemSchema),
       more: Schema.Boolean,
     }),
   ),
@@ -93,11 +187,11 @@ export type InboxEventSource = {
 
 export type MemberInboxSnapshot = Readonly<
   | {
-      items: readonly MemberInboxItem[];
+      items: readonly LaterMemberInboxItem[];
       status: "loading" | "live";
     }
   | {
-      items: readonly MemberInboxItem[];
+      items: readonly LaterMemberInboxItem[];
       status: "error";
       /** The typed failure: what went wrong, in words fit to show once. */
       error: AppError;
@@ -139,7 +233,7 @@ export function watchMemberInbox(
     onReloaded?: () => void;
   }>,
 ): MemberInboxFeed {
-  const items = new Map<string, MemberInboxItem>();
+  const items = new Map<string, LaterMemberInboxItem>();
   let cursor = 0;
   let closed = false;
   let events: InboxEventSource | undefined;
@@ -163,7 +257,7 @@ export function watchMemberInbox(
     if (!closed)
       options.onChange({ items: [...items.values()], status: "error", error });
   };
-  const upsert = (list: readonly MemberInboxDeltaItem[]) => {
+  const upsert = (list: readonly LaterDeltaItem[]) => {
     for (const item of list) {
       if ("kind" in item && item.kind === "agent-identity") {
         // A change signal, not a row: it never enters the snapshot.
@@ -331,37 +425,4 @@ export function watchMemberInbox(
       events?.close();
     },
   });
-}
-
-const decodeTeamNotices = Schema.decodeUnknownSync(
-  Schema.Struct({
-    items: Schema.Array(
-      Schema.Union([
-        Schema.Struct({
-          ...artifactDispositionNoticeSchema.fields,
-          reason: Schema.optional(
-            artifactDispositionNoticeSchema.fields.reason,
-          ),
-          createdAt: time,
-        }),
-        Schema.Struct({ ...sellerClosureNoticeSchema.fields, createdAt: time }),
-      ]),
-    ).pipe(Schema.check(Schema.isMaxLength(100))),
-    next: Schema.NullOr(
-      Schema.String.pipe(Schema.check(Schema.isMaxLength(1024))),
-    ),
-  }),
-  { onExcessProperty: "error" },
-);
-
-/** Shared Team notices use the same member-admitted inbox transport as Session reads. */
-export async function readTeamInboxNoticePage(
-  transport: Pick<AppAgentTransport, "baseUrl" | "fetch">,
-  after: string | null = null,
-) {
-  const url = new URL(`${transport.baseUrl}/inbox/notices`);
-  if (after !== null) url.searchParams.set("after", after);
-  const response = await transport.fetch(url);
-  if (!response.ok) throw new Error("Team notices unavailable");
-  return decodeTeamNotices(await response.json());
 }

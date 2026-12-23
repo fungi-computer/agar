@@ -20,16 +20,18 @@ import {
 import { appFailureReasons } from "./failure.js";
 
 describe("describeAppError", () => {
-  it("keeps a storage quota's original cause and names credit recovery without retrying", () => {
+  it("keeps a storage quota's cause without prescribing payment or an automatic retry", () => {
     const cause = new Error("database or disk is full");
     const error = new AppStorageFullError(cause);
     expect(error.cause).toBe(cause);
     expect(error).toBeInstanceOf(AppError);
     expect(describeAppError(error)).toMatchObject({
-      message: "This App is out of free storage. Add credit to keep saving.",
+      message:
+        "This App's storage is full. A Team owner can add credit for more space.",
       retryable: false,
-      action: "billing",
     });
+    expect(error.code).toBe("APP_STORAGE_FULL");
+    expect(describeAppError(error)).not.toHaveProperty("action");
   });
   it.each([
     {
@@ -95,7 +97,7 @@ describe("describeAppError", () => {
       }).success,
     ).toBe(false);
   });
-  it("names unfunded capacity and offers billing without an automatic retry", async () => {
+  it("names unfunded capacity with a reopen remedy, without payment or an automatic retry", async () => {
     const received = Object.assign(new Error("capacity"), {
       code: "DELIVERY_REFUSED",
       reason: "unfunded_capacity_full",
@@ -107,8 +109,7 @@ describe("describeAppError", () => {
     expect(describeAppError(decoded)).toEqual({
       title: "App slots are in use",
       message:
-        "This App can't start right now: free capacity is full. Add credit to run it.",
-      action: "billing",
+        "The free App slots are all in use. Try opening the App again in a minute.",
       retryable: false,
     });
   });
@@ -796,10 +797,12 @@ it("carries Git storage measurements through the ordinary App RPC error decoder"
     writeBytes: 1,
     limitBytes: 8388608,
   });
-  expect(describeAppError(restored).message).toContain(
-    "currently uses 8388608 bytes",
+  expect(restored.code).toBe("APP_STORAGE_FULL");
+  expect(describeAppError(restored).message).toBe(
+    "This App's storage is full. A Team owner can add credit for more space.",
   );
-  expect(describeAppError(restored).action).toBe("billing");
+  expect(describeAppError(restored).message).not.toMatch(/bytes|MiB|[0-9]/u);
+  expect(describeAppError(restored)).not.toHaveProperty("action");
 });
 
 it("reads a request the host refused in its stated reason, never as our bug", async () => {
@@ -855,4 +858,25 @@ describe("terminal deadlines", () => {
     );
     expect(description).toMatchObject({ message, retryable: true });
   });
+});
+
+it("carries storage and capacity as their own HTTP causes, without a payment hint", async () => {
+  const storage = new AppStorageFullError(
+    new Error("database or disk is full"),
+  );
+  const response = AppFailureCodec.toResponse(appErrorData(storage));
+  expect(response.status).toBe(507);
+  const restored = await readAppFailure(response);
+  expect(restored.code).toBe("APP_STORAGE_FULL");
+  expect(describeAppError(restored)).not.toHaveProperty("action");
+  const capacity = Object.assign(new Error("capacity"), {
+    code: "DELIVERY_REFUSED",
+    reason: "unfunded_capacity_full",
+    retryable: false,
+  });
+  const refused: unknown = await restoringAppError(() =>
+    Promise.reject(capacity),
+  ).catch((cause: unknown) => cause);
+  expect(AppFailureCodec.toResponse(appErrorData(refused)).status).toBe(503);
+  expect(describeAppError(refused)).not.toHaveProperty("action");
 });

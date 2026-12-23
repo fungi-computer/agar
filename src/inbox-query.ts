@@ -6,7 +6,7 @@ import { useStore } from "./react.js";
 import { agentSessionRead, agentSessionWrite, openAppInbox } from "./agents.js";
 import { AppError } from "./errors.js";
 import { reportCatchFailure } from "./failure.js";
-import { watchMemberInbox, type MemberInboxItem } from "./inbox.js";
+import { watchMemberInbox, type LaterMemberInboxItem } from "./inbox.js";
 import type { AppRoot } from "./root.js";
 import type { Disposer } from "./store.js";
 import { queryKeys, useFeedQuery, type FeedSnapshot } from "./query.js";
@@ -30,7 +30,9 @@ export function useMemberInbox(app: QueryApp | null) {
   );
   const watch = useCallback(
     (
-      onChange: (snapshot: FeedSnapshot<readonly MemberInboxItem[]>) => void,
+      onChange: (
+        snapshot: FeedSnapshot<readonly LaterMemberInboxItem[]>,
+      ) => void,
       signal: AbortSignal,
     ) => {
       if (app?.context.get().computerId !== computerId)
@@ -116,7 +118,7 @@ export function useMemberInbox(app: QueryApp | null) {
 
 async function watchInbox(
   app: Pick<AppRoot, "capabilities"> | null,
-  onChange: (snapshot: FeedSnapshot<readonly MemberInboxItem[]>) => void,
+  onChange: (snapshot: FeedSnapshot<readonly LaterMemberInboxItem[]>) => void,
   signal: AbortSignal,
   refreshAgents?: () => void,
 ): Promise<Disposer> {

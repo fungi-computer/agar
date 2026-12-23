@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 
 import {
   watchMemberInbox,
+  laterMemberInboxPageSchema,
   memberInboxPageSchema,
   inboxVisitResultSchema,
   type InboxEventSource,
@@ -68,6 +69,69 @@ it("decodes the existing Inbox page continuation and visit acknowledgement", () 
     { visited: true, extra: true },
   ])
     expect(inboxVisitResultSchema.safeParse(reply).success).toBe(false);
+});
+
+it("reads a state of a later host as unknown, and still refuses it as a host", () => {
+  const later = { ...row("later", "done", 2), state: "resting" };
+  const review = {
+    kind: "workflow-review",
+    key: { runId: "run", nodeId: "look", iteration: "0" },
+    installationId: "workflows",
+    workflowId: null,
+    workflowTitle: "Storyboard",
+    reviewTitle: "Keep it?",
+    reviewers: "runner",
+    show: [],
+    openedAt: 1,
+    expiresAt: 2,
+    state: "napping",
+  };
+  const page = {
+    items: [{ ...later, mood: "calm" }, review, row("known", "done", 2)],
+    next: null,
+    cursor: 3,
+  };
+  expect(
+    Schema.decodeUnknownSync(laterMemberInboxPageSchema)(page).items,
+  ).toEqual([
+    { ...later, state: "unknown" },
+    { ...review, state: "unknown" },
+    row("known", "done", 2),
+  ]);
+  expect(() => Schema.decodeUnknownSync(memberInboxPageSchema)(page)).toThrow();
+  expect(() =>
+    Schema.decodeUnknownSync(laterMemberInboxPageSchema)({
+      ...page,
+      items: [{ ...later, state: 7 }],
+    }),
+  ).toThrow();
+});
+
+it("counts a row of a later kind once, and still refuses a broken row", () => {
+  const read = (...items: unknown[]) =>
+    Schema.decodeUnknownSync(laterMemberInboxPageSchema)({
+      items,
+      next: null,
+      cursor: 3,
+    }).items;
+  const invoice = { kind: "invoice", key: { id: 1 }, total: 3 };
+  const [first, again, other, known] = read(
+    invoice,
+    { ...invoice, total: 4 },
+    { ...invoice, key: { id: 2 } },
+    row("known", "done", 2),
+  );
+  expect(first).toMatchObject({ kind: "unknown" });
+  expect(again).toEqual(first);
+  expect(other).not.toEqual(first);
+  expect(known).toEqual(row("known", "done", 2));
+  // With every field of a chat it is still no chat.
+  expect(read({ ...row("known", "done", 2), kind: "invoice" })).toMatchObject([
+    { kind: "unknown" },
+  ]);
+  expect(() => read({ kind: "workflow-review" })).toThrow();
+  expect(() => read({ kind: 7 })).toThrow();
+  expect(() => read({ agentId: "a", sessionId: "b" })).toThrow();
 });
 
 async function flush() {
@@ -154,6 +218,63 @@ describe("member inbox feed", () => {
       failureLog.mockRestore();
       vi.useRealTimers();
     }
+  });
+
+  it("keeps following the feed when a row takes a state of a later host", async () => {
+    const { feed, sources, snapshots } = harness([
+      { items: [row("a", "running", 1)], next: null, cursor: 1 },
+    ]);
+    await flush();
+    sources[0]?.listeners.get("rows")?.(
+      new MessageEvent("rows", {
+        data: JSON.stringify({
+          kind: "rows",
+          from: 1,
+          to: 2,
+          more: false,
+          items: [{ ...row("a", "running", 2), state: "resting" }],
+        }),
+      }),
+    );
+    expect(snapshots.at(-1)).toEqual({
+      status: "live",
+      items: [{ ...row("a", "running", 2), state: "unknown" }],
+    });
+    expect(sources).toHaveLength(1);
+    feed.close();
+  });
+
+  it("keeps a row of a later kind until the host removes it", async () => {
+    const { feed, sources, snapshots } = harness([
+      { items: [row("a", "running", 1)], next: null, cursor: 1 },
+    ]);
+    await flush();
+    const send = (
+      from: number,
+      item: Readonly<Record<string, string | number | true>>,
+    ) =>
+      sources[0]?.listeners.get("rows")?.(
+        new MessageEvent("rows", {
+          data: JSON.stringify({
+            kind: "rows",
+            from,
+            to: from + 1,
+            more: false,
+            items: [item],
+          }),
+        }),
+      );
+    send(1, { kind: "invoice", key: "one", total: 3 });
+    send(2, { kind: "invoice", key: "one", total: 4 });
+    expect(snapshots.at(-1)?.items).toHaveLength(2);
+    expect(snapshots.at(-1)?.items[1]).toMatchObject({ kind: "unknown" });
+    send(3, { kind: "invoice", key: "one", deleted: true });
+    expect(snapshots.at(-1)).toEqual({
+      status: "live",
+      items: [row("a", "running", 1)],
+    });
+    expect(sources).toHaveLength(1);
+    feed.close();
   });
 
   it("loads a Workflow review beside Sessions without inventing an Agent identity", async () => {

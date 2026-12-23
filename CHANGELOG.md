@@ -1,5 +1,36 @@
 # @fungi.computer/agar
 
+## 0.49.4
+
+### Patch Changes
+
+- Changes since 0.49.3:
+
+  - fix(agents): preserve approval channel labels and origin proofs
+  - fix(agar): give Team owners a useful storage remedy
+  - fix(shed): read credit from released hosts, open billing through the host
+    and read it again
+  - fix(apps): preserve storage and capacity refusal recovery
+  - fix(agar): take no Inbox row of an unknown kind for a chat
+  - fix(shed): put the main key above the quiet rows and follow the hub proof
+  - fix(shed): open on the terminal and offer New Computer where there is none
+  - fix(agar): keep the Inbox readable when it holds a row of an unknown kind
+  - fix(agar): do not name a cause for an issue problem of an unknown kind
+  - fix(agar): show a conversation whose state this App does not know
+  - fix(agar): keep an Agent with a new look or right, and a recorded answer
+  - fix(agar): show an issue of a later host as needing triage
+  - fix(grove): say when a Team notice could not be read
+  - fix(agent): preserve outside causes in replies and approval receipts
+  - fix(agar): read answers of a later host without the fields we do not know
+  - fix(agent): retain host provenance across durable work
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.6.12
+  - @fungi.computer/puffball@0.26.14
+  - @fungi.computer/sprite@0.2.6
+
 ## 0.49.3
 
 ### Patch Changes

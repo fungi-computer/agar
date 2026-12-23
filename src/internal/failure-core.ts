@@ -88,7 +88,7 @@ export const appDeliveryRefusedMessage =
 
 /** Capacity copy for a Team whose funding admission is unfunded. */
 export const unfundedAppDeliveryRefusedMessage =
-  "This App can't start right now: free capacity is full. Add credit to run it.";
+  "The free App slots are all in use. Try opening the App again in a minute.";
 
 /**
  * What a Team reads instead of "add credit" while its automatic refill is on
@@ -136,6 +136,7 @@ function creditCauseCopy(words: string | undefined): CopyEntry | undefined {
  * host-reported failure is tagged with exactly one of these codes. */
 export const appErrorCodes = [
   "APP_CONFIGURATION_FAILED",
+  "APP_STORAGE_FULL",
   "CANCELLED",
   "CAPABILITY_DENIED",
   "CAPABILITY_REVOKED",
@@ -190,6 +191,7 @@ const appErrorCodeSchema = /* @__PURE__ */ z.lazy(() => z.enum(appErrorCodes));
 
 const codeReasons = {
   APP_CONFIGURATION_FAILED: "app_configuration_failed",
+  APP_STORAGE_FULL: "free_storage_full",
   CANCELLED: "cancelled",
   CAPABILITY_DENIED: "capability_denied",
   CAPABILITY_REVOKED: "permission_changed",
@@ -436,7 +438,7 @@ export type AppErrorOptions = {
 };
 
 const freeStorageFullMessage =
-  "This App is out of free storage. Add credit to keep saving.";
+  "This App's storage is full. A Team owner can add credit for more space.";
 
 /** The SDK's one typed failure. Carries a closed `code` naming the failure
  * kind and an explicit `retryable` verdict, instead of leaving callers to
@@ -478,7 +480,7 @@ export class AppError extends Error {
 export class AppStorageFullError extends AppError {
   constructor(cause: unknown) {
     super(freeStorageFullMessage, {
-      code: "INSUFFICIENT_CREDIT",
+      code: "APP_STORAGE_FULL",
       reason: "free_storage_full",
       retryable: false,
       cause,
@@ -486,9 +488,11 @@ export class AppStorageFullError extends AppError {
   }
 }
 
-/** Approved Git quota copy, shared by native errors and the Add credit toast. */
+/** Public quota copy; byte measurements stay in the structured failure for its owner. */
 export function appGitStorageFullMessage(usage: AppGitStorageUsage): string {
-  return `This App's total pushed Git data limit is ${String(usage.limitBytes)} bytes (${String(usage.limitBytes / (1024 * 1024))} MiB). It currently uses ${String(usage.usedBytes)} bytes of total pushed data; this push needs ${String(usage.writeBytes)} more bytes. Add credit to keep saving.`;
+  return usage.usedBytes >= usage.limitBytes
+    ? freeStorageFullMessage
+    : "This change doesn't fit in the App's remaining storage. Save less. A Team owner can add credit for more space.";
 }
 
 /** Git ingress refused before mutation; the reservation's measurements remain its cause. */
@@ -497,7 +501,7 @@ export class AppGitStorageFullError extends AppError {
   constructor(usage: AppGitStorageUsage) {
     const parsed = appGitStorageUsageSchema.parse(usage);
     super(appGitStorageFullMessage(parsed), {
-      code: "INSUFFICIENT_CREDIT",
+      code: "APP_STORAGE_FULL",
       reason: "free_storage_full",
       retryable: false,
       gitStorage: parsed,
@@ -533,6 +537,10 @@ function setupMessage(need: string | undefined): string {
 
 // User-facing wording approved by Levi; keep it in one reviewable table.
 const errorCopy = {
+  APP_STORAGE_FULL: {
+    title: "App storage is full",
+    message: freeStorageFullMessage,
+  },
   APP_CONFIGURATION_FAILED: {
     title: "Couldn't load the App",
     message:
@@ -796,7 +804,6 @@ const reasonCopy = {
   free_storage_full: () => ({
     title: "App storage is full",
     message: freeStorageFullMessage,
-    action: "billing",
   }),
 } satisfies Readonly<
   Record<
@@ -1009,7 +1016,6 @@ const additionalReasonCodes = {
   read_only: "HOST_FAILURE",
   binding_reply_invalid: "HOST_FAILURE",
   backend_error: "HOST_FAILURE",
-  free_storage_full: "INSUFFICIENT_CREDIT",
   restoring: "HOST_FAILURE",
   starting: "HOST_FAILURE",
   capacity: "DELIVERY_REFUSED",
@@ -1231,7 +1237,6 @@ const specificCopy = {
   unfunded_capacity_full: {
     title: "App slots are in use",
     message: unfundedAppDeliveryRefusedMessage,
-    action: "billing",
   },
   not_found: { title: "Not found", message: "Not found." },
   media_paused: {
@@ -1363,7 +1368,6 @@ export function describeFailure(
     return {
       title: "App Git storage is full",
       message: appGitStorageFullMessage(failure.gitStorage),
-      action: "billing",
     };
   if (failure.reason === "not_offered" && failure.where !== undefined)
     return {

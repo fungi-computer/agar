@@ -36,7 +36,10 @@ export type HostUi = {
    * the person finishes.
    */
   openSetup(need: SetupNeed): Promise<SetupOutcome>;
-  /** Leave the App for the host's Billing page for this Team. */
+  /**
+   * Open the host's Billing for this Team. A host that opens it over the App
+   * resolves when it closes, so the App can read again.
+   */
   openTeamBilling(): Promise<void>;
   /** Suggest this App's desktop Gills while focused with browser activation.
    * The host shows a notice; the member must choose Review to open Settings.

@@ -202,7 +202,7 @@ const backendReasonCode = {
   read_only: "HOST_FAILURE",
   binding_reply_invalid: "HOST_FAILURE",
   backend_error: "HOST_FAILURE",
-  free_storage_full: "INSUFFICIENT_CREDIT",
+  free_storage_full: "APP_STORAGE_FULL",
   cancelled: "CANCELLED",
   request_too_large: "HOST_FAILURE",
   restoring: "HOST_FAILURE",

@@ -33,6 +33,7 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "computerContainerSleepAfterMs",
       "computerCreateInputSchema",
       "computerCreateOutcomeSchema",
+      "computerCreditNeedSchema",
       "computerSizeCatalog",
       "computerSizeOfferSchema",
       "computerSizeOrder",

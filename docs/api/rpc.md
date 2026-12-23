@@ -28,6 +28,7 @@ A method that decodes and releases an empty RPC result.
 ```ts
 function rpcHandleSchema<S>(
   methods,
+  addedLater?,
 ): ZodPipe<
   ZodUnknown,
   ZodTransform<
@@ -54,9 +55,10 @@ bind their receiver before the maintained function schemas wrap them.
 
 #### Parameters
 
-| Parameter | Type |
-| --------- | ---- |
-| `methods` | `S`  |
+| Parameter    | Type                            | Default value | Description                                                        |
+| ------------ | ------------------------------- | ------------- | ------------------------------------------------------------------ |
+| `methods`    | `S`                             | `undefined`   | -                                                                  |
+| `addedLater` | readonly keyof `S` & `string`[] | `[]`          | Optional methods that answer null on a host released without them. |
 
 #### Returns
 

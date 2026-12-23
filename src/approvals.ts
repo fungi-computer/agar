@@ -52,6 +52,8 @@ export const fullAccessResultSchema = Schema.Union([
 
 // Match the existing storage/Agent capability adapters: the maintained RPC
 // helpers bind native stub receivers, decode data and release result envelopes.
+// Strict, unlike those: a field this App does not know may say that a request
+// asks for more, and the person must not answer a card that leaves it out.
 const data = <A>(schema: Schema.Codec<A, unknown>) =>
   rpcDataSchema(
     z
@@ -61,6 +63,27 @@ const data = <A>(schema: Schema.Codec<A, unknown>) =>
       ),
   );
 
+const decodeAnswer = Schema.decodeUnknownSync(approvalAnswerResultSchema);
+const decodeWholeAnswer = Schema.decodeUnknownSync(approvalAnswerResultSchema, {
+  onExcessProperty: "error",
+});
+/**
+ * The result of an answer. The host has recorded the decision by now, so a field
+ * this App does not know is dropped: refusing the result would tell the person
+ * that a recorded decision failed. A request that still waits is a card to
+ * answer again, and that one must be read in full.
+ */
+const answerResult = rpcDataSchema(
+  z.unknown().transform((value) => {
+    const result = decodeAnswer(value);
+    return result.kind === "answered" &&
+      (result.view.record.state === "pending" ||
+        result.view.record.state === "requested")
+      ? decodeWholeAnswer(value)
+      : result;
+  }),
+);
+
 /** Member-bound approval view. Authentication and current rights belong to the host. */
 export const approvals: CapabilityContract<Approvals> = defineCapability(
   "approvals",
@@ -69,7 +92,7 @@ export const approvals: CapabilityContract<Approvals> = defineCapability(
     rpcHandleSchema({
       list: rpcMethod(data(approvalPageSchema)),
       get: rpcMethod(data(Schema.NullOr(ApprovalViewSchema))),
-      answer: rpcMethod(data(approvalAnswerResultSchema)),
+      answer: rpcMethod(answerResult),
       setAutoApprove: rpcMethod(data(approvalPolicyResultSchema)),
       getFullAccess: rpcMethod(data(FullAccessStateSchema)),
       setFullAccess: rpcMethod(data(fullAccessResultSchema)),

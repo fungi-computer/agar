@@ -2,10 +2,12 @@ import { expect, it } from "vitest";
 import { newMessagePortRpcSession, RpcTarget } from "@fungi.computer/capnweb";
 import { createCapabilityRegistry } from "./capabilities.js";
 import {
+  computerFleetCreate,
   computerWriteFile,
   createComputerFile,
   createComputerFolder,
   describeComputerRefusal,
+  readComputerCreditNeed,
   readComputerFailure,
   replaceComputerFileIfUnchanged,
   writeComputerFile,
@@ -292,4 +294,50 @@ it.each([
   ],
 ] as const)("words the named file refusal %s", (code, words) => {
   expect(computerRefusalMessage(code)).toBe(words);
+});
+
+/** A released host: it offers New Computer and has no word on credit. */
+class Fleet extends RpcTarget {
+  offers(): Promise<[]> {
+    return Promise.resolve([]);
+  }
+  create(): Promise<never> {
+    return Promise.reject(new Error("not used"));
+  }
+}
+const need = { message: "Add credit.", billingUrl: "https://hub.test/billing" };
+class BillingFleet extends Fleet {
+  creditNeeded() {
+    return Promise.resolve(need);
+  }
+}
+class UnreadableFleet extends Fleet {
+  creditNeeded(): Promise<null> {
+    return Promise.reject(new Error("Billing could not be read (503)"));
+  }
+}
+
+async function creditNeedFrom(host: Fleet) {
+  const { port1, port2 } = new MessageChannel();
+  newMessagePortRpcSession(port1, host);
+  const capabilities = createCapabilityRegistry();
+  capabilities.provide(
+    computerFleetCreate,
+    computerFleetCreate.schema.parse(newMessagePortRpcSession(port2)),
+  );
+  try {
+    return await readComputerCreditNeed(capabilities);
+  } finally {
+    port1.close();
+    port2.close();
+  }
+}
+
+it("reads no credit need from a host that lacks the method", async () => {
+  await expect(creditNeedFrom(new Fleet())).resolves.toBeNull();
+});
+
+it("keeps a host's answer, and its failure, about credit", async () => {
+  await expect(creditNeedFrom(new BillingFleet())).resolves.toEqual(need);
+  await expect(creditNeedFrom(new UnreadableFleet())).rejects.toThrow();
 });

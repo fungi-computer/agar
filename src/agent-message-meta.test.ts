@@ -8,6 +8,8 @@ import {
   type FungiAuthor,
   FungiMessageMetaSchema,
   messageAuthor,
+  messageWorkOrigin,
+  mergeWorkMetadata,
   type MessageMetaValue,
 } from "./agents.js";
 
@@ -111,5 +113,89 @@ describe("Fungi message metadata", () => {
     });
     const invalid = FungiMessageMetaSchema["~standard"].validate({ author: 1 });
     expect("issues" in invalid && invalid.issues !== undefined).toBe(true);
+  });
+});
+
+describe("unknown work origin", () => {
+  it("keeps a continuation line's own verified reply while inheriting only its parent's work facts", () => {
+    const reply = {
+      author: { kind: "agent", id: "child", name: "Child" },
+      delegation: {
+        ancestors: ["parent"],
+        maxDepth: 4,
+        reply: {
+          agentId: "child",
+          sessionId: "child-session",
+          commandId: "child-work",
+          outcome: "completed",
+        },
+      },
+    } as const;
+    const line = FungiMessageMetaSchema.parse(reply);
+    const merged = mergeWorkMetadata(line, outside, "continuation");
+    expect(merged?.author).toEqual(reply.author);
+    expect(merged?.delegation?.reply).toEqual(reply.delegation.reply);
+    expect(merged?.workOrigin).toEqual(outside.workOrigin);
+    expect(
+      mergeWorkMetadata(undefined, line, "continuation")?.delegation?.reply,
+    ).toBeUndefined();
+  });
+
+  it("lets the host mark an unavailable earlier cause without guessing its data", () => {
+    expect(mergeWorkMetadata(undefined, undefined, "unknown")).toEqual({
+      workOrigin: { kind: "unknown" },
+    });
+  });
+
+  const unknown = { workOrigin: { kind: "unknown" } } as const;
+  const outside = {
+    workOrigin: {
+      kind: "outside",
+      sources: [
+        {
+          provider: "web",
+          bindingId: "binding_web",
+          sessionId: "visitor_session",
+        },
+      ],
+    },
+  } as const;
+
+  it("represents missing provenance without inventing a member or binding", () => {
+    expect(FungiMessageMetaSchema.safeParse(unknown).success).toBe(true);
+    expect(messageWorkOrigin(unknown)).toEqual({ kind: "unknown" });
+    expect(messageAuthor(unknown)).toBeUndefined();
+  });
+
+  it("keeps unknown authority and every known binding when causes join", () => {
+    expect(
+      mergeWorkMetadata(
+        undefined,
+        mergeWorkMetadata(unknown, outside),
+        "continuation",
+      ),
+    ).toEqual({
+      workOrigin: {
+        kind: "unknown",
+        sources: [
+          {
+            provider: "web",
+            bindingId: "binding_web",
+            sessionId: "visitor_session",
+          },
+        ],
+      },
+    });
+  });
+
+  it("cannot erase unknown through a steer, while a separate member input is known", () => {
+    const member = authorMeta({ kind: "member", id: "ada", name: "Ada" });
+    expect(mergeWorkMetadata(unknown, member)?.workOrigin).toEqual({
+      kind: "unknown",
+    });
+    expect(mergeWorkMetadata(member, unknown)?.workOrigin).toEqual({
+      kind: "unknown",
+    });
+    expect(messageWorkOrigin(member)).toBeUndefined();
   });
 });

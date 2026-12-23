@@ -354,6 +354,13 @@ export const computerSizeOfferSchema = /* @__PURE__ */ z.strictObject({
 /** One size a host offers. */
 export type ComputerSizeHostOffer = z.output<typeof computerSizeOfferSchema>;
 
+/** Why the Team cannot pay for a new Computer, and where to add credit. */
+export const computerCreditNeedSchema = /* @__PURE__ */ z.strictObject({
+  message: z.string().min(1).max(1_024),
+  billingUrl: z.url({ protocol: /^https?$/ }),
+});
+export type ComputerCreditNeed = z.output<typeof computerCreditNeedSchema>;
+
 /** Why a host refused to create a Computer, in words a person can act on. */
 export const computerCreateOutcomeSchema = /* @__PURE__ */ z.union([
   z.strictObject({

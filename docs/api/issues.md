@@ -16,37 +16,71 @@
 type AppIssueIndexHandle = Readonly<{
   list: Promise<readonly object[]>;
   status: Promise<{
-     snapshot: Schema.NullOr<Schema.Struct<{
+     snapshot:   | {
+        report: {
+           diagnostics: readonly object[];
+           schemaVersion: Schema.Literal<1>;
+           status: Schema.Literals<readonly ["pass", "fail"]>;
+           issues: Schema.$Array<Schema.Struct<{
+              id: Schema.String;
+              path: Schema.String;
+              status: Schema.Literals<...>;
+              blocked: Schema.Boolean;
+           }>>;
+           records: Schema.$Array<Schema.Struct<{
+              id: Schema.String;
+              title: Schema.String;
+              status: Schema.Literals<...>;
+              priority: Schema.Literals<...>;
+              assignee: Schema.NullOr<...>;
+              areas: Schema.$Array<...>;
+              blocked_by: Schema.$Array<...>;
+              reachable: Schema.optionalKey<...>;
+              path: Schema.String;
+              blocked: Schema.Boolean;
+           }>>;
+           frontier: Schema.$Array<Schema.String>;
+        };
         repository: Schema.String;
         commit: Schema.String;
-        report: Schema.Struct<{
-           schemaVersion: Schema.Literal<1>;
-           status: Schema.Literals<readonly ...>;
-           issues: Schema.$Array<Schema.Struct<...>>;
-           records: Schema.$Array<Schema.Struct<...>>;
-           frontier: Schema.$Array<Schema.String>;
-           diagnostics: Schema.$Array<Schema.Struct<...>>;
-        }>;
         indexedAt: Schema.Number;
-     }>>;
-     validation: Schema.NullOr<Schema.Struct<{
+      }
+        | null;
+     validation:   | {
+        diagnostics: readonly object[];
         repository: Schema.String;
         commit: Schema.String;
         state: Schema.Literals<readonly ["queued", "running", "failed", "succeeded", "superseded"]>;
         attempts: Schema.Number;
-        failure: Schema.NullOr<Schema.Literals<readonly [..., ...]>>;
-        diagnostics: Schema.$Array<Schema.Struct<{
-           path: Schema.String;
-           code: Schema.Literals<...>;
-           detail: Schema.String;
-        }>>;
-     }>>;
+        failure: Schema.NullOr<Schema.Literals<readonly ["publisher-unavailable", "lease-expired"]>>;
+      }
+        | null;
   }>;
 }>;
 ```
 
 Read-only metadata for the selected Team; the host checks membership on every
 call.
+
+---
+
+### AppIssueIndexSnapshot
+
+```ts
+type AppIssueIndexSnapshot = typeof laterSnapshotSchema.Type;
+```
+
+A successful snapshot as an App reads it.
+
+---
+
+### AppIssueIndexState
+
+```ts
+type AppIssueIndexState = typeof laterStateSchema.Type;
+```
+
+Validation state and the last successful snapshot, as an App reads them.
 
 ## Variables
 

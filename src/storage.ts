@@ -72,13 +72,10 @@ export type AppStorage = Readonly<{
   /** Resolves after the first admitted snapshot; close when the consumer leaves. */
   watch(key: string): Promise<AppStorageWatch>;
 }>;
+// What the host answers. A field of a later release is dropped, not refused.
 const data = <A>(schema: Schema.Codec<A, unknown>) =>
   rpcDataSchema(
-    z
-      .unknown()
-      .transform((value) =>
-        Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(value),
-      ),
+    z.unknown().transform((value) => Schema.decodeUnknownSync(schema)(value)),
   );
 /**
  * A live object capability backing one key's change-event stream,
@@ -303,7 +300,6 @@ function client(raw: AppStorageWire): AppStorage {
       events.addEventListener("changed", (event) => {
         const changed = Schema.decodeUnknownResult(
           Schema.fromJsonString(appStorageEventSchema),
-          { onExcessProperty: "error" },
         )(event.data);
         if (changed._tag === "Failure") fail(changed.failure);
         else if (changed.success.key !== key)

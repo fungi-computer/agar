@@ -111,7 +111,7 @@ export const FungiDelegationReplySchema = z.lazy(() =>
       "outcome_unknown",
     ]),
     /** Bounded, single-line terminal diagnostic for work that did not complete. */
-    diagnostic: z.string().min(1).max(200).optional(),
+    diagnostic: z.string().min(1).max(200).exactOptional(),
     /** Open items of the replying Session that now wait on the recipient. */
     waitingOnYou: z
       .array(
@@ -123,38 +123,62 @@ export const FungiDelegationReplySchema = z.lazy(() =>
       )
       .min(1)
       .max(8)
-      .optional(),
+      .exactOptional(),
   }),
 );
 /** A delegated Agent's reply as the admitting host authenticated it. */
 export type FungiDelegationReply = z.infer<typeof FungiDelegationReplySchema>;
+
+const workSources = z
+  .array(
+    z.strictObject({
+      sessionId: identifier,
+      bindingId: identifier,
+      provider: z.string().min(1).max(64),
+    }),
+  )
+  .min(1);
+
+/** Host-attested outside work, or an earlier cause the host cannot identify. */
+export const FungiWorkOriginSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("outside"), sources: workSources }),
+  // Unknown is not member authority. Preserve known bindings if causes mix.
+  z.strictObject({
+    kind: z.literal("unknown"),
+    sources: workSources.exactOptional(),
+  }),
+]);
+/** Host-attested outside work, or an earlier cause the host cannot identify. */
+export type FungiWorkOrigin = z.infer<typeof FungiWorkOriginSchema>;
 
 /**
  * The metadata the host attaches to every prompt and operator line it admits.
  * Shiitake stores it opaquely; the host writes it and Apps read it.
  */
 export const FungiMessageMetaSchema = z.strictObject({
-  author: FungiAuthorSchema.optional(),
+  author: FungiAuthorSchema.exactOptional(),
+  /** The original outside request survives changes of Agent and Session. */
+  workOrigin: FungiWorkOriginSchema.exactOptional(),
   /** Original caller identity when the host translates its request into an owner key. */
-  sourceRequestId: identifier.optional(),
+  sourceRequestId: identifier.exactOptional(),
   /** Host-admitted delegation path and its inherited abuse bound. */
   delegation: z
     .strictObject({
       ancestors: z.array(identifier).max(8),
       maxDepth: z.number().int().min(1).max(8),
       /** The sender asked to steer the recipient's running turn, not queue behind it. */
-      steer: z.literal(true).optional(),
+      steer: z.literal(true).exactOptional(),
       /** A new recipient Session's objective; false opts out of an automatic goal. */
       goal: z
         .union([z.string().min(1).max(4_000), z.literal(false)])
-        .optional(),
+        .exactOptional(),
       /**
        * Present only on a line the host admitted as an authenticated reply;
        * a line's text never sets it.
        */
-      reply: FungiDelegationReplySchema.optional(),
+      reply: FungiDelegationReplySchema.exactOptional(),
     })
-    .optional(),
+    .exactOptional(),
 });
 /** The metadata the host attaches to every prompt and operator line it admits. */
 export type FungiMessageMeta = z.infer<typeof FungiMessageMetaSchema>;
@@ -167,6 +191,74 @@ export type MessageMetaValue =
   | null
   | readonly MessageMetaValue[]
   | Readonly<{ [key: string]: MessageMetaValue }>;
+
+/** Read trusted work provenance; unreadable metadata never becomes member work. */
+export function messageWorkOrigin(
+  meta: MessageMetaValue | undefined,
+): FungiWorkOrigin | undefined {
+  return meta === undefined
+    ? undefined
+    : FungiMessageMetaSchema.parse(meta).workOrigin;
+}
+
+/** Join work inputs without letting a later input erase an outside source. */
+export function mergeWorkMetadata(
+  current: MessageMetaValue | undefined,
+  incoming: MessageMetaValue | undefined,
+  kind: "steer" | "continuation" | "unknown" = "steer",
+): FungiMessageMeta | undefined {
+  const first =
+    current === undefined ? undefined : FungiMessageMetaSchema.parse(current);
+  const next =
+    incoming === undefined ? undefined : FungiMessageMetaSchema.parse(incoming);
+  // Author and request/reply facts describe a line, not all the work it causes.
+  const base = kind === "continuation" ? first : (first ?? next);
+  const paths = [first?.delegation, next?.delegation].filter(
+    (path) => path !== undefined,
+  );
+  const delegation =
+    paths.length === 0
+      ? undefined
+      : {
+          ...base?.delegation,
+          ancestors: [...new Set(paths.flatMap((path) => path.ancestors))],
+          maxDepth: Math.min(...paths.map((path) => path.maxDepth)),
+        };
+  const unknown =
+    kind === "unknown" ||
+    first?.workOrigin?.kind === "unknown" ||
+    next?.workOrigin?.kind === "unknown";
+  const sources = new Map<
+    string,
+    NonNullable<FungiWorkOrigin["sources"]>[number]
+  >();
+  for (const source of [
+    ...(first?.workOrigin?.sources ?? []),
+    ...(next?.workOrigin?.sources ?? []),
+  ]) {
+    sources.set(
+      JSON.stringify([source.provider, source.bindingId, source.sessionId]),
+      source,
+    );
+  }
+  if (
+    base === undefined &&
+    delegation === undefined &&
+    sources.size === 0 &&
+    !unknown
+  )
+    return undefined;
+  const merged: FungiMessageMeta = { ...base };
+  if (delegation !== undefined) merged.delegation = delegation;
+  if (unknown)
+    merged.workOrigin =
+      sources.size === 0
+        ? { kind: "unknown" }
+        : { kind: "unknown", sources: [...sources.values()] };
+  else if (sources.size > 0)
+    merged.workOrigin = { kind: "outside", sources: [...sources.values()] };
+  return FungiMessageMetaSchema.parse(merged);
+}
 
 /** The author a message's metadata names; none for anything else. */
 export function messageAuthor(

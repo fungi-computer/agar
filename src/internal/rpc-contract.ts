@@ -41,9 +41,33 @@ const rawMethod = z.function({ output: z.custom<PromiseLike<RawReply>>() });
 /** A refusal that names its own cause, such as `revoked`; it is never replaced. */
 const statedCause = z.object({ code: z.string() });
 
+/**
+ * A method hosts gained after release. Over RPC every name looks present, but
+ * reading one the host lacks, without calling it, resolves undefined: the call
+ * then answers null. Every failure of a method the host has stays a failure.
+ */
+function nullWhenMissing(
+  receiver: WeakKey,
+  property: PromiseLike<RawReply>,
+  call: (...args: never[]) => PromiseLike<RawReply>,
+) {
+  return async (...args: never[]): Promise<RawReply> => {
+    const found = await property;
+    if (found === undefined) return null;
+    disposeRpcValue(found);
+    return await call.apply(receiver, args);
+  };
+}
+
+const rawProperty = z.custom<PromiseLike<RawReply>>();
+
 /** Cap'n Web stubs are callable proxies, not records. Select only owner methods
  * and bind their receiver before the maintained function schemas wrap them. */
-export function rpcHandleSchema<S extends z.ZodRawShape>(methods: S) {
+export function rpcHandleSchema<S extends z.ZodRawShape>(
+  methods: S,
+  /** Optional methods that answer null on a host released without them. */
+  addedLater: readonly (keyof S & string)[] = [],
+) {
   const methodsSchema = z.object(methods);
   const receiverSchema = z.instanceof(Object);
   const receivedMethodsSchema = z.object(
@@ -60,11 +84,21 @@ export function rpcHandleSchema<S extends z.ZodRawShape>(methods: S) {
     // A method the host did not provide stays absent, so a schema that
     // marks it optional accepts the handle and a required one still refuses.
     const boundMethods = Object.fromEntries(
-      Object.entries(received).flatMap(([name, method]) =>
-        method === undefined
-          ? []
-          : [[name, whileCurrent(receiver, rawMethod.parse(method))]],
-      ),
+      Object.entries(received).flatMap(([name, method]) => {
+        if (method === undefined) return [];
+        const call = rawMethod.parse(method);
+        return [
+          [
+            name,
+            whileCurrent(
+              receiver,
+              addedLater.includes(name)
+                ? nullWhenMissing(receiver, rawProperty.parse(method), call)
+                : call,
+            ),
+          ],
+        ];
+      }),
     );
     return {
       ...methodsSchema.parse(boundMethods),

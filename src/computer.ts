@@ -33,10 +33,12 @@ import {
   computerCreateOutcomeSchema,
   computerQueueNotice,
   computerRefusalMessage,
+  computerCreditNeedSchema,
   computerSizeOfferSchema,
   computerUnreachableMessage,
   type ComputerCreateInput,
   type ComputerCreateOutcome,
+  type ComputerCreditNeed,
   type ComputerSizeHostOffer,
 } from "./computer-contracts.js";
 
@@ -432,14 +434,25 @@ export const computerInstrumentControl: CapabilityContract<{
 export const computerFleetCreate: CapabilityContract<{
   offers(): Promise<readonly ComputerSizeHostOffer[]>;
   create(input: ComputerCreateInput): Promise<ComputerCreateOutcome>;
+  /** Hosts that bill say when the Team cannot pay; others answer null. */
+  creditNeeded?(): Promise<ComputerCreditNeed | null>;
 }> = /* @__PURE__ */ defineCapability(
   "computer.fleet.create",
   1,
   /* @__PURE__ */ z.lazy(() =>
-    rpcHandleSchema({
-      offers: rpcMethod(rpcDataSchema(z.array(computerSizeOfferSchema).max(8))),
-      create: rpcMethod(rpcDataSchema(computerCreateOutcomeSchema)),
-    }),
+    rpcHandleSchema(
+      {
+        offers: rpcMethod(
+          rpcDataSchema(z.array(computerSizeOfferSchema).max(8)),
+        ),
+        create: rpcMethod(rpcDataSchema(computerCreateOutcomeSchema)),
+        creditNeeded: rpcMethod(
+          rpcDataSchema(computerCreditNeedSchema.nullable()),
+        ).optional(),
+      },
+      // Released hosts predate it.
+      ["creditNeeded"],
+    ),
   ),
 );
 
@@ -448,6 +461,15 @@ export async function readComputerSizeOffers(
   capabilities: CapabilityDirectory,
 ): Promise<readonly ComputerSizeHostOffer[]> {
   return capabilities.require(computerFleetCreate).offers();
+}
+
+/** What stops the Team paying for a Computer, or null when nothing known does. */
+export async function readComputerCreditNeed(
+  capabilities: CapabilityDirectory,
+): Promise<ComputerCreditNeed | null> {
+  return (
+    (await capabilities.require(computerFleetCreate).creditNeeded?.()) ?? null
+  );
 }
 
 /** Create a Computer through the host's own admission; see {@link computerFleetCreate}. */
