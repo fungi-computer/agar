@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.49.3
+
+### Patch Changes
+
+- Changes since 0.49.2:
+
+  - fix(media): explain missing gateway configuration truthfully
+
 ## 0.49.2
 
 ### Patch Changes

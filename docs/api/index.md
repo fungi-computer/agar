@@ -4571,6 +4571,7 @@ const mediaGenerationFailureSchema: ZodObject<{
         invalid_input: "invalid_input";
         rate_limited: "rate_limited";
         provider_unavailable: "provider_unavailable";
+        gateway_not_configured: "gateway_not_configured";
         remote_binding_disabled: "remote_binding_disabled";
         spending_limit: "spending_limit";
      }>>;

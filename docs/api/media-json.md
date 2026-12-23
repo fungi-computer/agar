@@ -582,6 +582,7 @@ const mediaGenerationJsonOutcomeSchema: Union<
                   | "invalid_input"
                   | "rate_limited"
                   | "provider_unavailable"
+                  | "gateway_not_configured"
                   | "remote_binding_disabled"
                   | "spending_limit";
                 detail?: string;
@@ -759,7 +760,7 @@ const mediaGenerationJsonReplySchema: Union<readonly [Union<readonly [Struct<{
      provider?:   | {
         category: ... | ... | ... | ... | ... | ...;
         code: ... | ...;
-        reason?: ... | ... | ... | ... | ... | ... | ... | ... | ... | ... | ...;
+        reason?: ... | ... | ... | ... | ... | ... | ... | ... | ... | ... | ... | ...;
         detail?: ... | ...;
       }
         | {

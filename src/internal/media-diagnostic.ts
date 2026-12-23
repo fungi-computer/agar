@@ -18,6 +18,7 @@ const mediaProviderReasons = [
   "invalid_input",
   "rate_limited",
   "provider_unavailable",
+  "gateway_not_configured",
   "remote_binding_disabled",
   "timeout",
   "spending_limit",
