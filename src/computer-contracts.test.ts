@@ -38,6 +38,10 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "computerSizeOfferSchema",
       "computerSizeOrder",
       "computerSizeResourcesText",
+      "computerUnsavedFilesSchema",
+      "computerUnsavedFilesText",
+      "computerUnsavedSentence",
+      "computerReasonWithoutNames",
       "computerIdleSleepAfterText",
       "computerQueueNotice",
       "computerRestartConfirmationText",
@@ -168,10 +172,10 @@ it("accepts every plain code an App passes on, and no budget or timeout shape", 
 
 it("says in one plain line how many starts are ahead of a queued Computer", () => {
   expect(computerQueueNotice(1)).toBe(
-    "Waiting for a free Computer: you're next.",
+    "Waiting for a free server: you're next.",
   );
   expect(computerQueueNotice(3)).toBe(
-    "Waiting for a free Computer: 2 ahead of you.",
+    "Waiting for a free server: 2 ahead of you.",
   );
 });
 
@@ -181,4 +185,34 @@ it("reads the idle window in plain words from the one constant", () => {
   expect(computerIdleSleepAfterText(60 * 60 * 1_000)).toBe("an hour");
   expect(computerIdleSleepAfterText(2 * 60 * 60 * 1_000)).toBe("2 hours");
   expect(computerIdleSleepAfterText(60 * 1_000)).toBe("a minute");
+});
+
+it("takes every file name out of a reason, whatever a name says", () => {
+  const { computerUnsavedSentence, computerReasonWithoutNames } =
+    computerContracts;
+  const files = {
+    paths: ["/a. These files were not saved: b", "/secret.db"],
+    total: 2,
+  };
+  for (const [kind, nameless] of [
+    ["except", "Your files were saved, except some that could not be."],
+    ["lost", "Some files were not saved."],
+    [
+      "gone",
+      "Some files could not be saved when it last stopped and are gone.",
+    ],
+    [
+      "unplaced",
+      "Some files are saved, but could not be put on this Computer's disk, which may be full.",
+    ],
+  ] as const) {
+    const reason = `It was stopped for an update. ${computerUnsavedSentence(kind, files)} Programs that were running have ended.`;
+    expect(reason).toContain("/secret.db");
+    expect(computerReasonWithoutNames(reason)).toBe(
+      `It was stopped for an update. ${nameless}`,
+    );
+  }
+  expect(computerReasonWithoutNames("The Computer was killed.")).toBe(
+    "The Computer was killed.",
+  );
 });

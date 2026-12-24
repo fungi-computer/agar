@@ -14,7 +14,11 @@ import {
 } from "./computer.js";
 import { computerRefusalMessage } from "./computer-contracts.js";
 import { AppError, describeAppError, typedFailureMessage } from "./errors.js";
-import { creditRefillingMessage, creditTakenBackMessages } from "./failure.js";
+import {
+  creditArrivingMessage,
+  creditRefillingMessage,
+  creditTakenBackMessages,
+} from "./failure.js";
 
 /** The upload half every host hands back. */
 type AppWrite = RpcTarget & {
@@ -209,6 +213,7 @@ it.each([
 
 it.each([
   [{ title: "Refill on its way", message: creditRefillingMessage }],
+  [{ title: "Credit on its way", message: creditArrivingMessage }],
   [
     {
       title: "Credit on hold",

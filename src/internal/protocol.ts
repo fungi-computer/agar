@@ -27,6 +27,7 @@ import type {
   APP_NAVIGATION_CONTRACT_VERSION,
   AppNavigationActivation,
   AppNavigationState,
+  AppUnsavedText,
 } from "../window.js";
 import type { AppFailureWire } from "../failure.js";
 import type { RpcResult } from "./result.js";
@@ -65,6 +66,8 @@ export const APP_CONNECT_TYPE = "fungi.app.connect" as const;
 
 /** Host-to-App calls bound to the admitted iframe epoch. */
 export type AppClientRpc = {
+  /** Recover only local personal edits before the host disposes this frame. */
+  recoverUnsavedText(): Promise<RpcResult<readonly AppUnsavedText[]>>;
   /** End the admitted connection, carrying an optional typed terminal cause. */
   disconnect(error?: AppFailureWire): Promise<RpcResult<void>>;
   /** Ask the App whether its current view can close. */

@@ -5,6 +5,12 @@ import type { Disposer } from "./store.js";
  * resolve) `true` to allow the close. */
 export type BeforeAppClose = () => boolean | Promise<boolean>;
 
+/** Personal, unsaved text that can be copied after access to a Team ends. */
+export type AppUnsavedText = Readonly<{ title: string; text: string }>;
+/** Read current local edits only: never fetch or save while recovering text. */
+export type UnsavedTextReader = () =>
+  readonly AppUnsavedText[] | Promise<readonly AppUnsavedText[]>;
+
 /**
  * Version of the navigation contract an App publishes. The host rejects any
  * other version, so a future shape can never be misread as this one.
@@ -126,6 +132,8 @@ export type HostNavigation = Readonly<{
 
 /** App-owned presentation policy consulted before a user closes its window. */
 export type AppWindow = Readonly<{
+  /** Contribute live personal drafts until disposed; multiple editors may contribute. */
+  onRecoverUnsavedText(reader: UnsavedTextReader): Disposer;
   /** Register a close-guard handler; one owner at a time. Call the
    * returned Disposer to withdraw it. */
   onBeforeClose(handler: BeforeAppClose): Disposer;

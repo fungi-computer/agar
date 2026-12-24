@@ -222,7 +222,7 @@ const computerRefusalCopy = {
   grantor_lost_authority: () =>
     "The person who gave this App Computer access no longer has it.",
   attachment_budget_exceeded: () =>
-    "This App has used its Computer allowance for now. Try again later.",
+    "This App is already doing as much on this Computer as it can at once. Try again when something finishes.",
   too_large: () =>
     "That's too large for the Computer to take. Try something smaller.",
   invalid_path: () => "That path isn't allowed on this Computer.",
@@ -231,7 +231,7 @@ const computerRefusalCopy = {
   conflict: () =>
     "It changed on the Computer while this was running. Reload it and try again.",
   timeout: () =>
-    "The Computer didn't finish in time. It may still be running the command.",
+    "This is taking longer than an App can wait. Start it in the background, then check on it.",
   capacity: () =>
     "The Computer's host is full right now. Try again in a minute.",
   unfunded: () =>
@@ -274,8 +274,8 @@ export function computerRefusalMessage(
 export function computerQueueNotice(position: number): string {
   const ahead = position - 1;
   return ahead <= 0
-    ? "Waiting for a free Computer: you're next."
-    : `Waiting for a free Computer: ${String(ahead)} ahead of you.`;
+    ? "Waiting for a free server: you're next."
+    : `Waiting for a free server: ${String(ahead)} ahead of you.`;
 }
 
 /**
@@ -309,6 +309,94 @@ export function computerIdleSleepAfterText(
 /** What the owner confirms before a Restart may discard startup writes. */
 export const computerRestartConfirmationText =
   "Restart saves files from a Computer that has started. If it never finished starting, files written while it was starting will be lost.";
+
+/**
+ * Files a Computer could not save, for the person who owns them: each is 2 GiB
+ * or larger, cannot be read, or changed on both sides at once. When the Computer
+ * itself failed to store some, `failed` counts those: it then refuses to sleep
+ * or stop, because that save did not work. The names are that person's data; no
+ * host may log them.
+ */
+export const computerUnsavedFilesSchema = /* @__PURE__ */ z.lazy(
+  // Separate shapes rather than optional keys: the maintained OpenAPI generator
+  // calls an exactly optional key required.
+  (): z.ZodType<
+    Omit<ComputerUnsavedFiles, "paths"> & { readonly paths: string[] }
+  > => {
+    const left = z.strictObject({
+      /** The first ones by name; a folder ends in "/". */
+      paths: z.array(z.string().min(1).max(1_024)).min(1).max(20),
+      /** All of them, listed or not. */
+      total: z.number().int().positive(),
+    });
+    const failed = left.extend({
+      /** Those the Computer failed to store. Absent when none. */
+      failed: z.number().int().positive(),
+    });
+    return z.union([left, failed]);
+  },
+);
+export type ComputerUnsavedFiles = Readonly<{
+  paths: readonly string[];
+  total: number;
+  failed?: number;
+}>;
+
+/** "a, b, c and 4 more", short enough for one sentence in a notice. */
+export function computerUnsavedFilesText(files: ComputerUnsavedFiles): string {
+  const named = files.paths
+    .slice(0, 3)
+    .map((path) => (path.length <= 160 ? path : `…${path.slice(-159)}`));
+  const more = files.total - named.length;
+  if (more > 0) return `${named.join(", ")} and ${String(more)} more`;
+  const last = named.pop() ?? "";
+  return named.length === 0 ? last : `${named.join(", ")} and ${last}`;
+}
+
+/** The sentences that name files, each with its form for a reader who may not list them. */
+const unsavedSentences = {
+  except: {
+    lead: "Your files were saved, except: ",
+    nameless: "Your files were saved, except some that could not be.",
+  },
+  lost: {
+    lead: "These files were not saved: ",
+    nameless: "Some files were not saved.",
+  },
+  gone: {
+    lead: "These files could not be saved when it last stopped and are gone: ",
+    nameless:
+      "Some files could not be saved when it last stopped and are gone.",
+  },
+  unplaced: {
+    lead: "These files are saved, but could not be put on this Computer's disk, which may be full: ",
+    nameless:
+      "Some files are saved, but could not be put on this Computer's disk, which may be full.",
+  },
+} as const;
+
+/** One sentence of a state's `reason` that names the files it is about. */
+export function computerUnsavedSentence(
+  kind: keyof typeof unsavedSentences,
+  files: ComputerUnsavedFiles,
+): string {
+  return `${unsavedSentences[kind].lead}${computerUnsavedFilesText(files)}.`;
+}
+
+/**
+ * A state's `reason` without file names. A name may hold any text, so all that
+ * follows the first sentence naming files goes with it.
+ */
+export function computerReasonWithoutNames(reason: string): string {
+  const first = Object.values(unsavedSentences)
+    .map(({ lead, nameless }) => ({ at: reason.indexOf(lead), nameless }))
+    .filter(({ at }) => at !== -1)
+    .sort((left, right) => left.at - right.at)
+    .at(0);
+  return first === undefined
+    ? reason
+    : `${reason.slice(0, first.at)}${first.nameless}`;
+}
 
 /** One Computer size as a person reads it, before any host prices it. */
 export const computerSizeCatalog = /* @__PURE__ */ Object.freeze({

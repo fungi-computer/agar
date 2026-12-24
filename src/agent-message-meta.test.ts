@@ -9,7 +9,9 @@ import {
   FungiMessageMetaSchema,
   messageAuthor,
   messageWorkOrigin,
+  mayReceiveMemberGuidance,
   mergeWorkMetadata,
+  messageNotice,
   type MessageMetaValue,
 } from "./agents.js";
 
@@ -141,6 +143,20 @@ describe("unknown work origin", () => {
     ).toBeUndefined();
   });
 
+  it("keeps a host update's notice on its own line, not on the work it causes", () => {
+    const line = {
+      author: { kind: "app", id: "notes", name: "Notes" },
+      notice: "It ran once.",
+    };
+    expect(messageNotice(line)).toBe("It ran once.");
+    expect(
+      messageNotice({ author: { kind: "app", id: "notes", name: "Notes" } }),
+    ).toBeUndefined();
+    expect(mergeWorkMetadata(line, undefined, "continuation")).toEqual({
+      author: { kind: "app", id: "notes", name: "Notes" },
+    });
+  });
+
   it("lets the host mark an unavailable earlier cause without guessing its data", () => {
     expect(mergeWorkMetadata(undefined, undefined, "unknown")).toEqual({
       workOrigin: { kind: "unknown" },
@@ -198,4 +214,53 @@ describe("unknown work origin", () => {
     });
     expect(messageWorkOrigin(member)).toBeUndefined();
   });
+});
+
+it("keeps member guidance with accepted private member work, never unknown or outside work", () => {
+  expect(
+    mayReceiveMemberGuidance({
+      commandId: "member-work",
+      outsideSession: false,
+      meta: undefined,
+    }),
+  ).toBe(true);
+  expect(
+    mayReceiveMemberGuidance({
+      commandId: "member-work",
+      outsideSession: true,
+      meta: undefined,
+    }),
+  ).toBe(false);
+  expect(
+    mayReceiveMemberGuidance({
+      commandId: null,
+      outsideSession: false,
+      meta: undefined,
+    }),
+  ).toBe(false);
+  expect(
+    mayReceiveMemberGuidance({
+      commandId: "unknown-work",
+      outsideSession: false,
+      meta: { workOrigin: { kind: "unknown" } },
+    }),
+  ).toBe(false);
+  expect(
+    mayReceiveMemberGuidance({
+      commandId: "outside-work",
+      outsideSession: false,
+      meta: {
+        workOrigin: {
+          kind: "outside",
+          sources: [
+            {
+              sessionId: "visitor-session",
+              bindingId: "website-binding",
+              provider: "web",
+            },
+          ],
+        },
+      },
+    }),
+  ).toBe(false);
 });

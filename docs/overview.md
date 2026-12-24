@@ -203,7 +203,7 @@ handshake is deferred; method calls still refuse undeclared or unimplemented
 methods.
 
 App Session sends are follow-ups: they cannot steer or interrupt a running turn.
-The receiving Agent durably allows ten send attempts per rolling minute for each
+The receiving Agent durably allows 600 send attempts per rolling minute for each
 installation and Session. A refused send returns
 `{ error: "send_budget_exceeded", retryAfterMs }`; no message is dispatched.
 Stored messages identify the calling App installation and whether it acts for an
@@ -379,7 +379,7 @@ native execution boundary, not the App contract.
 ### App Session sends
 
 App Session sends are follow-ups: they cannot steer or interrupt a running turn.
-The receiving Agent durably allows ten send attempts per rolling minute for each
+The receiving Agent durably allows 600 send attempts per rolling minute for each
 installation and Session. A refused send returns
 `{ error: "send_budget_exceeded", retryAfterMs }`; no message is dispatched.
 Stored messages identify the calling App installation and whether it acts for an

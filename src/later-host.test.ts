@@ -166,7 +166,12 @@ it("reads the result of a recorded answer, but not a card that waits again", asy
     updatedAt: 1,
     revision: 2,
   };
-  const view = { inputJson: null, canAnswer: false, canSetAutoApprove: false };
+  const view = {
+    fingerprint: null,
+    inputJson: null,
+    canAnswer: false,
+    canSetAutoApprove: false,
+  };
   const answer = (result: Answer) =>
     approvals.schema
       .parse({
@@ -181,6 +186,7 @@ it("reads the result of a recorded answer, but not a card that waits again", asy
         recordId: "record_a",
         decision: "approve",
         expectedRevision: 1,
+        fingerprint: "a".repeat(64),
       });
   const answered = (state: string, later: Answer) => ({
     kind: "answered",

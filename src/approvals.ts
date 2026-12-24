@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as z from "zod";
 import {
   ApprovalViewSchema,
@@ -84,6 +85,61 @@ const answerResult = rpcDataSchema(
   }),
 );
 
+const refusesInput = z.object({ code: z.literal("INVALID_ARGUMENT") });
+
+/**
+ * Ask with what this App can read, and once more as before when the host does
+ * not know that field. An App can be newer than its host: `install-apps` builds
+ * the current App for whatever Oyster it meets, and a host up to 0.163 refuses
+ * such a field before it does anything.
+ */
+async function orAsBefore<Input extends object, Output>(
+  ask: (input: Input) => Promise<Output>,
+  input: Input,
+  before: Input,
+): Promise<Output> {
+  try {
+    return await ask(input);
+  } catch (cause) {
+    if (
+      Object.keys(before).length === Object.keys(input).length ||
+      !refusesInput.safeParse(cause).success
+    )
+      throw cause;
+    return ask(before);
+  }
+}
+
+function forEarlierHost(host: Approvals): Approvals {
+  return {
+    ...host,
+    list: (input) =>
+      orAsBefore(
+        (asked) => host.list(asked),
+        input,
+        Struct.omit(input, ["readsFingerprint"]),
+      ),
+    get: (input) =>
+      orAsBefore(
+        (asked) => host.get(asked),
+        input,
+        Struct.omit(input, ["readsFingerprint"]),
+      ),
+    getFullAccess: (input) =>
+      orAsBefore(
+        (asked) => host.getFullAccess(asked),
+        input,
+        Struct.omit(input, ["readsRuleDetails"]),
+      ),
+    setFullAccess: (input) =>
+      orAsBefore(
+        (asked) => host.setFullAccess(asked),
+        input,
+        Struct.omit(input, ["readsRuleDetails"]),
+      ),
+  };
+}
+
 /** Member-bound approval view. Authentication and current rights belong to the host. */
 export const approvals: CapabilityContract<Approvals> = defineCapability(
   "approvals",
@@ -96,6 +152,6 @@ export const approvals: CapabilityContract<Approvals> = defineCapability(
       setAutoApprove: rpcMethod(data(approvalPolicyResultSchema)),
       getFullAccess: rpcMethod(data(FullAccessStateSchema)),
       setFullAccess: rpcMethod(data(fullAccessResultSchema)),
-    }),
+    }).transform(forEarlierHost),
   ),
 );

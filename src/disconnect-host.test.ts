@@ -27,6 +27,10 @@ class DeferredClient extends RpcTarget implements AppClientRpc {
     return Promise.resolve(rpcSuccess(false));
   }
 
+  recoverUnsavedText() {
+    return Promise.resolve(rpcSuccess([]));
+  }
+
   requestClose() {
     return Promise.resolve(rpcSuccess(true));
   }

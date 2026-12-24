@@ -259,10 +259,10 @@ provider keys.
 
 Capability clients live in their own subpaths: `./computer` (files, terminal,
 processes and ports on the host-selected Computer), `./agents`, `./apps`,
-`./media`, `./media-library`, `./inference`, `./channels`, `./inbox`,
-`./marketplace`, `./game-servers` and `./world`. They only work against a host
-that grants them, such as a Fungi Team. `appBackend` from `./backend` calls the
-App's own admitted backend.
+`./media`, `./media-library`, `./inference`, `./channels`, `./billing`,
+`./inbox`, `./marketplace`, `./game-servers` and `./world`. They only work
+against a host that grants them, such as a Fungi Team. `appBackend` from
+`./backend` calls the App's own admitted backend.
 
 ## Check setup first
 
@@ -364,6 +364,17 @@ The result has a `title`, `message`, `retryable` and an optional `grant`,
 `retry`, `reconnect` or `billing` hint; the caller performs any action. Only
 SDK-decoded `AppError` instances select typed copy. `INSUFFICIENT_CREDIT` offers
 `billing`, which opens `app.ui.openTeamBilling()`.
+
+### The billing rail
+
+An App that shows the Team's credit asks for `billing.read` and imports
+`billingRead` from `@fungi.computer/agar/billing`. Its one method, `read()`,
+returns the credit available and on hold, the plan with its end or renewal date,
+and the last 20 transactions, as dollar amounts in plain decimals. It never
+returns a card, an email address or a payment provider's identifier. The host
+checks the App's grant and the person's own right on every call. Nothing on this
+rail pays or changes a plan: `app.ui.openTeamBilling()` opens Fungi's own screen
+for that. A host without billing, such as Oyster, does not offer it.
 
 ## API reference
 

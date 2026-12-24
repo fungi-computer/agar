@@ -13,13 +13,19 @@ it.each([
     error: "computer_unresponsive",
     code: "COMPUTER_UNRESPONSIVE",
     message:
-      "The Computer stopped responding. Try again or ask its owner to restart it. Restarting loses unsaved files.",
+      "The Computer stopped responding. Try again or ask its owner to restart it.",
   },
   {
     error: "save_failed",
     code: "COMPUTER_SAVE_FAILED",
     message:
-      "The Computer's files could not be saved. It is still running; saving will retry, then it stops.",
+      "The Computer's files could not be saved. It is still running. Saving is tried again, and it stops once every file is saved.",
+  },
+  {
+    error: "files_not_saved",
+    code: "COMPUTER_REFUSED",
+    message:
+      "Some files can't be saved, so this Computer is still running. Stop it on the Computers page, which shows which files.",
   },
   {
     error: "stop_failed",

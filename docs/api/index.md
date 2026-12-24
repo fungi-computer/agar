@@ -184,7 +184,10 @@ readonly reason:
   | "bazaar_listing_changed"
   | "bazaar_subscription_exists"
   | "bazaar_checkout_open"
+  | "bazaar_payment_checking"
   | "bazaar_seller_not_ready"
+  | "bazaar_payment_unavailable"
+  | "bazaar_payouts_unavailable"
   | "bazaar_owner_required"
   | "media_composition_unavailable"
   | "media_format_mismatch"
@@ -3065,6 +3068,35 @@ to allow the close.
 
 ---
 
+### AppUnsavedText
+
+```ts
+type AppUnsavedText = Readonly<{
+  title: string;
+  text: string;
+}>;
+```
+
+Personal, unsaved text that can be copied after access to a Team ends.
+
+---
+
+### UnsavedTextReader
+
+```ts
+type UnsavedTextReader = () =>
+  readonly AppUnsavedText[] | Promise<readonly AppUnsavedText[]>;
+```
+
+Read current local edits only: never fetch or save while recovering text.
+
+#### Returns
+
+\| readonly [`AppUnsavedText`](#appunsavedtext)[] \| `Promise`\<readonly
+[`AppUnsavedText`](#appunsavedtext)[]\>
+
+---
+
 ### AppView
 
 ```ts
@@ -3245,6 +3277,7 @@ The App's half of the host navigation contract.
 
 ```ts
 type AppWindow = Readonly<{
+  onRecoverUnsavedText: Disposer;
   onBeforeClose: Disposer;
   navigation: HostNavigation;
 }>;
@@ -3349,9 +3382,9 @@ const FungiDelegationReplySchema: ZodLazy<
       commandId: ZodLazy<ZodString>;
       outcome: ZodEnum<{
         cancelled: "cancelled";
+        failed: "failed";
         interrupted: "interrupted";
         completed: "completed";
-        failed: "failed";
         outcome_unknown: "outcome_unknown";
       }>;
       diagnostic: ZodExactOptional<ZodString>;
@@ -3415,6 +3448,7 @@ const FungiMessageMetaSchema: ZodObject<{
      id: ZodString;
      name: ZodString;
   }, $strict>], "kind">>>;
+  notice: ZodExactOptional<ZodString>;
   workOrigin: ZodExactOptional<ZodDiscriminatedUnion<[ZodObject<{
      kind: ZodLiteral<"outside">;
      sources: ZodArray<ZodObject<{
@@ -3442,9 +3476,9 @@ const FungiMessageMetaSchema: ZodObject<{
         commandId: ZodLazy<ZodString>;
         outcome: ZodEnum<{
            cancelled: ...;
+           failed: ...;
            interrupted: ...;
            completed: ...;
-           failed: ...;
            outcome_unknown: ...;
         }>;
         diagnostic: ZodExactOptional<ZodString>;
@@ -4235,6 +4269,18 @@ released before it use that code's own copy.
 
 ---
 
+### creditArrivingMessage
+
+```ts
+const creditArrivingMessage: "Your payment went through, and your plan’s credit is on its way. Try again in a few minutes." =
+  "Your payment went through, and your plan’s credit is on its way. Try again in a few minutes.";
+```
+
+What a Team reads instead of "add credit" when it just paid for Pro and the
+plan's credit is not here yet. Hosts state it as `creditRefillingMessage`.
+
+---
+
 ### creditTakenBackMessages
 
 ```ts
@@ -4711,7 +4757,10 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "bazaar_listing_changed"
      | "bazaar_subscription_exists"
      | "bazaar_checkout_open"
+     | "bazaar_payment_checking"
      | "bazaar_seller_not_ready"
+     | "bazaar_payment_unavailable"
+     | "bazaar_payouts_unavailable"
      | "bazaar_owner_required"
      | "media_composition_unavailable"
      | "media_format_mismatch"
@@ -4799,7 +4848,10 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "bazaar_listing_changed"
      | "bazaar_subscription_exists"
      | "bazaar_checkout_open"
+     | "bazaar_payment_checking"
      | "bazaar_seller_not_ready"
+     | "bazaar_payment_unavailable"
+     | "bazaar_payouts_unavailable"
      | "bazaar_owner_required"
      | "media_composition_unavailable"
      | "media_format_mismatch"
@@ -4867,6 +4919,7 @@ const mediaShareInputSchema: ZodObject<
   {
     requestId: ZodString;
     showPrompt: ZodBoolean;
+    path: ZodString;
   },
   $strict
 >;
@@ -5277,9 +5330,9 @@ function messageDelegationReply(meta):
       commandId: string;
       outcome:
         | "cancelled"
+        | "failed"
         | "interrupted"
         | "completed"
-        | "failed"
         | "outcome_unknown";
       diagnostic?: string;
       waitingOnYou?: object[];
@@ -5305,7 +5358,7 @@ other line, including text that merely looks like a reply.
   agentId: string;
   sessionId: string;
   commandId: string;
-  outcome: "cancelled" | "interrupted" | "completed" | "failed" | "outcome_unknown";
+  outcome: "cancelled" | "failed" | "interrupted" | "completed" | "outcome_unknown";
   diagnostic?: string;
   waitingOnYou?: object[];
 }
@@ -5316,7 +5369,7 @@ other line, including text that merely looks like a reply.
 | `agentId`       | `string`                                                                               | `identifier`  | -                                                                        |
 | `sessionId`     | `string`                                                                               | `identifier`  | -                                                                        |
 | `commandId`     | `string`                                                                               | `identifier`  | -                                                                        |
-| `outcome`       | `"cancelled"` \| `"interrupted"` \| `"completed"` \| `"failed"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
+| `outcome`       | `"cancelled"` \| `"failed"` \| `"interrupted"` \| `"completed"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
 | `diagnostic?`   | `string`                                                                               | -             | Bounded, single-line terminal diagnostic for work that did not complete. |
 | `waitingOnYou?` | `object`[]                                                                             | -             | Open items of the replying Session that now wait on the recipient.       |
 

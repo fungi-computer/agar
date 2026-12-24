@@ -42,7 +42,11 @@ import type {
   SetupNeed,
   SetupOutcome,
 } from "./lifecycle.js";
-import type { AppNavigationActivation, AppNavigationState } from "./window.js";
+import type {
+  AppNavigationActivation,
+  AppNavigationState,
+  AppUnsavedText,
+} from "./window.js";
 import type {
   AppFileSave,
   AppBrowserActionOutcome,
@@ -90,6 +94,7 @@ import {
   parseCommandResultRpc,
   parseBackDecisionResult,
   parseCloseDecisionResult,
+  parseUnsavedTextResult,
   parseCommand,
   parseCommandId,
   parseConnectRequest,
@@ -114,6 +119,8 @@ import {
 } from "./internal/terminal-gate.js";
 
 export type AppHost = {
+  /** Read personal edits over this local frame connection, without server access. */
+  recoverUnsavedText(): Promise<readonly AppUnsavedText[]>;
   disconnect(error?: AppError): Promise<void>;
   dispose(): void;
   requestClose(): Promise<boolean>;
@@ -1153,6 +1160,13 @@ function createHost(options: {
       return await callRpc(
         options.client.requestClose(),
         parseCloseDecisionResult,
+      );
+    },
+    recoverUnsavedText: async () => {
+      assertLive();
+      return await callRpc(
+        options.client.recoverUnsavedText(),
+        parseUnsavedTextResult,
       );
     },
     requestBack: async () => {

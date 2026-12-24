@@ -28,6 +28,8 @@
     "package/dist/backend-definition.js",
     "package/dist/backend.d.ts",
     "package/dist/backend.js",
+    "package/dist/billing.d.ts",
+    "package/dist/billing.js",
     "package/dist/capabilities.d.ts",
     "package/dist/capabilities.js",
     "package/dist/channels.d.ts",

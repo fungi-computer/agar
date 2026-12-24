@@ -11,6 +11,8 @@ export {
   appGitStorageUsageSchema,
   type AppGitStorageUsage,
   appDeliveryRefusedMessage,
+  creditHeldMessage,
+  creditArrivingMessage,
   creditRefillingMessage,
   creditTakenBackMessages,
   isCreditCause,

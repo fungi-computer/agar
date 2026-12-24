@@ -157,6 +157,11 @@ export type FungiWorkOrigin = z.infer<typeof FungiWorkOriginSchema>;
  */
 export const FungiMessageMetaSchema = z.strictObject({
   author: FungiAuthorSchema.exactOptional(),
+  /**
+   * What people read in place of a host update's text, when that text quotes
+   * data meant for the model. Only the host writes it, never a sender.
+   */
+  notice: z.string().min(1).max(4_000).exactOptional(),
   /** The original outside request survives changes of Agent and Session. */
   workOrigin: FungiWorkOriginSchema.exactOptional(),
   /** Original caller identity when the host translates its request into an owner key. */
@@ -199,6 +204,22 @@ export function messageWorkOrigin(
   return meta === undefined
     ? undefined
     : FungiMessageMetaSchema.parse(meta).workOrigin;
+}
+
+/** Private guidance requires an accepted work id, a private audience and the host's durable member provenance. */
+export function mayReceiveMemberGuidance(
+  context: Readonly<{
+    commandId: string | null | undefined;
+    outsideSession: boolean;
+    /** Supplied by the durable work reader, which projects missing old rows as unknown. */
+    meta: MessageMetaValue | undefined;
+  }>,
+): boolean {
+  return (
+    context.commandId != null &&
+    !context.outsideSession &&
+    messageWorkOrigin(context.meta) === undefined
+  );
 }
 
 /** Join work inputs without letting a later input erase an outside source. */
@@ -249,6 +270,8 @@ export function mergeWorkMetadata(
   )
     return undefined;
   const merged: FungiMessageMeta = { ...base };
+  // A notice words one line; the work that line causes is not that line.
+  delete merged.notice;
   if (delegation !== undefined) merged.delegation = delegation;
   if (unknown)
     merged.workOrigin =
@@ -266,6 +289,14 @@ export function messageAuthor(
 ): FungiAuthor | undefined {
   const parsed = FungiMessageMetaSchema.safeParse(meta);
   return parsed.success ? parsed.data.author : undefined;
+}
+
+/** What people read in place of a host update's text; none for other lines. */
+export function messageNotice(
+  meta: MessageMetaValue | undefined,
+): string | undefined {
+  const parsed = FungiMessageMetaSchema.safeParse(meta);
+  return parsed.success ? parsed.data.notice : undefined;
 }
 
 /**

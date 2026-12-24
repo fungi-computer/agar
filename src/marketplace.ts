@@ -48,7 +48,9 @@ export type MarketplacePrice = Schema.Schema.Type<
  * acquiring it means: `included` Apps already ship with every Team,
  * `coming-soon` entries are not yet installable. `installed` is the Team's
  * current state, not an authority. `owned` says the Team may install it
- * without paying (again); an older host leaves it out.
+ * without paying (again). `checkout` says the Team opened one it can still
+ * finish (`open`), or paid and waits for Stripe's confirmation (`checking`).
+ * An older host leaves both out.
  */
 export const marketplaceListingSchema = Schema.Struct({
   listingId: text(128),
@@ -77,6 +79,7 @@ export const marketplaceListingSchema = Schema.Struct({
   availability: Schema.Literals(["available", "included", "coming-soon"]),
   installed: Schema.Boolean,
   owned: Schema.optional(Schema.Boolean),
+  checkout: Schema.optional(Schema.Literals(["open", "checking"])),
   featured: Schema.Boolean,
 });
 export type MarketplaceListing = Schema.Schema.Type<

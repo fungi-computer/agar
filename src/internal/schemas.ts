@@ -65,6 +65,7 @@ import {
   type AppHeaderStatus,
   type AppNavigationActivation,
   type AppNavigationState,
+  type AppUnsavedText,
 } from "../window.js";
 
 import { AppError } from "../errors.js";
@@ -927,6 +928,12 @@ export const parseSetupOutcomeResult = rpcDecoder(
 );
 export const parseCloseDecisionResult = rpcDecoder(
   decoder(Schema.Boolean, (value) => value),
+);
+export const parseUnsavedTextResult = rpcDecoder(
+  decoder(
+    Schema.Array(Schema.Struct({ title: Schema.String, text: Schema.String })),
+    (value): readonly AppUnsavedText[] => value,
+  ),
 );
 export const parseBackDecisionResult = rpcDecoder(
   decoder(Schema.Boolean, (value) => value),

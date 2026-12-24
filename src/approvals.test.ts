@@ -1,9 +1,14 @@
 import { RpcStub, RpcTarget } from "@fungi.computer/capnweb";
 import { expect, it } from "vitest";
-import type { ApprovalView, AutoApproveInput } from "@fungi.computer/approvals";
+import type {
+  ApprovalAnswerInput,
+  ApprovalView,
+  AutoApproveInput,
+} from "@fungi.computer/approvals";
 import { approvals } from "./approvals.js";
 
 const view: ApprovalView = {
+  fingerprint: null,
   inputJson: "{}",
   record: {
     recordId: "approval:one",
@@ -56,7 +61,9 @@ class ApprovalHost extends RpcTarget {
         }
       : view;
   }
-  answer() {
+  readonly answers: ApprovalAnswerInput[] = [];
+  answer(input: ApprovalAnswerInput) {
+    this.answers.push(input);
     return this.denialNote === undefined
       ? { kind: "refused", reason: "not-eligible" }
       : { kind: "refused", reason: "declined", denialNote: this.denialNote };
@@ -76,7 +83,8 @@ class ApprovalHost extends RpcTarget {
 }
 
 it("decodes all six approval methods through a native RPC handle without inventing holder rights", async () => {
-  using remote = new RpcStub(new ApprovalHost());
+  const host = new ApprovalHost();
+  using remote = new RpcStub(host);
   const handle = approvals.schema.parse(remote);
   expect(await handle.list({ limit: 1 })).toEqual({
     items: [view],
@@ -88,8 +96,17 @@ it("decodes all six approval methods through a native RPC handle without inventi
       recordId: "approval:one",
       decision: "approve",
       expectedRevision: 1,
+      fingerprint: "b".repeat(64),
     }),
   ).toEqual({ kind: "refused", reason: "not-eligible" });
+  expect(host.answers).toEqual([
+    {
+      recordId: "approval:one",
+      decision: "approve",
+      expectedRevision: 1,
+      fingerprint: "b".repeat(64),
+    },
+  ]);
   const rule: AutoApproveInput = {
     scope: { agentId: null },
     family: { module: "app:notes", access: "write" },

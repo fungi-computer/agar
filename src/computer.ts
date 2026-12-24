@@ -216,7 +216,18 @@ export function watchComputerFiles(
 
 export const computerRuntimeStateSchema = /* @__PURE__ */ Schema.Union([
   /* @__PURE__ */ Schema.Struct({
-    state: /* @__PURE__ */ Schema.Literals(["running", "starting"]),
+    state: /* @__PURE__ */ Schema.Literal("running"),
+    // What it could not save, so far; lost when it stops.
+    unsavedFiles: /* @__PURE__ */ Schema.optionalKey(
+      /* @__PURE__ */ Schema.Struct({
+        paths: /* @__PURE__ */ Schema.Array(Schema.String),
+        total: Schema.Number,
+        failed: /* @__PURE__ */ Schema.optionalKey(Schema.Number),
+      }),
+    ),
+  }),
+  /* @__PURE__ */ Schema.Struct({
+    state: /* @__PURE__ */ Schema.Literal("starting"),
   }),
   /* @__PURE__ */ Schema.Struct({
     state: /* @__PURE__ */ Schema.Literal("sleeping"),
@@ -1391,6 +1402,11 @@ function computerUnavailableFailure(
         code: "COMPUTER_SAVE_FAILED",
         retryable: true,
       });
+    case "files_not_saved":
+      return stated(
+        "Some files can't be saved, so this Computer is still running. Stop it on the Computers page, which shows which files.",
+        false,
+      );
     case "stop_failed":
       return new AppError("Computer Stop did not finish", {
         code: "COMPUTER_STOP_FAILED",

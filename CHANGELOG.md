@@ -1,5 +1,48 @@
 # @fungi.computer/agar
 
+## 0.50.0
+
+### Minor Changes
+
+- Changes since 0.49.6:
+
+  - fix(approvals): let a newer Grove work on a host from 0.163
+  - fix(marketplace): say when payouts wait for us and who can sell
+  - fix(marketplace): say an app can't be paid for and alert us
+  - fix(bazaar): tell the truth about a payment that is still checked
+  - feat(billing): list included credit and let a free Team add credit only
+  - fix(marketplace): sell no paid App of a seller its host locked out
+  - fix(hub): keep an App's raw answer out of the chat after an approval
+  - fix(billing): keep asking until a paid plan or purchase has its credit
+  - fix(marketplace): ask stripe about an open checkout before selling an app
+    again
+  - fix(computer): stop restarting a Computer after 23 hours
+  - fix(computer): keep open files and list what only the disk misses
+  - fix(approvals): let whoever may give an app its always allow take it back
+  - feat(hub): let credit decide how many Computers run
+  - fix(hub): count an unusable image against the agent's allowance but not the
+    team's credit
+  - fix(hub): ask billing whether a team can spend instead of reading a raw
+    balance
+  - feat(agar): let an app ask to read the team's billing
+  - feat(approvals): bind every answer to what the person was shown
+  - fix(hub): show truthful Team membership screens
+  - fix(agents): keep private guidance with originating work
+  - fix(hub): end a shared print with its file and spend invites at sign-up
+  - fix(computer): ask before every file an owner's stop would lose
+  - fix(computer): never report a failed save as saved
+  - fix(computer): name the files a stop or restart would lose
+  - fix(oyster): offer a restart without saving only after a refused restart
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.7.0
+  - @fungi.computer/puffball@0.27.0
+  - @fungi.computer/whistle@0.7.0
+
 ## 0.49.6
 
 ### Patch Changes

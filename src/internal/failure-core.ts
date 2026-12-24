@@ -100,6 +100,13 @@ export const creditRefillingMessage =
   "Your Team’s automatic refill is on its way. Try again in a few minutes.";
 
 /**
+ * What a Team reads instead of "add credit" when it just paid for Pro and the
+ * plan's credit is not here yet. Hosts state it as `creditRefillingMessage`.
+ */
+export const creditArrivingMessage =
+  "Your payment went through, and your plan’s credit is on its way. Try again in a few minutes.";
+
+/**
  * What a Team reads instead of "add credit" while a disputed card payment is on
  * hold, or once credit was spent that a refund or lost dispute took back. New
  * credit covers that first, so an amount alone may not help. Hosts state these
@@ -111,9 +118,18 @@ export const creditTakenBackMessages = {
   owed: "Your Team already spent credit from a payment that was taken back. Add credit in Billing; it pays that first.",
 } as const;
 
+/**
+ * What a Team reads instead of "add credit" while running work holds the rest of
+ * its credit. Hosts state it the same way as `creditRefillingMessage`.
+ */
+export const creditHeldMessage =
+  "Work that is still running holds the rest of your Team’s credit. Try again in a moment.";
+
 /** Titles by the exact words a host may state as the reason credit is missing. */
 const creditCauses: ReadonlyMap<string, Omit<CopyEntry, "message">> = new Map([
   [creditRefillingMessage, { title: "Refill on its way" }],
+  [creditHeldMessage, { title: "Credit on hold" }],
+  [creditArrivingMessage, { title: "Credit on its way" }],
   [
     creditTakenBackMessages.on_hold,
     { title: "Credit on hold", action: "billing" },
@@ -304,7 +320,10 @@ export const appFailureReasons = [
   "bazaar_listing_changed",
   "bazaar_subscription_exists",
   "bazaar_checkout_open",
+  "bazaar_payment_checking",
   "bazaar_seller_not_ready",
+  "bazaar_payment_unavailable",
+  "bazaar_payouts_unavailable",
   "bazaar_owner_required",
   "media_composition_unavailable",
   "media_format_mismatch",
@@ -347,7 +366,10 @@ export const hostOwnedReasons = [
   "bazaar_listing_changed",
   "bazaar_subscription_exists",
   "bazaar_checkout_open",
+  "bazaar_payment_checking",
   "bazaar_seller_not_ready",
+  "bazaar_payment_unavailable",
+  "bazaar_payouts_unavailable",
   "bazaar_owner_required",
   "media_composition_unavailable",
   "media_format_mismatch",
@@ -558,12 +580,12 @@ const errorCopy = {
   COMPUTER_UNRESPONSIVE: {
     title: "Computer not answering",
     message:
-      "The Computer stopped responding. Try again or ask its owner to restart it. Restarting loses unsaved files.",
+      "The Computer stopped responding. Try again or ask its owner to restart it.",
   },
   COMPUTER_SAVE_FAILED: {
     title: "Computer files not saved",
     message:
-      "The Computer's files could not be saved. It is still running; saving will retry, then it stops.",
+      "The Computer's files could not be saved. It is still running. Saving is tried again, and it stops once every file is saved.",
   },
   COMPUTER_STOP_FAILED: {
     title: "Computer not stopped",
@@ -1040,7 +1062,10 @@ const additionalReasonCodes = {
   bazaar_listing_changed: "CONFLICT",
   bazaar_subscription_exists: "CONFLICT",
   bazaar_checkout_open: "CONFLICT",
+  bazaar_payment_checking: "CONFLICT",
   bazaar_seller_not_ready: "HOST_UNSUPPORTED",
+  bazaar_payment_unavailable: "HOST_UNSUPPORTED",
+  bazaar_payouts_unavailable: "HOST_UNSUPPORTED",
   bazaar_owner_required: "CAPABILITY_DENIED",
   media_composition_unavailable: "HOST_UNSUPPORTED",
   media_format_mismatch: "HOST_FAILURE",
@@ -1249,7 +1274,7 @@ const specificCopy = {
   },
   bazaar_listing_unavailable: {
     title: "Listing unavailable",
-    message: "This listing isn't available in the Bazaar.",
+    message: "This listing isn't available right now.",
   },
   bazaar_listing_changed: {
     title: "Listing changed",
@@ -1266,9 +1291,23 @@ const specificCopy = {
     message:
       "Your Team already has a Checkout open for this App. Finish it, or wait up to an hour for it to expire, then try again.",
   },
+  bazaar_payment_checking: {
+    title: "Checking your payment",
+    message:
+      "Stripe is still confirming your Team's payment for this App. You can install the App as soon as that is done. You don't need to pay again.",
+  },
   bazaar_seller_not_ready: {
     title: "Seller not ready",
     message: "This seller can't take payments yet. Try again later.",
+  },
+  bazaar_payment_unavailable: {
+    title: "Payment unavailable",
+    message:
+      "The seller's App can't be paid for right now. You weren't charged.",
+  },
+  bazaar_payouts_unavailable: {
+    title: "Payouts unavailable",
+    message: "Payouts aren't ready on our side yet. We've been told.",
   },
   bazaar_owner_required: {
     title: "Owner needed",

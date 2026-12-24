@@ -61,6 +61,7 @@ type Approvals = Readonly<{
         updatedAt: Schema.Int;
         revision: Schema.Int;
      }>;
+     fingerprint?: Schema.optionalKey<Schema.NullOr<Schema.String>>;
      inputJson: Schema.NullOr<Schema.String>;
      canAnswer: Schema.Boolean;
      canSetAutoApprove: Schema.Boolean;
@@ -68,15 +69,15 @@ type Approvals = Readonly<{
     | null>;
   answer: Promise<
      | Readonly<{
-     kind: "answered";
-     view: ApprovalView;
-   }>
-     | Readonly<{
      kind: "refused";
      reason: typeof ApprovalRefusalReasonSchema.Type;
      denialNote?: typeof ApprovalDenialNoteSchema.Type;
      refusalDetail?: typeof ApprovalRefusalDetailSchema.Type;
      refusalCode?: typeof ApprovalRefusalCodeSchema.Type;
+   }>
+     | Readonly<{
+     kind: "answered";
+     view: ApprovalView;
   }>>;
   setAutoApprove: Promise<
      | Readonly<{
@@ -95,23 +96,25 @@ type Approvals = Readonly<{
      enabled: Schema.Boolean;
      exceptions: Schema.$Array<Schema.Struct<{
         module: Schema.String;
+        name: Schema.optionalKey<Schema.String>;
         access: Schema.Literals<readonly ["write", "external"]>;
         enabled: Schema.Boolean;
         scope: Schema.Literals<readonly ["agent", "home"]>;
+        canAskFirst: Schema.optionalKey<Schema.Boolean>;
      }>>;
      canSet: Schema.Boolean;
   }>;
   setFullAccess: Promise<
+     | Readonly<{
+     kind: "updated";
+     state: FullAccessState;
+   }>
      | Readonly<{
      kind: "refused";
      reason: typeof ApprovalRefusalReasonSchema.Type;
      denialNote?: typeof ApprovalDenialNoteSchema.Type;
      refusalDetail?: typeof ApprovalRefusalDetailSchema.Type;
      refusalCode?: typeof ApprovalRefusalCodeSchema.Type;
-   }>
-     | Readonly<{
-     kind: "updated";
-     state: FullAccessState;
   }>>;
 }>;
 ```
@@ -166,6 +169,7 @@ const approvalPageSchema: Struct<{
         updatedAt: Int;
         revision: Int;
      }>;
+     fingerprint: optionalKey<NullOr<String>>;
      inputJson: NullOr<String>;
      canAnswer: Boolean;
      canSetAutoApprove: Boolean;
@@ -223,6 +227,7 @@ const approvalAnswerResultSchema: Union<readonly [Struct<{
         updatedAt: Int;
         revision: Int;
      }>;
+     fingerprint: optionalKey<NullOr<String>>;
      inputJson: NullOr<String>;
      canAnswer: Boolean;
      canSetAutoApprove: Boolean;
@@ -302,9 +307,11 @@ const fullAccessResultSchema: Union<readonly [Struct<{
      enabled: Boolean;
      exceptions: $Array<Struct<{
         module: String;
+        name: optionalKey<String>;
         access: Literals<readonly [..., ...]>;
         enabled: Boolean;
         scope: Literals<readonly [..., ...]>;
+        canAskFirst: optionalKey<Boolean>;
      }>>;
      canSet: Boolean;
   }>;

@@ -785,6 +785,8 @@ export const mediaShareInputSchema = /* @__PURE__ */ z.strictObject({
   /** The generation's request identity (a Print's `printId`). */
   requestId: /* @__PURE__ */ z.string().min(1).max(256),
   showPrompt: /* @__PURE__ */ z.boolean(),
+  /** Where the Print's file is now. The link ends when that file does. */
+  path: /* @__PURE__ */ z.string().min(1).max(4096),
 });
 /** What to share and whether to show its prompt. */
 export type MediaShareInput = z.output<typeof mediaShareInputSchema>;

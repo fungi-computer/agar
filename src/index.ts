@@ -150,6 +150,7 @@ export {
 } from "./internal/delivery-pending.js";
 export {
   appDeliveryRefusedMessage,
+  creditArrivingMessage,
   creditRefillingMessage,
   creditTakenBackMessages,
   isCreditCause,
@@ -244,6 +245,8 @@ export type {
   AppNavigationState,
   AppWindow,
   BeforeAppClose,
+  AppUnsavedText,
+  UnsavedTextReader,
   HostNavigation,
 } from "./window.js";
 
