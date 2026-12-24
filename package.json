@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.49.5",
+  "version": "0.49.6",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
@@ -237,7 +237,7 @@
     "@fungi.computer/gills": "0.4.2",
     "@fungi.computer/cairn": "0.1.2",
     "@fungi.computer/sprite": "0.2.6",
-    "@fungi.computer/approvals": "0.6.13",
+    "@fungi.computer/approvals": "0.6.14",
     "@fungi.computer/issues": "0.4.2",
     "@fungi.computer/sigils": "0.4.1"
   },

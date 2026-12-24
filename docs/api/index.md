@@ -484,6 +484,7 @@ create(input): Promise<{
      }>;
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
+  undeletableSessionIds?: readonly string[];
 }>;
 ```
 
@@ -505,7 +506,8 @@ Create a new Agent with the given name and request id.
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
+`undeletableSessionIds?`: readonly `string`[]; \}\>
 
 ##### computers()
 
@@ -617,6 +619,7 @@ rename(input): Promise<{
      }>;
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
+  undeletableSessionIds?: readonly string[];
 }>;
 ```
 
@@ -638,7 +641,8 @@ Rename an existing Agent and return its updated record.
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
+`undeletableSessionIds?`: readonly `string`[]; \}\>
 
 ---
 
@@ -767,6 +771,7 @@ setAvatar(input): Promise<{
      }>;
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
+  undeletableSessionIds?: readonly string[];
 }>;
 ```
 
@@ -788,7 +793,8 @@ Set an existing Agent's avatar and return its updated record.
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
+`undeletableSessionIds?`: readonly `string`[]; \}\>
 
 ---
 
@@ -2088,10 +2094,10 @@ typed MediaGenerationAttempt.
 
 #### Type Declaration
 
-| Name          | Type                                                                                                      | Description                                                           |
-| ------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `reference()` | () => `Promise`\<`object` & `Partial`\<`Disposable`\>\>                                                   | Fetch this attempt's replay reference from the host.                  |
-| `generate()`  | (`input`) => `Promise`\<[`MediaGenerationOutcome`](#mediagenerationoutcome) & `Partial`\<`Disposable`\>\> | Ask the host to run generation for this attempt with the given input. |
+| Name          | Type                                                                                                                    | Description                                                                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reference()` | () => `Promise`\<`object` & `Partial`\<`Disposable`\>\>                                                                 | Fetch this attempt's replay reference from the host.                                                                                                                                       |
+| `generate()`  | (`input`, `onStarted?`) => `Promise`\<[`MediaGenerationOutcome`](#mediagenerationoutcome) & `Partial`\<`Disposable`\>\> | Ask the host to run generation for this attempt with the given input. A host that works on after the page closes calls `onStarted` once it has taken the request; an older one never does. |
 
 ---
 
@@ -2106,10 +2112,10 @@ generation against it until disposed.
 
 #### Type Declaration
 
-| Name         | Type                                                                                                                                                                                                                                                                                                    | Description                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `reference`  | [`MediaGenerationReference`](#mediagenerationreference)                                                                                                                                                                                                                                                 | -                                                                                                                                  |
-| `generate()` | (`input`, `options?`) => `Promise`\<`Readonly`\<\{ `bytes`: `number`; `costMilliunits`: `number`; `destination`: `Readonly`\<\{ `computerId`: `string`; `path`: `string`; \}\>; `format`: [`MediaOutputFormat`](#mediaoutputformat); `height?`: `number`; `model`: `string`; `width?`: `number`; \}\>\> | Run generation for this attempt and return the saved result, or throw MediaGenerationError on failure; an abort signal cancels it. |
+| Name         | Type                                                                                                                                                                                                                                                                                                    | Description                                                                                                                                                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reference`  | [`MediaGenerationReference`](#mediagenerationreference)                                                                                                                                                                                                                                                 | -                                                                                                                                                                                                                                                                                                                                                 |
+| `generate()` | (`input`, `options?`) => `Promise`\<`Readonly`\<\{ `bytes`: `number`; `costMilliunits`: `number`; `destination`: `Readonly`\<\{ `computerId`: `string`; `path`: `string`; \}\>; `format`: [`MediaOutputFormat`](#mediaoutputformat); `height?`: `number`; `model`: `string`; `width?`: `number`; \}\>\> | Run generation for this attempt and return the saved result, or throw MediaGenerationError on failure. An abort signal only ends the waiting: work the host started goes on, and restoreAttempt finds its result. To end the work itself, call the session's cancelAttempt. `onStarted` runs once the host has taken work that goes on by itself. |
 
 ---
 
@@ -2123,6 +2129,7 @@ type MediaGenerationSession = Readonly<{
   quote: (settings) => Promise<MediaGenerationQuote | null>;
   createAttempt: Promise<MediaGenerationAttempt>;
   restoreAttempt: Promise<MediaGenerationAttempt>;
+  cancelAttempt: Promise<void>;
 }>;
 ```
 
@@ -3628,6 +3635,7 @@ const appAgentSchema: Struct<{
   sessionOperations: $Array<
     Literals<readonly ["agent.read", "agent.send", "agent.manage"]>
   >;
+  undeletableSessionIds: optionalKey<$Array<String>>;
 }>;
 ```
 
@@ -5366,6 +5374,7 @@ function renameAppAgent(
       | "watercolor";
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
+  undeletableSessionIds?: readonly string[];
 }>;
 ```
 
@@ -5386,7 +5395,8 @@ Rename an Agent through the host-granted owner-only capability.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
+`undeletableSessionIds?`: readonly `string`[]; \}\>
 
 ---
 
@@ -5508,6 +5518,7 @@ function setAppAgentAvatar(
       | "watercolor";
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
+  undeletableSessionIds?: readonly string[];
 }>;
 ```
 
@@ -5528,7 +5539,8 @@ Change an Agent's avatar through the host-granted owner-only capability.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
+`undeletableSessionIds?`: readonly `string`[]; \}\>
 
 ---
 
@@ -5678,6 +5690,7 @@ function createAppAgent(
       | "watercolor";
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
+  undeletableSessionIds?: readonly string[];
 }>;
 ```
 
@@ -5698,7 +5711,8 @@ Create an Agent through the Team directory selected by the host.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[]; \}\>
+(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
+`undeletableSessionIds?`: readonly `string`[]; \}\>
 
 ---
 
@@ -5868,6 +5882,7 @@ function openMediaGeneration(capabilities): Promise<
     }> | null>;
     createAttempt: Promise<MediaGenerationAttempt>;
     restoreAttempt: Promise<MediaGenerationAttempt>;
+    cancelAttempt: Promise<void>;
   }>
 >;
 ```
@@ -5887,7 +5902,8 @@ Discover the exact retained model catalog surfaced by the owner.
 `Readonly`\<\{ `costMilliunits`: `number`; \}\> \| `null`\>; `createAttempt`:
 `Promise`\<[`MediaGenerationAttempt`](#mediagenerationattempt)\>;
 `restoreAttempt`:
-`Promise`\<[`MediaGenerationAttempt`](#mediagenerationattempt)\>; \}\>\>
+`Promise`\<[`MediaGenerationAttempt`](#mediagenerationattempt)\>;
+`cancelAttempt`: `Promise`\<`void`\>; \}\>\>
 
 ---
 

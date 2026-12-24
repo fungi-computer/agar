@@ -260,16 +260,17 @@ MediaGenerationAttemptHandle.reference;
 ##### generate()
 
 ```ts
-generate(input): Promise<MediaGenerationOutcome>;
+generate(input, onStarted?): Promise<MediaGenerationOutcome>;
 ```
 
 Save through the admitted host; poll pending work with the same replay identity.
 
 ###### Parameters
 
-| Parameter | Type                                                    |
-| --------- | ------------------------------------------------------- |
-| `input`   | [`MediaGenerationInput`](index.md#mediagenerationinput) |
+| Parameter    | Type                                                    |
+| ------------ | ------------------------------------------------------- |
+| `input`      | [`MediaGenerationInput`](index.md#mediagenerationinput) |
+| `onStarted?` | () => `void`                                            |
 
 ###### Returns
 

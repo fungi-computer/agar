@@ -34,6 +34,8 @@ export type AppStorageRequestPort = (
     signal: AbortSignal;
     cache: "no-store";
     credentials: "same-origin";
+    /** A small write outlives a closing page; pass it to the native request. */
+    keepalive: boolean;
   }>,
 ) => Promise<Response>;
 const unavailable = { kind: "rejected", code: "unavailable" } as const;
@@ -42,6 +44,12 @@ const strict = { onExcessProperty: "error" } as const;
 // A read carries the resolved value plus both 64 KiB layers. Allow four
 // maximum-sized values and metadata; this is a private response safety ceiling.
 const maximumResponseBytes = 4 * 65_536 + 4096;
+/** A browser refuses a page's keepalive requests past 64 KiB together. */
+const keepaliveBytes = 16_384;
+const outlivesPage = (request: AppStorageRequest): boolean =>
+  request.operation === "write" &&
+  new TextEncoder().encode(JSON.stringify(request.input)).byteLength <=
+    keepaliveBytes;
 const eventRequestSchema = Schema.Struct({
   url: Schema.Literal("https://app-storage.fungi.invalid/events"),
   method: Schema.Literal("GET"),
@@ -83,6 +91,7 @@ export class AppStorageHost
         signal,
         cache: "no-store",
         credentials: "same-origin",
+        keepalive: outlivesPage(request),
       });
       current(signal);
       return response;

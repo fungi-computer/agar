@@ -127,9 +127,11 @@ export type MediaGenerationAttemptHandle = Partial<Disposable> & {
   /** Fetch this attempt's replay reference from the host. */
   reference(): Promise<MediaGenerationReference & Partial<Disposable>>;
   /** Ask the host to run generation for this attempt with the given
-   * input. */
+   * input. A host that works on after the page closes calls `onStarted` once
+   * it has taken the request; an older one never does. */
   generate(
     input: MediaGenerationInput,
+    onStarted?: () => void,
   ): Promise<MediaGenerationOutcome & Partial<Disposable>>;
 };
 
@@ -138,10 +140,16 @@ export type MediaGenerationAttemptHandle = Partial<Disposable> & {
 export type MediaGenerationAttempt = Disposable & {
   readonly reference: MediaGenerationReference;
   /** Run generation for this attempt and return the saved result, or
-   * throw MediaGenerationError on failure; an abort signal cancels it. */
+   * throw MediaGenerationError on failure. An abort signal only ends the
+   * waiting: work the host started goes on, and restoreAttempt finds its
+   * result. To end the work itself, call the session's cancelAttempt.
+   * `onStarted` runs once the host has taken work that goes on by itself. */
   generate(
     input: MediaGenerationInput,
-    options?: { readonly signal?: AbortSignal },
+    options?: {
+      readonly signal?: AbortSignal;
+      readonly onStarted?: () => void;
+    },
   ): Promise<MediaGenerationResult>;
 };
 
@@ -168,6 +176,10 @@ export type MediaGenerationSession = Readonly<{
   restoreAttempt(
     reference: MediaGenerationReference,
   ): Promise<MediaGenerationAttempt>;
+  /** Stop an attempt because the person asked to; never because a window
+   * closed. Work already sent to a provider is still paid for, and its result
+   * stays under the same reference. */
+  cancelAttempt(reference: MediaGenerationReference): Promise<void>;
 }>;
 
 /** One narrow Media capability: discover the retained catalog and generate. */
@@ -1053,13 +1065,11 @@ export async function openMediaGeneration(
             const request = parseMediaGenerationInput(input);
             const signal = options.signal;
             let onAbort: (() => void) | undefined;
-            let cancellation: Promise<void> | undefined;
-            const requestCancellation = () => {
-              cancellation ??= handle.cancelAttempt(reference);
-              return cancellation;
-            };
             try {
-              const generation = remote.generate(request);
+              const generation =
+                options.onStarted === undefined
+                  ? remote.generate(request)
+                  : remote.generate(request, options.onStarted);
               const response =
                 signal === undefined
                   ? await generation
@@ -1067,14 +1077,12 @@ export async function openMediaGeneration(
                       generation,
                       new Promise<never>((_resolve, reject) => {
                         onAbort = () => {
-                          void requestCancellation().then(() => {
-                            reject(
-                              new AppError("Media generation was cancelled", {
-                                code: "CANCELLED",
-                                retryable: false,
-                              }),
-                            );
-                          }, reject);
+                          reject(
+                            new AppError("Media generation was cancelled", {
+                              code: "CANCELLED",
+                              retryable: false,
+                            }),
+                          );
                         };
                         signal.addEventListener("abort", onAbort, {
                           once: true,
@@ -1082,10 +1090,6 @@ export async function openMediaGeneration(
                         if (signal.aborted) onAbort();
                       }),
                     ]);
-              if (signal?.aborted) {
-                await requestCancellation();
-                throwIfCancelled(signal);
-              }
               throwIfCancelled(signal);
               {
                 using owned = ownedRpcValue(response);
@@ -1101,10 +1105,7 @@ export async function openMediaGeneration(
                 );
               }
             } catch (cause) {
-              if (signal?.aborted) {
-                await requestCancellation();
-                throwIfCancelled(signal);
-              }
+              throwIfCancelled(signal);
               throw capabilityFailure(cause);
             } finally {
               if (onAbort !== undefined)
@@ -1159,6 +1160,23 @@ export async function openMediaGeneration(
             });
           }
           return attempt;
+        },
+        /** Stop an attempt of this session's Computer. */
+        async cancelAttempt(reference: MediaGenerationReference) {
+          const parsed = decode(mediaGenerationReferenceSchema, reference);
+          if (parsed.computerId !== computerId)
+            throw new AppError(
+              "Select the original Computer to stop this generation",
+              {
+                code: "IDENTITY",
+                retryable: false,
+              },
+            );
+          try {
+            await handle.cancelAttempt(parsed);
+          } catch (cause) {
+            throw capabilityFailure(cause);
+          }
         },
       });
     }

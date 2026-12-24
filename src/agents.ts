@@ -156,6 +156,8 @@ export const appAgentSchema = Schema.Struct({
   name: boundedIdentity,
   avatar: appAgentAvatarSchema,
   sessionOperations: Schema.Array(sessionOperationSchema),
+  /** Chats this person may not delete, when the host says so; its refusal decides. */
+  undeletableSessionIds: Schema.optionalKey(Schema.Array(boundedIdentity)),
 });
 
 /**

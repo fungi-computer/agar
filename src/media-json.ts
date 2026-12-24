@@ -256,7 +256,10 @@ export class MediaGenerationAttempt
   }
 
   /** Save through the admitted host; poll pending work with the same replay identity. */
-  async generate(input: MediaGenerationInput): Promise<MediaGenerationOutcome> {
+  async generate(
+    input: MediaGenerationInput,
+    onStarted?: () => void,
+  ): Promise<MediaGenerationOutcome> {
     const controller = new AbortController();
     let active = this.#activeRequests.get(this.#requestId);
     if (active === undefined) {
@@ -283,6 +286,7 @@ export class MediaGenerationAttempt
         return decodeJson(mediaGenerationJsonReplySchema, reply);
       };
       let response = await post();
+      if (response.kind === "pending") onStarted?.();
       const deadline = Date.now() + backgroundGenerationMs;
       while (response.kind === "pending" && Date.now() < deadline) {
         await abortableDelay(response.retryAfterMs, signal);

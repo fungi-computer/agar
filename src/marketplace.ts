@@ -47,7 +47,8 @@ export type MarketplacePrice = Schema.Schema.Type<
  * One gallery entry as the viewing Team sees it. `availability` says what
  * acquiring it means: `included` Apps already ship with every Team,
  * `coming-soon` entries are not yet installable. `installed` is the Team's
- * current state, not an authority.
+ * current state, not an authority. `owned` says the Team may install it
+ * without paying (again); an older host leaves it out.
  */
 export const marketplaceListingSchema = Schema.Struct({
   listingId: text(128),
@@ -75,6 +76,7 @@ export const marketplaceListingSchema = Schema.Struct({
   ]),
   availability: Schema.Literals(["available", "included", "coming-soon"]),
   installed: Schema.Boolean,
+  owned: Schema.optional(Schema.Boolean),
   featured: Schema.Boolean,
 });
 export type MarketplaceListing = Schema.Schema.Type<

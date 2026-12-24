@@ -1,5 +1,22 @@
 # @fungi.computer/agar
 
+## 0.49.6
+
+### Patch Changes
+
+- Changes since 0.49.5:
+
+  - fix(tourtois): keep the last window change when tabs compete or close
+  - fix(agents): know who started a chat made with a key, by forking or over ACP
+  - fix(prints): bound an unanswered stop and never start an unsent request by
+    itself
+  - fix(marketplace): offer install, not a second purchase, after paying
+  - fix(prints): keep a paid video when prints closes and let retry start after
+    a stop
+
+- Updated dependencies
+  - @fungi.computer/approvals@0.6.14
+
 ## 0.49.5
 
 ### Patch Changes
