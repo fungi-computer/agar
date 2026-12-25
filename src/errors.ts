@@ -209,6 +209,7 @@ const backendReasonCode = {
   capacity: "HOST_FAILURE",
   starting: "HOST_FAILURE",
   permissions_updating: "HOST_FAILURE",
+  git_unavailable: "HOST_FAILURE",
   not_offered: "HOST_UNSUPPORTED",
   internal: "HOST_FAILURE",
 } as const satisfies Readonly<

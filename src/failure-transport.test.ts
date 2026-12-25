@@ -327,3 +327,22 @@ it.each(["inv_proof", "frame_proof", "ref_proof"])(
     );
   },
 );
+
+it.each([
+  ["app_call_target_unavailable", /isn.t installed or enabled/u],
+  ["app_call_target_ambiguous", /enabled more than once/u],
+] as const)(
+  "keeps %s as a plain cause through HTTP and RPC",
+  async (reason, message) => {
+    const response = AppFailureCodec.toResponse({ reason, retryable: false });
+    expect(response.status).toBe(409);
+    const received = await readAppFailure(response);
+    const wire = rpcFailure(received);
+    expect(wire.ok).toBe(false);
+    if (wire.ok) throw new Error("Expected a refused App call");
+    const decoded = decodeFailure(wire.error);
+    expect(decoded).toMatchObject({ kind: reason, retryable: false });
+    expect(decoded.message).toMatch(message);
+    expect(decoded.message).not.toContain("internal error");
+  },
+);

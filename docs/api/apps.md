@@ -235,6 +235,16 @@ can name or hide its entry without hard-coding another App.
 
 ---
 
+### appCallInputMaxBytes
+
+```ts
+const appCallInputMaxBytes: number;
+```
+
+The UTF-8 byte limit of one declared cross-App method input.
+
+---
+
 ### appsCall
 
 ```ts

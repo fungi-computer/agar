@@ -20,6 +20,9 @@ describe("App build result contract", () => {
         "unavailable",
         "build_failed",
         "agent_build_running",
+        "superseded",
+        "project_deleted",
+        "invalid_app",
       ].map((error) => ({ error })),
     ];
     for (const reply of replies) {
@@ -35,6 +38,9 @@ describe("App build result contract", () => {
       "unavailable",
       "build_failed",
       "agent_build_running",
+      "superseded",
+      "project_deleted",
+      "invalid_app",
     ]);
   });
 

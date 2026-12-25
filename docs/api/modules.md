@@ -17,6 +17,7 @@
 | [backend-declaration](backend-declaration.md) | -           |
 | [backend-definition](backend-definition.md)   | -           |
 | [backend](backend.md)                         | -           |
+| [build-on-merge](build-on-merge.md)           | -           |
 | [errors](errors.md)                           | -           |
 | [failure-effect](failure-effect.md)           | -           |
 | [failure](failure.md)                         | -           |

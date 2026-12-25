@@ -21,6 +21,7 @@ import {
 } from "@fungi.computer/puffball/app-method-runtime";
 import {
   AppMethodRefusal,
+  maxAppMethodRefusalMessage,
   appMethodRefusedReplySchema,
   type AppMethodReply,
 } from "./method-refusal.js";
@@ -204,8 +205,10 @@ export function defineAppMethod<
     rawCaller,
   ) => {
     const caller = parseAppMethodCallContext(rawCaller);
-    const parsed = method.input.parse(rawInput);
-    const result = await method.handler(parsed, context, caller);
+    const parsed = method.input.safeParse(rawInput);
+    if (!parsed.success)
+      throw new AppMethodRefusal("invalid", wrongInput(parsed.error));
+    const result = await method.handler(parsed.data, context, caller);
     return z.json().parse(output.parse(result));
   };
   const presentation = method.present;
@@ -273,6 +276,17 @@ export type AppBackendDefinition<Context = void> = Readonly<{
     caller: AppMethodCallContext,
   ) => Promise<WhistleJsonValue>;
 }>;
+
+/** Which fields of a call's input are wrong, for the person or Agent who sent it. */
+function wrongInput(error: z.ZodError): string {
+  const fields = error.issues.map(({ path, message }) =>
+    path.length === 0 ? message : `${path.join(".")}: ${message}`,
+  );
+  return `The input is wrong. ${fields.join("; ")}`.slice(
+    0,
+    maxAppMethodRefusalMessage,
+  );
+}
 
 /** The generated method RPC answers with a typed reply: a handler's
  * {@link AppMethodRefusal} crosses as a refusal, never as an execution failure. */

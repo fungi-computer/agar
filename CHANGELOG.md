@@ -1,5 +1,37 @@
 # @fungi.computer/agar
 
+## 0.51.0
+
+### Minor Changes
+
+- Changes since 0.50.0:
+
+  - fix(apps): name the wrong field of an App call, and the way out of a rebuild
+  - fix(oyster): tell a package.json's text from a too large one
+  - feat(bonsai): show a project's build on merge
+  - feat(bonsai): read a project's build on merge from the Hub
+  - fix(tourtois): leave Zod's language files out of the backend
+  - feat(hub): make a Bonsai project an App of the Team
+  - feat(hub): build, check and install what is merged to main
+  - feat(oyster): install only the newest main commit after a merge
+  - feat(hub): build an App from a linked project's main commit
+  - fix(bonsai): wait only for the project being read
+  - fix(agar): say in fewer words that a needed App is missing or doubled
+  - fix(hub): keep trying a push its App could not take in, and say so
+  - fix(bonsai): save files through jobs only, and show the ones refused
+  - fix(git): name a Git outage instead of blaming the App host
+  - fix(agar): keep the no credit error typed when an App makes an Agent
+  - fix(bonsai): save a project file where no background work runs
+  - fix(apps): enforce method approval and explain project file limits
+  - fix(ui): fence claimed actions and qualify project file opening
+  - feat(hub): open project files through approved app calls
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.28.0
+  - @fungi.computer/approvals@0.7.1
+
 ## 0.50.0
 
 ### Minor Changes

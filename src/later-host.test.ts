@@ -96,6 +96,14 @@ it("reads the notices of a later host and never takes one kind for the other", a
     requestId: "request_a",
   };
   const disposed = { ...shared, reason: "Unsafe" };
+  const waiting = {
+    kind: "push-waiting",
+    dispositionId: "push_a",
+    appId: "app_0123456789abcdefghijk",
+    displayName: "Bonsai",
+    repository: "garden",
+    createdAt: 1,
+  };
   const read = (items: readonly Answer[]) =>
     readTeamInboxNoticePage({
       baseUrl: "https://agent.invalid",
@@ -105,8 +113,9 @@ it("reads the notices of a later host and never takes one kind for the other", a
     await read([
       { ...closed, later: true },
       { ...disposed, later: true },
+      { ...waiting, later: true },
     ]),
-  ).toEqual({ items: [closed, disposed], unread: 0, next: null });
+  ).toEqual({ items: [closed, disposed, waiting], unread: 0, next: null });
   await expect(read([without(disposed, "appId")])).rejects.toThrow();
   // A kind this App does not know is counted, never shown as one it does.
   expect(await read([{ ...disposed, kind: "later" }, disposed])).toEqual({

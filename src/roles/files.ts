@@ -4,6 +4,7 @@
  * file browsing, edit and snapshot payloads travel in these shapes. Role names
  * belong to Puffball's App vocabulary; this module owns the files role's wire.
  */
+import type { WhistleJsonValue } from "@fungi.computer/whistle";
 import * as z from "zod";
 import type { AppRole } from "@fungi.computer/puffball";
 import {
@@ -192,11 +193,23 @@ export type FileList = z.infer<typeof fileList>;
 /** A foreground copy rebuild needs another admitted method frame. */
 export const readCopyRebuilding = z.strictObject({
   kind: z.literal("rebuilding"),
+  /** What the caller does now; an Agent sees nothing but this answer. */
+  next: z.string(),
 });
+/** The answer of a files App whose copy has to be rebuilt first. */
+export const copyRebuilding: z.infer<typeof readCopyRebuilding> = {
+  kind: "rebuilding",
+  next: "This is not the answer yet: the saved copy has to be rebuilt first. Call rebuildCopies with the same repo, again with each cursor it returns until it says done, then repeat this call.",
+};
 export const copyRebuildPage = z.strictObject({
   done: z.boolean(),
   cursor: z.string().nullable(),
 });
+/** The one project a read names; a read across projects rebuilds them all. */
+export const copyRebuildScope = (
+  input: WhistleJsonValue,
+): Readonly<{ repo?: string }> =>
+  z.object({ repo: z.string() }).safeParse(input).data ?? {};
 
 /** Where the files role opens: a repository file at a branch, or a Computer file. */
 export const filesLocation = z.union([

@@ -4,8 +4,18 @@ import { createServer } from "node:http";
 import { expect, it, vi } from "vitest";
 import * as z from "zod";
 
-import { agentSessionRead, openAppAgent, openAppInbox } from "./agents.js";
-import { AgentPageTransport } from "./agent-page-host.js";
+import {
+  agentManage,
+  agentSessionRead,
+  createAppAgent,
+  openAppAgent,
+  openAppInbox,
+} from "./agents.js";
+import {
+  AgentPageTransport,
+  createAgentPageHandle,
+} from "./agent-page-host.js";
+import { AppError } from "./errors.js";
 import { createCapabilityRegistry } from "./capabilities.js";
 
 it.each([
@@ -112,4 +122,42 @@ it("closing one Agent connection never closes its sibling or reopens it", async 
     name: "AbortError",
   });
   expect(send).toHaveBeenCalledOnce();
+});
+
+it("a Team without credit is told so by type across RPC, so an App can offer Billing", async () => {
+  const channel = new MessageChannel();
+  const host = newMessagePortRpcSession(
+    channel.port1,
+    createAgentPageHandle(agentManage.id, {
+      directoryEnvelope: true,
+      request: () =>
+        Promise.resolve(
+          Response.json(
+            {
+              error: "funding_required",
+              resource: "agents",
+              message: "Add credit to this Team in Billing.",
+            },
+            { status: 403 },
+          ),
+        ),
+      open: () => {
+        throw new Error("Unexpected open");
+      },
+    }),
+  );
+  const remote = newMessagePortRpcSession(channel.port2);
+  const capabilities = createCapabilityRegistry();
+  capabilities.provide(agentManage, agentManage.schema.parse(remote));
+  try {
+    const refused: unknown = await createAppAgent(capabilities, {
+      name: "Pip",
+      requestId: "create",
+    }).catch((cause: unknown) => cause);
+    expect(refused).toBeInstanceOf(AppError);
+    expect(refused).toMatchObject({ code: "INSUFFICIENT_CREDIT" });
+  } finally {
+    remote[Symbol.dispose]();
+    host[Symbol.dispose]();
+  }
 });

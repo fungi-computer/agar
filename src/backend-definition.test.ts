@@ -444,7 +444,9 @@ describe("typed App backend exports", () => {
       instance.echo({ text: "hello" }, memberCaller),
     ).resolves.toEqual({ kind: "ok", value: "own:hello" });
     expect(handler).toHaveBeenCalledOnce();
-    await expect(instance.echo({ text: 1 }, memberCaller)).rejects.toThrow();
+    await expect(
+      instance.echo({ text: 1 }, memberCaller),
+    ).resolves.toMatchObject({ kind: "refused", code: "invalid" });
     expect(handler).toHaveBeenCalledOnce();
     class Missing {
       constructor(readonly prefix: string) {}
@@ -1600,6 +1602,65 @@ describe("App Region events", () => {
       region: () => Promise.resolve({ wakeAt: 0 }),
     }).implement(class Greedy extends RegionFacet {});
     await expect(deliver(new Greedy(), '{"kind":"alarm"}')).rejects.toThrow();
+  });
+});
+
+describe("a call with wrong input", () => {
+  const save = vi.fn(() => ({ saved: true }));
+  const backend = defineAppBackend({
+    methods: {
+      save: defineAppMethod({
+        description: "Save a file",
+        effect: "write",
+        requires: [],
+        input: z.strictObject({
+          repo: z.string(),
+          files: z.array(z.strictObject({ path: z.string().min(1) })),
+        }),
+        output: z.object({ saved: z.boolean() }),
+        handler: save,
+      }),
+      broken: defineAppMethod({
+        description: "Answer something else than declared",
+        effect: "read",
+        requires: [],
+        input: z.object({}),
+        output: z.object({ count: z.number() }),
+        handler: () => z.object({ count: z.number() }).parse({ count: "one" }),
+      }),
+    },
+  });
+
+  test("is refused with the name of each wrong field, before the App runs", async () => {
+    const wrong = backend.call(
+      "save",
+      { files: [{ path: "a" }, { path: "" }], extra: true },
+      undefined,
+      memberCaller,
+    );
+    await expect(wrong).rejects.toBeInstanceOf(AppMethodRefusal);
+    await expect(wrong).rejects.toHaveProperty("code", "invalid");
+    await expect(wrong).rejects.toThrow(
+      /^The input is wrong\. repo: .+; files\.1\.path: .+"extra"/u,
+    );
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test("never repeats the wrong value, and keeps to the refusal's length", async () => {
+    await expect(
+      backend.call(
+        "save",
+        { repo: 1234567, files: Array.from({ length: 90 }, () => "secret") },
+        undefined,
+        memberCaller,
+      ),
+    ).rejects.toThrow(/^(?!.*(?:1234567|secret)).{500}$/su);
+  });
+
+  test("differs from an App's own mistake, which stays a failure", async () => {
+    await expect(
+      backend.call("broken", {}, undefined, memberCaller),
+    ).rejects.toBeInstanceOf(z.ZodError);
   });
 });
 

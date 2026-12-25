@@ -11,6 +11,12 @@ export const teamAppBuildFailureCodeSchema = z.enum([
   "unavailable",
   "build_failed",
   "agent_build_running",
+  /** A newer commit on the linked project's main replaced this build. */
+  "superseded",
+  /** The Git project this App is built from no longer exists. */
+  "project_deleted",
+  /** The project's package.json does not describe an App that can be built. */
+  "invalid_app",
 ]);
 
 /** Pending, completed or failed reply from the App build owner. */

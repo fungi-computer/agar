@@ -1,3 +1,5 @@
+import { pushWaitingNoticeSchema } from "@fungi.computer/puffball/push-waiting-notice";
+import { buildOnMergeNoticeSchema } from "@fungi.computer/puffball/build-on-merge-notice";
 import { sellerClosureNoticeSchema } from "@fungi.computer/puffball/seller-closure-notice";
 import { artifactDispositionNoticeSchema } from "@fungi.computer/puffball/artifact-dispositions";
 import * as Schema from "effect/Schema";
@@ -7,7 +9,11 @@ const time = Schema.Number.pipe(
   Schema.check(Schema.isInt()),
   Schema.check(Schema.isGreaterThanOrEqualTo(0)),
 );
-const sellerClosed = sellerClosureNoticeSchema.fields.kind.literal;
+const knownKinds = new Set<string>([
+  sellerClosureNoticeSchema.fields.kind.literal,
+  pushWaitingNoticeSchema.fields.kind.literal,
+  buildOnMergeNoticeSchema.fields.kind.literal,
+]);
 const teamNoticeSchema = Schema.Union([
   Schema.Struct({
     ...artifactDispositionNoticeSchema.fields,
@@ -18,6 +24,8 @@ const teamNoticeSchema = Schema.Union([
     createdAt: time,
   }),
   Schema.Struct({ ...sellerClosureNoticeSchema.fields, createdAt: time }),
+  Schema.Struct({ ...pushWaitingNoticeSchema.fields, createdAt: time }),
+  Schema.Struct({ ...buildOnMergeNoticeSchema.fields, createdAt: time }),
 ]);
 const isTeamNotice = Schema.is(Schema.toType(teamNoticeSchema));
 const decodeTeamNotices = Schema.decodeUnknownSync(
@@ -28,7 +36,7 @@ const decodeTeamNotices = Schema.decodeUnknownSync(
         // A kind of a later release. Nothing in it is shown.
         Schema.Struct({
           kind: Schema.String.check(
-            Schema.makeFilter((kind) => kind !== sellerClosed),
+            Schema.makeFilter((kind) => !knownKinds.has(kind)),
           ),
         }),
       ]),

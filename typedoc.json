@@ -28,6 +28,7 @@
     "src/git-rpc.ts",
     "src/read-copy.ts",
     "src/app-build-contract.ts",
+    "src/build-on-merge.ts",
     "src/run-observation.ts",
     "src/host-contract.ts",
     "src/approvals.ts",

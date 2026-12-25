@@ -138,3 +138,47 @@ it("does not replay after the window closes during selection refresh", async () 
   });
   expect(fetch).toHaveBeenCalledOnce();
 });
+
+it("App calls validate the declared target grammar and bounded JSON before resolving their host", async () => {
+  const { AppCallsHost } = await import("../src/app-host.js");
+  const resolve = vi.fn(
+    () => "https://host.test/apps/inkcap/calls/app_bonsai/files.read",
+  );
+  const fetch = vi.fn<typeof globalThis.fetch>(() =>
+    Promise.resolve(Response.json({ text: "Readme" })),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const host = new AppCallsHost({ resolve });
+  const invalid: readonly (readonly [string, string, string])[] = [
+    ["../another-app", "files.read", "{}"],
+    ["app_bonsai", "../methods", "{}"],
+    ["app_bonsai", "files.read", "not JSON"],
+    ["app_bonsai", "files.read", JSON.stringify("x".repeat(64 * 1024))],
+  ];
+  for (const [appId, method, input] of invalid)
+    await expect(host.call(appId, method, input)).rejects.toBeInstanceOf(Error);
+  expect(resolve).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+  await expect(host.call("app_bonsai", "files.read", "{}")).resolves.toEqual({
+    text: "Readme",
+  });
+  expect(resolve).toHaveBeenCalledWith(
+    "app_bonsai",
+    "files.read",
+    expect.any(AbortSignal),
+  );
+});
+
+it("an aborted App-call handle never resolves or sends another request", async () => {
+  const { AppCallsHost } = await import("../src/app-host.js");
+  const mount = new AbortController();
+  const resolve = vi.fn(
+    () => "https://host.test/apps/inkcap/calls/app_bonsai/files.read",
+  );
+  const host = new AppCallsHost({ resolve, signal: mount.signal });
+  mount.abort();
+  await expect(
+    host.call("app_bonsai", "files.read", "{}"),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(resolve).not.toHaveBeenCalled();
+});

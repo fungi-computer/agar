@@ -48,6 +48,7 @@ import type {
   CapabilityDirectory,
 } from "./capabilities.js";
 import { AppError } from "./errors.js";
+import { restoringAppError } from "./internal/app-error-restore.js";
 import { reportCatchFailure } from "./failure.js";
 
 /**
@@ -803,7 +804,9 @@ export async function createAppAgent(
   input: AppAgentCreateInput,
 ): Promise<AppAgent> {
   const request = Schema.decodeUnknownSync(appAgentCreateInputSchema)(input);
-  const agent = await capabilities.require(agentManage).create(request);
+  const agent = await restoringAppError(() =>
+    capabilities.require(agentManage).create(request),
+  );
   return decodeAgent(agent);
 }
 
@@ -831,7 +834,9 @@ export async function attachAppAgentComputer(
     input,
   );
   return Schema.decodeUnknownSync(appAgentComputerChoiceSchema)(
-    await capabilities.require(agentManage).attachComputer(request),
+    await restoringAppError(() =>
+      capabilities.require(agentManage).attachComputer(request),
+    ),
   );
 }
 

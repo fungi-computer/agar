@@ -134,6 +134,9 @@ export const appsOpen: CapabilityContract<AppOpenCapability> = defineCapability(
 export const openApp = (directory: CapabilityDirectory, input: AppOpenInput) =>
   directory.require(appsOpen).open(input);
 
+/** The UTF-8 byte limit of one declared cross-App method input. */
+export const appCallInputMaxBytes = 64 * 1024;
+
 /** Call a declared method of another App as the signed-in member. Caller grants never travel. */
 export const appsCall: CapabilityContract<{
   /** The input is JSON text, as with app.methods; the result is decoded owned JSON. */

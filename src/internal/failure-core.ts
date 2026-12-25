@@ -44,6 +44,8 @@ const backendFailureReasons = [
   "capacity",
   /** A Team permission change is still being applied; retrying shortly works. */
   "permissions_updating",
+  /** The host's Git storage cannot be reached; retrying shortly works. */
+  "git_unavailable",
   /** The request was larger than the App accepts. */
   "request_too_large",
   /** The App does not offer what was asked for. */
@@ -265,6 +267,7 @@ export const appFailureReasons = [
   "starting",
   "capacity",
   "permissions_updating",
+  "git_unavailable",
   "request_too_large",
   "not_offered",
   "internal",
@@ -273,6 +276,8 @@ export const appFailureReasons = [
   "actor_not_allowed",
   "suspended",
   "app_rail_unconfigured",
+  "app_call_target_unavailable",
+  "app_call_target_ambiguous",
   "host_unsupported",
   "app_configuration_failed",
   "capability_denied",
@@ -358,6 +363,7 @@ export const hostOwnedReasons = [
   "approval_required",
   "permission_changed",
   "read_only",
+  "git_unavailable",
   "binding_reply_invalid",
   "internal",
   "media_paused",
@@ -819,6 +825,11 @@ const reasonCopy = {
     message:
       "This Team's permissions are being updated. Try again in a minute.",
   }),
+  git_unavailable: () => ({
+    title: "Git is not reachable",
+    message:
+      "Git can't be reached right now. What you saved is still there. Try again in a minute.",
+  }),
   not_offered: () => ({
     title: "App can't do that",
     message: "This App doesn't offer that.",
@@ -1042,6 +1053,7 @@ const additionalReasonCodes = {
   starting: "HOST_FAILURE",
   capacity: "DELIVERY_REFUSED",
   permissions_updating: "HOST_FAILURE",
+  git_unavailable: "HOST_FAILURE",
   request_too_large: "INVALID_ARGUMENT",
   not_offered: "HOST_UNSUPPORTED",
   invalid_principal: "IDENTITY",
@@ -1049,6 +1061,8 @@ const additionalReasonCodes = {
   actor_not_allowed: "CAPABILITY_DENIED",
   suspended: "CAPABILITY_DENIED",
   app_rail_unconfigured: "SETUP_REQUIRED",
+  app_call_target_unavailable: "HOST_UNSUPPORTED",
+  app_call_target_ambiguous: "CONFLICT",
   approval_required: "CAPABILITY_DENIED",
   binding_not_granted: "CAPABILITY_DENIED",
   binding_unavailable: "HOST_UNSUPPORTED",
@@ -1379,6 +1393,16 @@ const specificCopy = {
   terminal_connection_timeout: {
     title: "The terminal connection didn't answer within 90 seconds",
     message: "The terminal connection didn't answer within 90 seconds.",
+  },
+  app_call_target_unavailable: {
+    title: "An App is missing",
+    message:
+      "This needs an App that isn't installed or enabled. Ask a Team owner.",
+  },
+  app_call_target_ambiguous: {
+    title: "More than one App",
+    message:
+      "This needs an App that is enabled more than once. Ask a Team owner.",
   },
 } satisfies Partial<Record<AppFailureReason, CopyEntry>>;
 

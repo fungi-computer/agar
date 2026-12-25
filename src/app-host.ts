@@ -1,3 +1,5 @@
+import { appCallInputMaxBytes, type appsCall } from "./apps.js";
+import { appIdSchema } from "@fungi.computer/puffball/effect";
 import type { appBackend, appMethods } from "./backend.js";
 import { RpcTarget } from "@fungi.computer/capnweb";
 import * as Schema from "effect/Schema";
@@ -143,3 +145,53 @@ export {
   type AppStorageRequest,
   type AppStorageRequestPort,
 } from "./app-storage-host.js";
+
+/** The host retains caller identity and resolves only the requested target and method. */
+export type AppCallsHostOptions = AppInvocationOptions & {
+  resolve(
+    appId: string,
+    method: string,
+    signal: AbortSignal,
+  ): Promise<string | URL> | string | URL;
+};
+/** Validates the bounded App-call wire contract before the host resolves its pinned URL. */
+export class AppCallsHost
+  extends RpcTarget
+  implements ReturnType<typeof appsCall.schema.parse>
+{
+  readonly #signal: AbortSignal;
+  readonly #options: AppCallsHostOptions;
+  constructor(options: AppCallsHostOptions) {
+    super();
+    this.#options = options;
+    this.#signal = options.signal ?? new AbortController().signal;
+  }
+  async call(
+    appId: string,
+    method: string,
+    input: string,
+  ): Promise<WhistleJsonValue> {
+    this.#signal.throwIfAborted();
+    const target = Schema.decodeUnknownSync(appIdSchema)(appId);
+    const name = Schema.decodeUnknownSync(appApiMethodNameSchema)(method);
+    const body = Schema.decodeUnknownSync(Schema.String)(input);
+    if (new TextEncoder().encode(body).byteLength > appCallInputMaxBytes)
+      throw new AppError("App method input is too large", {
+        code: "INVALID_ARGUMENT",
+        retryable: false,
+      });
+    Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(body);
+    return invoke(
+      async () => ({
+        url: await this.#options.resolve(target, name, this.#signal),
+      }),
+      body,
+      "method",
+      this.#options,
+      this.#signal,
+    ).catch((cause: unknown) => {
+      this.#options.onFailure?.(cause);
+      throw cause;
+    });
+  }
+}
