@@ -74,6 +74,7 @@ type Approvals = Readonly<{
      denialNote?: typeof ApprovalDenialNoteSchema.Type;
      refusalDetail?: typeof ApprovalRefusalDetailSchema.Type;
      refusalCode?: typeof ApprovalRefusalCodeSchema.Type;
+     stands?: typeof ApprovalStandingSchema.Type;
    }>
      | Readonly<{
      kind: "answered";
@@ -86,6 +87,7 @@ type Approvals = Readonly<{
      denialNote?: typeof ApprovalDenialNoteSchema.Type;
      refusalDetail?: typeof ApprovalRefusalDetailSchema.Type;
      refusalCode?: typeof ApprovalRefusalCodeSchema.Type;
+     stands?: typeof ApprovalStandingSchema.Type;
    }>
      | Readonly<{
      kind: "updated";
@@ -115,6 +117,7 @@ type Approvals = Readonly<{
      denialNote?: typeof ApprovalDenialNoteSchema.Type;
      refusalDetail?: typeof ApprovalRefusalDetailSchema.Type;
      refusalCode?: typeof ApprovalRefusalCodeSchema.Type;
+     stands?: typeof ApprovalStandingSchema.Type;
   }>>;
 }>;
 ```
@@ -238,6 +241,7 @@ const approvalAnswerResultSchema: Union<readonly [Struct<{
   denialNote: optionalKey<String>;
   refusalDetail: optionalKey<String>;
   refusalCode: optionalKey<Literals<readonly ["too_large", "channel_approval_limit"]>>;
+  stands: optionalKey<Literals<readonly ["approved", "denied", "withdrawn"]>>;
 }>]>;
 ```
 
@@ -288,6 +292,9 @@ const approvalPolicyResultSchema: Union<
       refusalCode: optionalKey<
         Literals<readonly ["too_large", "channel_approval_limit"]>
       >;
+      stands: optionalKey<
+        Literals<readonly ["approved", "denied", "withdrawn"]>
+      >;
     }>,
   ]
 >;
@@ -321,6 +328,7 @@ const fullAccessResultSchema: Union<readonly [Struct<{
   denialNote: optionalKey<String>;
   refusalDetail: optionalKey<String>;
   refusalCode: optionalKey<Literals<readonly ["too_large", "channel_approval_limit"]>>;
+  stands: optionalKey<Literals<readonly ["approved", "denied", "withdrawn"]>>;
 }>]>;
 ```
 

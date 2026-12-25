@@ -6,7 +6,12 @@ import * as Schema from "effect/Schema";
 import { appApiMethodNameSchema } from "@fungi.computer/puffball/app";
 import type { WhistleJsonValue } from "@fungi.computer/whistle";
 import { parseJsonValue } from "@fungi.computer/whistle/wire";
-import { AppError, NetworkRequestError, readAppFailure } from "./errors.js";
+import {
+  AppError,
+  NetworkRequestError,
+  readAppFailure,
+  readAppMethodRefusal,
+} from "./errors.js";
 
 export type AppMethodTarget =
   { url: string | URL } | { early: WhistleJsonValue };
@@ -61,10 +66,14 @@ async function invoke(
     try {
       await options.refusal?.(response);
       if (response.status === 401 || response.status === 403)
-        throw new AppError("App permission was denied", {
-          code: "CAPABILITY_DENIED",
-          retryable: false,
-        });
+        // A method's own `forbidden` keeps its words.
+        throw (
+          (await readAppMethodRefusal(response)) ??
+          new AppError("App permission was denied", {
+            code: "CAPABILITY_DENIED",
+            retryable: false,
+          })
+        );
       throw await readAppFailure(response);
     } catch (cause) {
       if (

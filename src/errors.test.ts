@@ -18,6 +18,11 @@ import {
   type ErrorDescription,
 } from "./errors.js";
 import { appFailureReasons } from "./failure.js";
+import {
+  describeFailure,
+  isHostOwnedReason,
+  type AppFailureReason,
+} from "./internal/failure-core.js";
 
 describe("describeAppError", () => {
   it("keeps a storage quota's cause without prescribing payment or an automatic retry", () => {
@@ -85,7 +90,7 @@ describe("describeAppError", () => {
     expect(crossed).toMatchObject({ code: "HOST_UNSUPPORTED" });
     expect(describeAppError(crossed)).toEqual({
       title: "Not available here",
-      message: "This host doesn't offer that.",
+      message: "That isn't available here. The App may need an update.",
       retryable: false,
     });
   });
@@ -167,8 +172,8 @@ describe("describeAppError", () => {
       action: "grant",
     });
     expect(describeAppError(new Error(diagnostic))).toEqual({
-      title: "Something went wrong",
-      message: "The App couldn't complete this request.",
+      title: "The App failed",
+      message: "The App failed on this request and didn't say why. Try again.",
       retryable: false,
     });
   });
@@ -313,7 +318,7 @@ describe("describeAppError", () => {
   it.each([
     [
       "MEDIA_PROVIDER_FAILURE",
-      "The model couldn't complete this generation. Change the prompt or model and send again.",
+      "The model couldn't complete this generation, and it may still have been charged. Change the prompt or model and send again.",
     ],
     [
       "MEDIA_PROVIDER_FAILURE_UNCHARGED",
@@ -471,6 +476,20 @@ describe("a host's stated failure reason", () => {
       "This Team's permissions are being updated. Try again in a minute.",
     );
     expect(described.action).toBe("retry");
+  });
+
+  it("says a database that can't be reached is no bug of ours, and only a host may say so", async () => {
+    const stated = AppFailureCodec.toResponse({
+      reason: "database_unavailable",
+      retryable: true,
+    });
+    expect(stated.status).toBe(503);
+    const described = describeAppError(await readAppFailure(stated));
+    expect(described.message).toBe(
+      "We can't reach our database right now. Try again in a moment.",
+    );
+    expect(described.action).toBe("retry");
+    expect(isHostOwnedReason("database_unavailable")).toBe(true);
   });
 
   it("shows the ref only for causes that are ours, once", () => {
@@ -647,16 +666,58 @@ describe("failureCause", () => {
       "The network request failed. Check your connection",
     );
   });
-  it("does not blame the network for a programming TypeError", () => {
-    expect(failureCause(new TypeError("x is not a function"))).toBe(
-      "x is not a function",
-    );
+  it("keeps an engine error's internals off the screen", () => {
+    const hidden = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    for (const [cause, said] of [
+      [new TypeError("x is not a function"), "This page hit a bug"],
+      [new SyntaxError("Unexpected token < in JSON"), "This page hit a bug"],
+      [new TypeError("Failed to fetch"), "The network request failed"],
+      [new DOMException("signal timed out", "TimeoutError"), "too long"],
+    ] as const) {
+      expect(failureCause(cause)).toContain(said);
+      expect(failureCause(cause)).not.toContain(cause.message);
+    }
+    expect(hidden).toHaveBeenCalled();
+    hidden.mockRestore();
+  });
+  it("says the browser refused, never that the page has a bug", () => {
+    const hidden = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    for (const [name, said] of [
+      ["NotAllowedError", "The browser blocked it."],
+      ["SecurityError", "The browser blocked it."],
+      ["QuotaExceededError", "storage for this site is full"],
+    ] as const) {
+      const words = failureCause(new DOMException("private", name));
+      expect(words).toContain(said);
+      expect(words).not.toMatch(/bug|Reload|private/u);
+    }
+    hidden.mockRestore();
+  });
+  it("says the connection failed for every dropped connection", () => {
+    const hidden = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    for (const words of [
+      "network error",
+      "fetch failed",
+      "Error in input stream",
+      "The shared event connection failed",
+      "The shared event connection ended before an answer",
+    ])
+      expect(failureCause(new TypeError(words))).toBe(
+        "The network request failed. Check your connection",
+      );
+    hidden.mockRestore();
   });
   it("never prints a schema failure's issue list", () => {
     const failure = z.object({ state: z.literal("open") }).safeParse({});
     expect(failure.success).toBe(false);
     expect(failureCause(failure.error)).toBe(
-      "The response was not in the expected shape",
+      "The answer came back in a form this page couldn't read. Reload it",
     );
   });
   it("states a plain error's own message, bounded", () => {
@@ -665,9 +726,9 @@ describe("failureCause", () => {
     );
     expect(failureCause(new Error("x".repeat(500)))).toHaveLength(201);
   });
-  it("says so when no reason was given, never something went wrong", () => {
+  it("says it does not know why when nothing states a reason", () => {
     for (const cause of [undefined, "boom", new Error("  ")])
-      expect(failureCause(cause)).toBe("No reason was given");
+      expect(failureCause(cause)).toBe("We don't know why. Try again");
   });
   it("punctuates once when a caller appends a sentence", () => {
     for (const cause of [
@@ -705,7 +766,7 @@ describe("typedFailureMessage", () => {
       new Error("EACCES /secret/path"),
     );
     expect(message).toBe(
-      "That action did not finish: something went wrong on our side. Try again.",
+      "That action did not finish: We don't know why. Try again.",
     );
     expect(message).not.toContain("secret");
   });
@@ -762,7 +823,9 @@ it("says only what is known about a host failure that states no reason", () => {
         retryable: false,
       }),
     ).message,
-  ).toBe("Something went wrong on our side. Try again.");
+  ).toBe(
+    "The server failed and didn't record why. Try again; if it repeats, report the time and what you clicked.",
+  );
 });
 
 it("describes an unimplemented host binding without a host failure or retry", async () => {
@@ -777,10 +840,20 @@ it("describes an unimplemented host binding without a host failure or retry", as
     ),
   );
   expect(failure.code).toBe("HOST_UNSUPPORTED");
+  expect(failure.where).toMatchObject({ method: "gitChanges" });
   expect(describeAppError(failure)).toMatchObject({
-    message: "This host doesn't offer COMPUTER.gitChanges.",
+    message: "That isn't available here. The App may need an update.",
     retryable: false,
   });
+  expect(
+    describeAppError(
+      new AppError("x", {
+        code: "HOST_UNSUPPORTED",
+        retryable: false,
+        reason: "not_offered",
+      }),
+    ).message,
+  ).toBe("This App doesn't offer that.");
 });
 
 it("carries Git storage measurements through the ordinary App RPC error decoder", () => {
@@ -879,4 +952,16 @@ it("carries storage and capacity as their own HTTP causes, without a payment hin
   ).catch((cause: unknown) => cause);
   expect(AppFailureCodec.toResponse(appErrorData(refused)).status).toBe(503);
   expect(describeAppError(refused)).not.toHaveProperty("action");
+});
+
+it("says for every media failure what happened to the money", () => {
+  const said = (reason: AppFailureReason) =>
+    describeFailure({ reason, retryable: false }).message;
+  for (const reason of appFailureReasons.filter((name) =>
+    name.startsWith("media_"),
+  )) {
+    expect(said(reason)).not.toMatch(/\bMedia\b|media host|retained/u);
+    if (!reason.startsWith("media_provider"))
+      expect(said(reason)).toMatch(/charge|nothing was made/u);
+  }
 });

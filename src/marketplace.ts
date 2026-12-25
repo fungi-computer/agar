@@ -64,18 +64,13 @@ export const marketplaceListingSchema = Schema.Struct({
     Schema.Struct({ src: text(400_000), alt: text(160) }),
   ).pipe(Schema.check(Schema.isMaxLength(6))),
   price: marketplacePriceSchema,
-  seller: Schema.Union([
-    Schema.Struct({
-      kind: Schema.Literal("platform"),
-      accountId: text(128),
-      name: text(80),
-    }),
-    Schema.Struct({
-      kind: Schema.Literal("creator"),
-      accountId: text(128),
-      name: text(80),
-    }),
-  ]),
+  seller: Schema.Struct({
+    kind: Schema.Literals(["platform", "creator"]),
+    // Read with or without it. Kept when a host sends it: the Hub page decodes
+    // this for installed Apps built to require it.
+    accountId: Schema.optional(text(128)),
+    name: text(80),
+  }),
   availability: Schema.Literals(["available", "included", "coming-soon"]),
   installed: Schema.Boolean,
   owned: Schema.optional(Schema.Boolean),
@@ -91,6 +86,8 @@ export const marketplaceBrowseResultSchema = Schema.Struct({
     Schema.check(Schema.isMaxLength(200)),
   ),
   paid: Schema.Boolean,
+  /** Whether the person looking may install; an older host leaves it out. */
+  mayInstall: Schema.optional(Schema.Boolean),
 });
 export type MarketplaceBrowseResult = Schema.Schema.Type<
   typeof marketplaceBrowseResultSchema

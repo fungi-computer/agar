@@ -15,6 +15,10 @@ import {
   type AppAgentCreateInput,
   type AppAgentAttachComputerInput,
   appAgentAttachComputerInputSchema,
+  type AppAgentArchiveInput,
+  type AppAgentArchiveResult,
+  appAgentArchiveInputSchema,
+  appAgentArchiveResultSchema,
   type AppAgentRenameInput,
   type AppAgentAvatarInput,
   type AppAgentInstructionsSetInput,
@@ -38,6 +42,9 @@ export type AgentPagePort = {
       | "create"
       | "computers"
       | "attachComputer"
+      | "archive"
+      | "restore"
+      | "archived"
       | "rename"
       | "setAvatar"
       | "read"
@@ -91,6 +98,69 @@ const fundingRequired = z.strictObject({
   message: z.string(),
 });
 
+/** Both hosts answer a refused archive or restore with its closed reason. */
+const archiveRefusal = Schema.fromJsonString(
+  Schema.Struct({
+    error: Schema.String,
+    /** What the Agent itself recorded, even when a later step failed. */
+    archived: Schema.optionalKey(Schema.Boolean),
+  }),
+);
+/** Either host's own answer, or the one `archiveRefused` made of a refusal. */
+const archiveAnswer = Schema.Union([
+  appAgentArchiveResultSchema,
+  Schema.Struct({ archived: Schema.Boolean, revision: Schema.Number }),
+]);
+
+type ArchiveRefused = Extract<
+  AppAgentArchiveResult,
+  { refused: string }
+>["refused"];
+
+/** The hosts' exact refusals, by the cause each one states. */
+const archiveRefusalCauses = new Map<string, ArchiveRefused>([
+  ["running", "working"],
+  ["pending", "waiting"],
+  ["not_found", "gone"],
+  ["No such agent", "gone"],
+  ["self", "self"],
+  ["unreadable", "unreadable"],
+  ["archived", "archived"],
+  // The person, not the App, lacks the right.
+  ["not_creator", "not_allowed"],
+  ["not_granted", "not_allowed"],
+  ["Only a member archives Agents", "not_allowed"],
+  ["Owner only", "not_allowed"],
+  ["Forbidden", "not_allowed"],
+  // The App's own approval does not cover it.
+  ["App Agent archive denied", "app_not_approved"],
+  ["Agent access denied", "app_not_approved"],
+  ["Capability permission denied", "app_not_approved"],
+  ["Team suspended", "team_suspended"],
+]);
+
+/** Say why nothing changed, or that it changed and the lists follow later. */
+async function archiveRefused(
+  method: "archive" | "restore",
+  response: Response,
+): Promise<AppAgentArchiveResult> {
+  const read = Schema.decodeUnknownOption(archiveRefusal)(
+    await response.clone().text(),
+  );
+  if (read._tag === "Some") {
+    const { error, archived } = read.value;
+    // The Agent keeps the change and repairs its lists and schedules itself.
+    if (archived === (method === "archive")) return { settled: false };
+    // A record that disagrees with the request names no cause for this call.
+    const cause =
+      archived === undefined ? archiveRefusalCauses.get(error) : undefined;
+    if (cause !== undefined) return { refused: cause };
+  }
+  if (response.status === 401) return { refused: "signed_out" };
+  // A cause nobody stated is never guessed: it keeps the general line and ref.
+  throw await readAppFailure(response);
+}
+
 /** Register a separate RPC surface per grant. No handle exposes sibling methods. */
 export function createAgentPageHandle(
   id: string,
@@ -118,6 +188,8 @@ export function createAgentPageHandle(
       return value;
     }
     if (method === "attachComputer") throw await readAppFailure(response);
+    if (method === "archive" || method === "restore")
+      return archiveRefused(method, response);
     // Home's known Computer failures use the shared HTTP grammar. Preserve the
     // existing conflict/size responses below; generic denials keep their copy.
     if ((method === "read" || method === "set") && response.status >= 500)
@@ -172,14 +244,29 @@ export function createAgentPageHandle(
       },
     );
   };
+  const directory = async (method: "list" | "archived") => {
+    const value = await request(method);
+    const agents = Schema.Array(appAgentSchema);
+    return port.directoryEnvelope
+      ? decode(Schema.Struct({ agents }), value).agents
+      : decode(agents, value);
+  };
+  const setArchived = async (
+    method: "archive" | "restore",
+    input: AppAgentArchiveInput,
+  ) => {
+    const parsed = decode(appAgentArchiveInputSchema, input);
+    segment(parsed.agentId);
+    const answer = decode(archiveAnswer, await request(method, parsed));
+    return "archived" in answer ? { settled: true } : answer;
+  };
   if (id === agentList.id)
     return new (class extends RpcTarget {
-      async list() {
-        const value = await request("list");
-        const directory = Schema.Array(appAgentSchema);
-        return port.directoryEnvelope
-          ? decode(Schema.Struct({ agents: directory }), value).agents
-          : decode(directory, value);
+      list() {
+        return directory("list");
+      }
+      archived() {
+        return directory("archived");
       }
     })();
   if (id === agentManage.id)
@@ -210,6 +297,12 @@ export function createAgentPageHandle(
         return port.directoryEnvelope
           ? decode(Schema.Struct({ agent: appAgentSchema }), value).agent
           : decode(appAgentSchema, value);
+      }
+      archive(input: AppAgentArchiveInput) {
+        return setArchived("archive", input);
+      }
+      restore(input: AppAgentArchiveInput) {
+        return setArchived("restore", input);
       }
     })();
   if (id === agentSessionRead.id || id === agentSessionWrite.id)

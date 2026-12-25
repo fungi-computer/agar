@@ -5,11 +5,15 @@ import { expect, it, vi } from "vitest";
 import * as z from "zod";
 
 import {
+  agentList,
   agentManage,
   agentSessionRead,
+  archiveAppAgent,
   createAppAgent,
+  listArchivedAppAgents,
   openAppAgent,
   openAppInbox,
+  restoreAppAgent,
 } from "./agents.js";
 import {
   AgentPageTransport,
@@ -160,4 +164,131 @@ it("a Team without credit is told so by type across RPC, so an App can offer Bil
     remote[Symbol.dispose]();
     host[Symbol.dispose]();
   }
+});
+
+/** One granted handle, held by an App across RPC. */
+function acrossRpc(host: RpcTarget) {
+  const channel = new MessageChannel();
+  const served = newMessagePortRpcSession(channel.port1, host);
+  const remote = newMessagePortRpcSession(channel.port2);
+  const capabilities = createCapabilityRegistry();
+  capabilities.provide(agentManage, agentManage.schema.parse(remote));
+  capabilities.provide(agentList, agentList.schema.parse(remote));
+  return {
+    capabilities,
+    [Symbol.dispose]: () => {
+      remote[Symbol.dispose]();
+      served[Symbol.dispose]();
+    },
+  };
+}
+
+const archiveHost = (answer: () => Response) => {
+  const request = vi.fn(() => Promise.resolve(answer()));
+  const handle = createAgentPageHandle(agentManage.id, {
+    directoryEnvelope: true,
+    request,
+    open: () => {
+      throw new Error("Unexpected open");
+    },
+  });
+  return { request, handle };
+};
+const agentId = "agent_one";
+
+it.each([
+  [200, { archived: true, revision: 1 }, { settled: true }],
+  // The Agent kept the change; only its lists or schedules are behind.
+  [
+    503,
+    { error: "unreadable", message: "Later", archived: true, revision: 1 },
+    { settled: false },
+  ],
+  [409, { error: "running", message: "Command c" }, { refused: "working" }],
+  [409, { error: "pending", message: "Command c" }, { refused: "waiting" }],
+  [403, { error: "not_creator" }, { refused: "not_allowed" }],
+  [403, { error: "not_granted" }, { refused: "not_allowed" }],
+  [404, { error: "not_found" }, { refused: "gone" }],
+  [403, { error: "self", message: "Own control" }, { refused: "self" }],
+  [503, { error: "unreadable", message: "Later" }, { refused: "unreadable" }],
+  [409, { error: "archived", message: "Already" }, { refused: "archived" }],
+  [401, { error: "Sign in to use this Oyster" }, { refused: "signed_out" }],
+  [403, { error: "Only a member archives Agents" }, { refused: "not_allowed" }],
+  [403, { error: "Forbidden" }, { refused: "not_allowed" }],
+  [403, { error: "Owner only" }, { refused: "not_allowed" }],
+  [403, { error: "App Agent archive denied" }, { refused: "app_not_approved" }],
+  [403, { error: "Agent access denied" }, { refused: "app_not_approved" }],
+  [
+    403,
+    { error: "Capability permission denied" },
+    { refused: "app_not_approved" },
+  ],
+  [403, { error: "Team suspended" }, { refused: "team_suspended" }],
+  [404, { error: "No such agent" }, { refused: "gone" }],
+] as const)(
+  "archiving answers a host's %i with what happened",
+  async (status, body, expected) => {
+    const { request, handle } = archiveHost(() =>
+      Response.json(body, { status }),
+    );
+    using app = acrossRpc(handle);
+    expect(await archiveAppAgent(app.capabilities, { agentId })).toEqual(
+      expected,
+    );
+    expect(request).toHaveBeenCalledExactlyOnceWith("archive", { agentId });
+  },
+);
+
+it.each([
+  [403, { error: "Owner direct only" }],
+  [404, { error: "Not found" }],
+])(
+  "guesses no cause for a %i that states none it knows",
+  async (status, body) => {
+    const { handle } = archiveHost(() => Response.json(body, { status }));
+    using app = acrossRpc(handle);
+    await expect(
+      archiveAppAgent(app.capabilities, { agentId }),
+    ).rejects.toBeInstanceOf(AppError);
+  },
+);
+
+it("never calls a restore done while the Agent is still archived", async () => {
+  const { handle } = archiveHost(() =>
+    Response.json(
+      { error: "unreadable", message: "Later", archived: true, revision: 1 },
+      { status: 503 },
+    ),
+  );
+  using app = acrossRpc(handle);
+  await expect(
+    restoreAppAgent(app.capabilities, { agentId }),
+  ).rejects.toBeInstanceOf(AppError);
+});
+
+it("a host released before archiving says it cannot, for all three calls", async () => {
+  class Older extends RpcTarget {
+    list() {
+      return [];
+    }
+    create() {
+      return null;
+    }
+    computers() {
+      return null;
+    }
+    attachComputer() {
+      return null;
+    }
+    open() {
+      return null;
+    }
+  }
+  using app = acrossRpc(new Older());
+  for (const call of [
+    () => archiveAppAgent(app.capabilities, { agentId }),
+    () => restoreAppAgent(app.capabilities, { agentId }),
+    () => listArchivedAppAgents(app.capabilities),
+  ])
+    await expect(call()).rejects.toMatchObject({ code: "CAPABILITY_DENIED" });
 });

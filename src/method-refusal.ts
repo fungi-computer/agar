@@ -28,6 +28,25 @@ export const appMethodRefusalStatus = {
 /** Bound on the App-authored refusal message that reaches callers. */
 export const maxAppMethodRefusalMessage = 500;
 
+/** Said for a refusal that was given no words. */
+export const unstatedRefusal =
+  "This was refused without a reason. That's our fault. Try again.";
+
+/** A refusal's words, always ones a caller will accept: a host drops a whole
+ * refusal whose message is empty or over the bound. */
+function boundedMessage(message: string): string {
+  const said = message.trim();
+  if (said === "") return unstatedRefusal;
+  if (said.length <= maxAppMethodRefusalMessage) return said;
+  const space = said.lastIndexOf(" ", maxAppMethodRefusalMessage - 1);
+  // An early space before one long path would leave next to nothing.
+  const end =
+    space > maxAppMethodRefusalMessage / 2
+      ? space
+      : maxAppMethodRefusalMessage - 1;
+  return `${said.slice(0, end).trimEnd()}\u2026`;
+}
+
 /**
  * An App method's declared domain refusal. A handler throws it to decline a
  * call; the generated method boundary returns it as a typed
@@ -36,12 +55,49 @@ export const maxAppMethodRefusalMessage = 500;
  */
 export class AppMethodRefusal extends Error {
   readonly code: AppMethodRefusalCode;
+  /** It was given no words, so the generated method boundary logs it. */
+  readonly unstated: boolean;
 
   constructor(code: AppMethodRefusalCode, message: string) {
-    super(message);
+    super(boundedMessage(message));
     this.name = "AppMethodRefusal";
     this.code = code;
+    this.unstated = message.trim() === "";
   }
+}
+
+/**
+ * A refusal for a fault of ours, one the caller cannot cause or repair: they
+ * read what did not happen, and the generated method boundary logs `detail`
+ * with the App, method and Team as `app_method_fault`.
+ */
+export class AppMethodFault extends AppMethodRefusal {
+  readonly detail: string;
+
+  constructor(code: AppMethodRefusalCode, outcome: string, detail: string) {
+    super(code, `Something went wrong on our side, so ${outcome}. Try again.`);
+    this.detail = detail;
+  }
+}
+
+/** A refused call as a host's HTTP method route answers it. */
+export const appMethodDeclineSchema = z.lazy(() =>
+  z.strictObject({
+    error: z.enum(appMethodRefusalCodes),
+    message: z.string().min(1).max(maxAppMethodRefusalMessage),
+  }),
+);
+
+/** The App's own refusal in an HTTP answer, or undefined when the status and
+ * body are anything else. */
+export function decodeAppMethodDeclineBody(
+  status: number,
+  body: unknown,
+): z.output<typeof appMethodDeclineSchema> | undefined {
+  const parsed = appMethodDeclineSchema.safeParse(body);
+  return parsed.success && status === appMethodRefusalStatus[parsed.data.error]
+    ? parsed.data
+    : undefined;
 }
 
 /** A refused call as it crosses the generated method boundary. */

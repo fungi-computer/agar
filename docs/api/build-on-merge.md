@@ -47,9 +47,9 @@ What a build ends with once main has moved past its commit.
 const buildOnMergeStepSchema: ZodEnum<{
   failed: "failed";
   stopped: "stopped";
+  waiting: "waiting";
   queued: "queued";
   replaced: "replaced";
-  waiting: "waiting";
   building: "building";
   checking: "checking";
   installing: "installing";
@@ -131,9 +131,9 @@ const buildOnMergeViewSchema: ZodObject<{
         step: ZodEnum<{
            failed: "failed";
            stopped: "stopped";
+           waiting: "waiting";
            queued: "queued";
            replaced: "replaced";
-           waiting: "waiting";
            building: "building";
            checking: "checking";
            installing: "installing";
@@ -150,9 +150,9 @@ const buildOnMergeViewSchema: ZodObject<{
         step: ZodEnum<{
            failed: "failed";
            stopped: "stopped";
+           waiting: "waiting";
            queued: "queued";
            replaced: "replaced";
-           waiting: "waiting";
            building: "building";
            checking: "checking";
            installing: "installing";

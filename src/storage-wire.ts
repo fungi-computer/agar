@@ -24,14 +24,25 @@ export const appStorageErrorCodes = [
 export const appStorageErrorCodeSchema = Schema.Literals(appStorageErrorCodes);
 /**
  * Thrown by the storage client when a read, write, reset, or watch is
- * rejected by the host; `code` identifies why.
+ * rejected by the host; `code` identifies why. When the host said more, such
+ * as the size of a full store, `message` is that sentence for a person.
  */
 export class AppStorageError extends Error {
   constructor(
     readonly code: typeof appStorageErrorCodeSchema.Type,
-    options?: ErrorOptions,
+    options?: ErrorOptions & Readonly<{ message?: string | undefined }>,
   ) {
-    super(code, options);
+    super(options?.message ?? code, options);
+  }
+  /** This refusal as a host sends it, with its sentence when it has one. */
+  get rejection(): Readonly<{
+    kind: "rejected";
+    code: AppStorageError["code"];
+    message?: string;
+  }> {
+    return this.message === this.code
+      ? { kind: "rejected", code: this.code }
+      : { kind: "rejected", code: this.code, message: this.message };
   }
 }
 const revision = Schema.Int.check(Schema.isGreaterThan(0));
@@ -59,13 +70,26 @@ const mutation = {
   scope: Schema.Literals(appStorageScopes),
   basedOn: Schema.NullOr(revision),
 };
+const writeId = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(128),
+);
 /**
  * Validates a write request: the key, scope, value to store, and the
  * expected revision of that layer (`null` requires the layer to be absent).
+ *
+ * A writer that sends again before an earlier write was answered cannot know
+ * that write's revision. It names the earlier write instead: `follows` also
+ * accepts the write while the layer still holds what the same member's
+ * `writeId` of that name stored.
  */
 export const appStorageWriteSchema = Schema.Struct({
   ...mutation,
   value: Schema.Json,
+  /** The writer's own unguessable name for this write. */
+  writeId: Schema.optionalKey(writeId),
+  /** The `writeId` of the writer's earlier write that this one replaces. */
+  follows: Schema.optionalKey(writeId),
 });
 /**
  * Validates a reset request: the key, scope, and the revision it's
@@ -122,8 +146,12 @@ export type AppStorageEvent = typeof appStorageEventSchema.Type;
  * value or a rejection carrying an {@link AppStorageError} code.
  */
 export type AppStorageResult<A> =
-  | Readonly<{ kind: "accepted"; value: A }>
-  | Readonly<{ kind: "rejected"; code: AppStorageError["code"] }>;
+  Readonly<{ kind: "accepted"; value: A }> | AppStorageError["rejection"];
+const rejectedSchema = Schema.Struct({
+  kind: Schema.Literal("rejected"),
+  code: appStorageErrorCodeSchema,
+  message: Schema.optionalKey(Schema.String),
+});
 /**
  * Validates the wire result of a read: either an accepted resolved
  * value or a rejection code.
@@ -133,10 +161,7 @@ export const appStorageReadResultSchema = Schema.Union([
     kind: Schema.Literal("accepted"),
     value: resolvedAppStorageSchema,
   }),
-  Schema.Struct({
-    kind: Schema.Literal("rejected"),
-    code: appStorageErrorCodeSchema,
-  }),
+  rejectedSchema,
 ]);
 /**
  * Validates the wire result of a write or reset: either an accepted
@@ -147,10 +172,7 @@ export const appStorageMutationResultSchema = Schema.Union([
     kind: Schema.Literal("accepted"),
     value: appStorageRevisionSchema,
   }),
-  Schema.Struct({
-    kind: Schema.Literal("rejected"),
-    code: appStorageErrorCodeSchema,
-  }),
+  rejectedSchema,
 ]);
 /**
  * Validates the wire result of a claim: either the accepted settled layer
@@ -162,10 +184,7 @@ export const appStorageClaimResultSchema = Schema.Union([
     kind: Schema.Literal("accepted"),
     value: appStorageClaimedSchema,
   }),
-  Schema.Struct({
-    kind: Schema.Literal("rejected"),
-    code: appStorageErrorCodeSchema,
-  }),
+  rejectedSchema,
 ]);
 
 const brokerRefusal = Schema.Struct({ error: Schema.String });

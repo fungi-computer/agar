@@ -65,6 +65,13 @@ export type AppHeaderCommand = Readonly<{
   /** A menu command that removes or discards something. */
   tone?: "destructive";
   disabled?: boolean;
+  /**
+   * For a command that opens something inside the App, such as a side panel:
+   * whether it is open. While it is, the host keeps the window the person uses
+   * in front of windows that float over it. A host older than this field
+   * refuses the whole report, so leave it out unless something is open.
+   */
+  expanded?: boolean;
   /** Plain-language reason for an unavailable command. */
   hint?: string;
 }>;

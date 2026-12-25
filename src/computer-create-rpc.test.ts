@@ -18,6 +18,8 @@ import {
   creditArrivingMessage,
   creditRefillingMessage,
   creditTakenBackMessages,
+  isCreditCause,
+  starterCreditEndedMessage,
 } from "./failure.js";
 
 /** The upload half every host hands back. */
@@ -216,6 +218,13 @@ it.each([
   [{ title: "Credit on its way", message: creditArrivingMessage }],
   [
     {
+      title: "Starter credit ended",
+      message: starterCreditEndedMessage("1", "January 8"),
+      action: "billing",
+    },
+  ],
+  [
+    {
       title: "Credit on hold",
       message: creditTakenBackMessages.on_hold,
       action: "billing",
@@ -345,4 +354,10 @@ it("reads no credit need from a host that lacks the method", async () => {
 it("keeps a host's answer, and its failure, about credit", async () => {
   await expect(creditNeedFrom(new BillingFleet())).resolves.toEqual(need);
   await expect(creditNeedFrom(new UnreadableFleet())).rejects.toThrow();
+});
+
+it("takes only the exact starter-credit sentence for a credit cause", () => {
+  const words = starterCreditEndedMessage("1", "January 8");
+  expect(isCreditCause(words)).toBe(true);
+  expect(isCreditCause(words.concat(" And more."))).toBe(false);
 });

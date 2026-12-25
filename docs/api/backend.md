@@ -21,6 +21,10 @@ is caller-facing App copy, so it must not carry private data.
 
 - `Error`
 
+#### Extended by
+
+- [`AppMethodFault`](#appmethodfault)
+
 #### Constructors
 
 ##### Constructor
@@ -52,6 +56,84 @@ Error.constructor;
 
 ```ts
 readonly code: "unavailable" | "conflict" | "not_found" | "invalid" | "forbidden";
+```
+
+##### unstated
+
+```ts
+readonly unstated: boolean;
+```
+
+It was given no words, so the generated method boundary logs it.
+
+---
+
+### AppMethodFault
+
+A refusal for a fault of ours, one the caller cannot cause or repair: they read
+what did not happen, and the generated method boundary logs `detail` with the
+App, method and Team as `app_method_fault`.
+
+#### Extends
+
+- [`AppMethodRefusal`](#appmethodrefusal)
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new AppMethodFault(
+   code,
+   outcome,
+   detail
+): AppMethodFault;
+```
+
+###### Parameters
+
+| Parameter | Type                                                                             |
+| --------- | -------------------------------------------------------------------------------- |
+| `code`    | `"unavailable"` \| `"conflict"` \| `"not_found"` \| `"invalid"` \| `"forbidden"` |
+| `outcome` | `string`                                                                         |
+| `detail`  | `string`                                                                         |
+
+###### Returns
+
+[`AppMethodFault`](#appmethodfault)
+
+###### Overrides
+
+[`AppMethodRefusal`](#appmethodrefusal).[`constructor`](#constructor)
+
+#### Properties
+
+##### code
+
+```ts
+readonly code: "unavailable" | "conflict" | "not_found" | "invalid" | "forbidden";
+```
+
+###### Inherited from
+
+[`AppMethodRefusal`](#appmethodrefusal).[`code`](#code)
+
+##### unstated
+
+```ts
+readonly unstated: boolean;
+```
+
+It was given no words, so the generated method boundary logs it.
+
+###### Inherited from
+
+[`AppMethodRefusal`](#appmethodrefusal).[`unstated`](#unstated)
+
+##### detail
+
+```ts
+readonly detail: string;
 ```
 
 ## Type Aliases
@@ -197,6 +279,41 @@ Bound on the App-authored refusal message that reaches callers.
 
 ---
 
+### unstatedRefusal
+
+```ts
+const unstatedRefusal: "This was refused without a reason. That's our fault. Try again." =
+  "This was refused without a reason. That's our fault. Try again.";
+```
+
+Said for a refusal that was given no words.
+
+---
+
+### appMethodDeclineSchema
+
+```ts
+const appMethodDeclineSchema: ZodLazy<
+  ZodObject<
+    {
+      error: ZodEnum<{
+        unavailable: "unavailable";
+        conflict: "conflict";
+        not_found: "not_found";
+        invalid: "invalid";
+        forbidden: "forbidden";
+      }>;
+      message: ZodString;
+    },
+    $strict
+  >
+>;
+```
+
+A refused call as a host's HTTP method route answers it.
+
+---
+
 ### appMethodRefusedReplySchema
 
 ```ts
@@ -258,6 +375,37 @@ const appMethodReplySchema: ZodLazy<
 ```
 
 Every generated App method RPC answers with exactly one of these.
+
+## Functions
+
+### decodeAppMethodDeclineBody()
+
+```ts
+function decodeAppMethodDeclineBody(
+  status,
+  body,
+):
+  | {
+      error: "unavailable" | "conflict" | "not_found" | "invalid" | "forbidden";
+      message: string;
+    }
+  | undefined;
+```
+
+The App's own refusal in an HTTP answer, or undefined when the status and body
+are anything else.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `status`  | `number`  |
+| `body`    | `unknown` |
+
+#### Returns
+
+\| \{ `error`: `"unavailable"` \| `"conflict"` \| `"not_found"` \| `"invalid"`
+\| `"forbidden"`; `message`: `string`; \} \| `undefined`
 
 ## References
 

@@ -18,6 +18,12 @@ import type {
   CapabilityDirectory,
 } from "./capabilities.js";
 
+/**
+ * The most one App backend call may send, and answer with. Both hosts refuse
+ * above it, so an App that works on one works on the other.
+ */
+export const appBackendCallMaxBytes = 1024 * 1024;
+
 /** A recipient App decides how to present this request; opening never sends it. */
 export const appIntentSchema = Schema.Union([
   Schema.Struct({

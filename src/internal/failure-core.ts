@@ -1,6 +1,7 @@
 import { correlationKey } from "@fungi.computer/cairn";
 import { localFailure, registerFailure } from "./failure-owned.js";
 import * as z from "zod";
+import { maxAppMethodRefusalMessage } from "../method-refusal.js";
 import { describeFailureChain } from "@fungi.computer/puffball/failure-facts";
 import { unsyncedMessage } from "../computer-contracts.js";
 
@@ -46,6 +47,8 @@ const backendFailureReasons = [
   "permissions_updating",
   /** The host's Git storage cannot be reached; retrying shortly works. */
   "git_unavailable",
+  /** The host's own database can't be reached; retrying shortly works. */
+  "database_unavailable",
   /** The request was larger than the App accepts. */
   "request_too_large",
   /** The App does not offer what was asked for. */
@@ -127,6 +130,17 @@ export const creditTakenBackMessages = {
 export const creditHeldMessage =
   "Work that is still running holds the rest of your Team’s credit. Try again in a moment.";
 
+/**
+ * What a Team reads once its invite's credit ran out its days unused. `amount`
+ * is dollars, such as "1", and `day` the month and day, such as "January 8".
+ */
+export const starterCreditEndedMessage = (amount: string, day: string) =>
+  `Your $${amount} starter credit ended on ${day}. Add credit to keep going.`;
+
+/** Exactly what `starterCreditEndedMessage` builds, whatever its amount and day. */
+const starterCreditEnded =
+  /^Your \$\d{1,4}(?:\.\d{2})? starter credit ended on [A-Z][a-z]+ \d{1,2}\. Add credit to keep going\.$/u;
+
 /** Titles by the exact words a host may state as the reason credit is missing. */
 const creditCauses: ReadonlyMap<string, Omit<CopyEntry, "message">> = new Map([
   [creditRefillingMessage, { title: "Refill on its way" }],
@@ -139,12 +153,18 @@ const creditCauses: ReadonlyMap<string, Omit<CopyEntry, "message">> = new Map([
   [creditTakenBackMessages.owed, { title: "Credit owed", action: "billing" }],
 ]);
 
+function creditCauseEntry(words: string) {
+  return starterCreditEnded.test(words)
+    ? ({ title: "Starter credit ended", action: "billing" } as const)
+    : creditCauses.get(words);
+}
+
 /** Whether a host's words say why credit is missing, so they stand as they are. */
 export const isCreditCause = (words: string | undefined): words is string =>
-  words !== undefined && creditCauses.has(words);
+  words !== undefined && creditCauseEntry(words) !== undefined;
 
 function creditCauseCopy(words: string | undefined): CopyEntry | undefined {
-  const cause = words === undefined ? undefined : creditCauses.get(words);
+  const cause = words === undefined ? undefined : creditCauseEntry(words);
   return cause === undefined || words === undefined
     ? undefined
     : { ...cause, message: words };
@@ -178,6 +198,8 @@ export const appErrorCodes = [
    * or binding: that is `SETUP_REQUIRED`, which names what to set up. */
   "MEDIA_PROVIDER_FAILURE",
   "MEDIA_PROVIDER_FAILURE_UNCHARGED",
+  /** An App method declined the call; the error's message is the App's words. */
+  "METHOD_REFUSED",
   "PROTOCOL",
   "SAFETY_FILTER_REFUSED",
   "SELECTION_CHANGED",
@@ -195,6 +217,10 @@ export const appErrorCodes = [
   "COMPUTER_REFUSED",
   "PROCESS_REQUEST_ID_REQUIRED",
 ] as const;
+/** What anybody reads when our own database can't be reached. */
+export const databaseUnavailableMessage =
+  "We can't reach our database right now. Try again in a moment.";
+
 /** Door refusals share the App failure transport and report-once law. */
 export const doorErrorCodes = [
   "invalid_principal",
@@ -203,6 +229,8 @@ export const doorErrorCodes = [
   "suspended",
   "app_rail_unconfigured",
   "unavailable",
+  /** The host's own database can't be reached; retrying shortly works. */
+  "database_unavailable",
 ] as const;
 
 const appErrorCodeSchema = /* @__PURE__ */ z.lazy(() => z.enum(appErrorCodes));
@@ -231,6 +259,7 @@ const codeReasons = {
   INVALID_ARGUMENT: "invalid_argument",
   MEDIA_PROVIDER_FAILURE: "media_provider_failure",
   MEDIA_PROVIDER_FAILURE_UNCHARGED: "media_provider_failure_uncharged",
+  METHOD_REFUSED: "method_refused",
   PROTOCOL: "protocol",
   SAFETY_FILTER_REFUSED: "safety_filter_refused",
   SELECTION_CHANGED: "selection_changed",
@@ -268,6 +297,7 @@ export const appFailureReasons = [
   "capacity",
   "permissions_updating",
   "git_unavailable",
+  "database_unavailable",
   "request_too_large",
   "not_offered",
   "internal",
@@ -278,6 +308,7 @@ export const appFailureReasons = [
   "app_rail_unconfigured",
   "app_call_target_unavailable",
   "app_call_target_ambiguous",
+  "app_hand_off_refused",
   "host_unsupported",
   "app_configuration_failed",
   "capability_denied",
@@ -297,6 +328,7 @@ export const appFailureReasons = [
   "invalid_argument",
   "media_provider_failure",
   "media_provider_failure_uncharged",
+  "method_refused",
   "protocol",
   "safety_filter_refused",
   "selection_changed",
@@ -325,6 +357,7 @@ export const appFailureReasons = [
   "bazaar_listing_changed",
   "bazaar_subscription_exists",
   "bazaar_checkout_open",
+  "bazaar_checkout_unconfirmed",
   "bazaar_payment_checking",
   "bazaar_seller_not_ready",
   "bazaar_payment_unavailable",
@@ -339,6 +372,9 @@ export const appFailureReasons = [
   "media_spending_unrecorded",
   "media_billing_unavailable",
   "media_output_unusable",
+  "media_output_uncharged",
+  "media_refused_uncharged",
+  "media_refused_maybe_charged",
   "media_output_unretained",
   "media_operation_unresolved",
   "media_in_progress",
@@ -372,6 +408,7 @@ export const hostOwnedReasons = [
   "bazaar_listing_changed",
   "bazaar_subscription_exists",
   "bazaar_checkout_open",
+  "bazaar_checkout_unconfirmed",
   "bazaar_payment_checking",
   "bazaar_seller_not_ready",
   "bazaar_payment_unavailable",
@@ -386,6 +423,9 @@ export const hostOwnedReasons = [
   "media_spending_unrecorded",
   "media_billing_unavailable",
   "media_output_unusable",
+  "media_output_uncharged",
+  "media_refused_uncharged",
+  "media_refused_maybe_charged",
   "media_output_unretained",
   "media_operation_unresolved",
   "media_in_progress",
@@ -595,7 +635,7 @@ const errorCopy = {
   },
   COMPUTER_STOP_FAILED: {
     title: "Computer not stopped",
-    message: "The Computer's runtime could not be stopped. Try Stop again.",
+    message: "The Computer did not stop. Press Stop again.",
   },
   COMPUTER_MACHINE_UNREACHABLE: {
     title: "Machine offline",
@@ -664,11 +704,12 @@ const errorCopy = {
   // host went silent (it answered) or that a reload will help.
   HOST_FAILURE: {
     title: "Couldn't complete the request",
-    message: "Something went wrong on our side. Try again.",
+    message:
+      "The server failed and didn't record why. Try again; if it repeats, report the time and what you clicked.",
   },
   HOST_UNSUPPORTED: {
     title: "Not available here",
-    message: "This host doesn't offer that.",
+    message: "That isn't available here. The App may need an update.",
   },
   FILE_EXISTS: {
     title: "File already exists",
@@ -704,12 +745,16 @@ const errorCopy = {
   MEDIA_PROVIDER_FAILURE: {
     title: "Generation failed",
     message:
-      "The model couldn't complete this generation. Change the prompt or model and send again.",
+      "The model couldn't complete this generation, and it may still have been charged. Change the prompt or model and send again.",
   },
   MEDIA_PROVIDER_FAILURE_UNCHARGED: {
     title: "Generation failed",
     message:
       "The model couldn't complete this generation. You weren't charged. Change the prompt or model and send again.",
+  },
+  METHOD_REFUSED: {
+    title: "Request refused",
+    message: "The App refused this request.",
   },
   PROTOCOL: {
     title: "Couldn't read the response",
@@ -737,8 +782,8 @@ const errorCopy = {
     message: "The request didn't respond in time. Its outcome isn't known yet.",
   },
   UNKNOWN: {
-    title: "Something went wrong",
-    message: "The App couldn't complete this request.",
+    title: "The App failed",
+    message: "The App failed on this request and didn't say why. Try again.",
   },
 } satisfies Readonly<Record<AppErrorCode | "UNKNOWN", CopyEntry>>;
 
@@ -762,7 +807,7 @@ const reasonCopy = {
   }),
   exec_isolation_required: () => ({
     title: "App can't run here",
-    message: "This App needs a runtime this host doesn't have.",
+    message: "This App needs something to run that isn't available here.",
   }),
   execution_not_admitted: () => ({
     title: "App not allowed to run",
@@ -830,6 +875,10 @@ const reasonCopy = {
     message:
       "Git can't be reached right now. What you saved is still there. Try again in a minute.",
   }),
+  database_unavailable: () => ({
+    title: "Our database is not reachable",
+    message: databaseUnavailableMessage,
+  }),
   not_offered: () => ({
     title: "App can't do that",
     message: "This App doesn't offer that.",
@@ -895,6 +944,17 @@ export function describeAppError(
       creditCauseCopy(error.detail) ??
       creditCauseCopy(cause instanceof Error ? cause.message : undefined);
     if (stated !== undefined) return { ...stated, retryable: error.retryable };
+  }
+  if (error.code === "METHOD_REFUSED") {
+    const words = refusalWordsSchema.safeParse(
+      cause instanceof Error ? cause.message : undefined,
+    );
+    if (words.success)
+      return {
+        title: errorCopy.METHOD_REFUSED.title,
+        message: words.data,
+        retryable: error.retryable,
+      };
   }
   const entry: CopyEntry = errorCopy[error.code];
   const copy =
@@ -975,6 +1035,9 @@ const sentenceSchema = /* @__PURE__ */ z.lazy(() =>
 );
 
 const needSchema = /* @__PURE__ */ z.lazy(() => z.string().min(1).max(80));
+export const refusalWordsSchema = /* @__PURE__ */ z.lazy(() =>
+  z.string().min(1).max(maxAppMethodRefusalMessage),
+);
 // Built on first use: idle host isolates keep no failure schemas alive.
 const failureFields = () => ({
   retryable: z.boolean(),
@@ -1054,6 +1117,7 @@ const additionalReasonCodes = {
   capacity: "DELIVERY_REFUSED",
   permissions_updating: "HOST_FAILURE",
   git_unavailable: "HOST_FAILURE",
+  database_unavailable: "HOST_FAILURE",
   request_too_large: "INVALID_ARGUMENT",
   not_offered: "HOST_UNSUPPORTED",
   invalid_principal: "IDENTITY",
@@ -1063,6 +1127,7 @@ const additionalReasonCodes = {
   app_rail_unconfigured: "SETUP_REQUIRED",
   app_call_target_unavailable: "HOST_UNSUPPORTED",
   app_call_target_ambiguous: "CONFLICT",
+  app_hand_off_refused: "CONFLICT",
   approval_required: "CAPABILITY_DENIED",
   binding_not_granted: "CAPABILITY_DENIED",
   binding_unavailable: "HOST_UNSUPPORTED",
@@ -1076,6 +1141,7 @@ const additionalReasonCodes = {
   bazaar_listing_changed: "CONFLICT",
   bazaar_subscription_exists: "CONFLICT",
   bazaar_checkout_open: "CONFLICT",
+  bazaar_checkout_unconfirmed: "HOST_UNSUPPORTED",
   bazaar_payment_checking: "CONFLICT",
   bazaar_seller_not_ready: "HOST_UNSUPPORTED",
   bazaar_payment_unavailable: "HOST_UNSUPPORTED",
@@ -1090,6 +1156,9 @@ const additionalReasonCodes = {
   media_spending_unrecorded: "HOST_FAILURE",
   media_billing_unavailable: "HOST_FAILURE",
   media_output_unusable: "HOST_FAILURE",
+  media_output_uncharged: "HOST_FAILURE",
+  media_refused_uncharged: "SAFETY_FILTER_REFUSED",
+  media_refused_maybe_charged: "SAFETY_FILTER_REFUSED",
   media_output_unretained: "HOST_FAILURE",
   media_operation_unresolved: "HOST_FAILURE",
   media_in_progress: "HOST_FAILURE",
@@ -1247,7 +1316,7 @@ const specificCopy = {
   },
   binding_unavailable: {
     title: "Connection unavailable",
-    message: "This host does not provide the connection this App needs.",
+    message: "This App needs a connection that isn't available here.",
   },
   computer_stopped: {
     title: "Computer stopped",
@@ -1267,10 +1336,15 @@ const specificCopy = {
     title: "Access denied",
     message: "Your account is not allowed to do that.",
   },
-  suspended: { title: "Team suspended", message: "This Team is suspended." },
+  suspended: {
+    title: "Team suspended",
+    message:
+      "This Team is suspended. Its owner can write to support@fungi.computer.",
+  },
   app_rail_unconfigured: {
     title: "App setup needed",
-    message: "App execution is not configured on this host.",
+    message:
+      "Apps can't run on this server yet. It still needs setting up; you did nothing wrong.",
     action: "setup",
   },
   unfunded_capacity_full: {
@@ -1280,7 +1354,8 @@ const specificCopy = {
   not_found: { title: "Not found", message: "Not found." },
   media_paused: {
     title: "Media generation paused",
-    message: "Media generation is paused on this platform.",
+    message:
+      "Image, video and audio generation is paused for now. Nothing was made, and you weren't charged.",
   },
   games_paused: {
     title: "Games paused",
@@ -1305,6 +1380,11 @@ const specificCopy = {
     message:
       "Your Team already has a Checkout open for this App. Finish it, or wait up to an hour for it to expire, then try again.",
   },
+  bazaar_checkout_unconfirmed: {
+    title: "Earlier Checkout unanswered",
+    message:
+      "Stripe didn't answer about your Team's earlier Checkout for this App, so nothing new was started. If you already paid there, the App arrives by itself; otherwise try again in a minute.",
+  },
   bazaar_payment_checking: {
     title: "Checking your payment",
     message:
@@ -1317,7 +1397,7 @@ const specificCopy = {
   bazaar_payment_unavailable: {
     title: "Payment unavailable",
     message:
-      "The seller's App can't be paid for right now. You weren't charged.",
+      "Stripe didn't open a Checkout, so you weren't charged. Try again in a minute.",
   },
   bazaar_payouts_unavailable: {
     title: "Payouts unavailable",
@@ -1325,66 +1405,87 @@ const specificCopy = {
   },
   bazaar_owner_required: {
     title: "Owner needed",
-    message:
-      "Only a Team owner can manage subscriptions. Ask an owner to open Billing.",
+    message: "Ask a Team owner to install this App or manage its subscription.",
   },
   media_composition_unavailable: {
     title: "Composition unavailable",
-    message: "Saved-media composition is unavailable on this media host.",
+    message:
+      "Combining saved media isn't available here. Nothing was made, and you weren't charged.",
   },
   media_format_mismatch: {
     title: "Wrong image format",
     message:
-      "Media provider did not return the requested image format; nothing was saved. Start a new request.",
+      "The model didn't return the image format you asked for, so nothing was saved and you weren't charged. Start a new request.",
   },
   media_permission_unchecked: {
     title: "Permission not checked",
-    message: "Media permission could not be checked; try again.",
+    message:
+      "Permission for this couldn't be checked. Retry this request; that won't charge twice.",
   },
   media_save_failed: {
     title: "Couldn't save",
     message:
-      "Media generated an image but could not save it; retry this request to save the retained result.",
+      "The result was made but couldn't be saved. Retry this request to save it; that won't charge twice.",
   },
   media_estimate_failed: {
     title: "Couldn't estimate",
     message:
-      "Media could not prepare the image inputs or estimate their cost; check the reference files and retry.",
+      "The inputs couldn't be prepared or priced, so nothing was made and you weren't charged. Check the reference files and retry.",
   },
   media_spending_unchecked: {
     title: "Spending limit not checked",
-    message: "Couldn't check today's spending limit. Try again.",
+    message:
+      "Today's spending limit couldn't be checked, so nothing was made. Try again.",
   },
   media_spending_unrecorded: {
     title: "Spending not recorded",
-    message: "Couldn't record this generation's spending. Retry this request.",
+    message:
+      "This couldn't be added to today's spending. Retry this request; that won't charge twice.",
   },
   media_billing_unavailable: {
     title: "Billing unavailable",
-    message: "Media billing is unavailable; retry this request.",
+    message:
+      "Billing couldn't be reached for this. Retry this request; that won't charge twice.",
   },
   media_output_unusable: {
-    title: "Unusable image",
+    title: "Unusable result",
     message:
-      "Media provider returned an unusable image; start a new request only after checking provider status.",
+      "The model returned a result that can't be used, so nothing was saved. It may still have been charged.",
+  },
+  media_output_uncharged: {
+    title: "Unusable result",
+    message:
+      "The model returned a result that can't be used, so nothing was saved and you weren't charged. Start a new request.",
+  },
+  media_refused_uncharged: {
+    title: "Generation refused",
+    message:
+      "The model refused this generation, and you weren't charged. Change the prompt or reference image and send again.",
+  },
+  media_refused_maybe_charged: {
+    title: "Generation refused",
+    message:
+      "The model refused this generation, and it may still have been charged. Change the prompt or reference image and send again.",
   },
   media_output_unretained: {
     title: "Couldn't keep the result",
-    message: "Media generated output could not be retained or read; try again.",
+    message:
+      "The result couldn't be kept or read back. Retry this request; that won't charge twice.",
   },
   media_operation_unresolved: {
     title: "Generation unresolved",
-    message: "Media operation is unresolved; try again.",
+    message:
+      "We can't tell yet whether this finished or was charged. Retry this request to check; that won't charge twice.",
   },
   media_in_progress: {
     title: "Still generating",
     message:
-      "Media generation is still in progress; retry this request to check its durable result.",
+      "This is still being made. Retry this request in a moment to check on it; that won't charge twice.",
   },
   media_interrupted: {
     title: "Generation interrupted",
     message:
-      "Media generation was interrupted before completion; start a new request.",
+      "This stopped before it finished, and it may still have been charged. Start a new request.",
   },
   shell_silent: {
     title: "The shell didn't answer",
@@ -1404,6 +1505,10 @@ const specificCopy = {
     message:
       "This needs an App that is enabled more than once. Ask a Team owner.",
   },
+  app_hand_off_refused: {
+    title: "The App didn't open",
+    message: "An App couldn't take the request. Open that App and try again.",
+  },
 } satisfies Partial<Record<AppFailureReason, CopyEntry>>;
 
 export function describeFailure(
@@ -1417,6 +1522,9 @@ export function describeFailure(
   if (creditCause !== undefined) return creditCause;
   if (failure.reason === "computer_refused" && failure.detail !== undefined)
     return { title: "Computer refused the request", message: failure.detail };
+  // The host names the App that could not take the request, and why.
+  if (failure.reason === "app_hand_off_refused" && failure.detail !== undefined)
+    return { title: "The App didn't open", message: failure.detail };
 
   if (failure.reason === "approval_required" && failure.approval !== undefined)
     return {
@@ -1432,16 +1540,9 @@ export function describeFailure(
       title: "App Git storage is full",
       message: appGitStorageFullMessage(failure.gitStorage),
     };
+  // A missing host connection names where; the App is not at fault for it.
   if (failure.reason === "not_offered" && failure.where !== undefined)
-    return {
-      title: "Operation unavailable",
-      message: `This host doesn't offer ${failure.where.binding}.${failure.where.method}.`,
-    };
-  if (failure.reason === "binding_unavailable" && failure.where !== undefined)
-    return {
-      title: "Connection unavailable",
-      message: `This host does not provide ${failure.where.binding}.${failure.where.method}.`,
-    };
+    return errorCopy.HOST_UNSUPPORTED;
   if (failure.reason === "binding_reply_invalid" && failure.where !== undefined)
     return {
       title: "Our bug",

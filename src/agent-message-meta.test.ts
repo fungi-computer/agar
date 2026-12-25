@@ -12,6 +12,7 @@ import {
   mayReceiveMemberGuidance,
   mergeWorkMetadata,
   messageNotice,
+  messageWriter,
   type MessageMetaValue,
 } from "./agents.js";
 
@@ -143,7 +144,7 @@ describe("unknown work origin", () => {
     ).toBeUndefined();
   });
 
-  it("keeps a host update's notice on its own line, not on the work it causes", () => {
+  it("keeps a host update's notice on its own line, not on work it joins", () => {
     const line = {
       author: { kind: "app", id: "notes", name: "Notes" },
       notice: "It ran once.",
@@ -152,9 +153,40 @@ describe("unknown work origin", () => {
     expect(
       messageNotice({ author: { kind: "app", id: "notes", name: "Notes" } }),
     ).toBeUndefined();
-    expect(mergeWorkMetadata(line, undefined, "continuation")).toEqual({
-      author: { kind: "app", id: "notes", name: "Notes" },
-    });
+    const asked = { author: { kind: "member", id: "sam", name: "Sam" } };
+    expect(messageNotice(mergeWorkMetadata(line, asked, "continuation"))).toBe(
+      "It ran once.",
+    );
+    expect(messageNotice(mergeWorkMetadata(line, undefined, "unknown"))).toBe(
+      "It ran once.",
+    );
+    for (const merged of [
+      mergeWorkMetadata(asked, line),
+      mergeWorkMetadata(undefined, line),
+      mergeWorkMetadata(line, asked),
+      mergeWorkMetadata(asked, line, "continuation"),
+      mergeWorkMetadata(undefined, line, "unknown"),
+    ])
+      expect(messageNotice(merged)).toBeUndefined();
+  });
+
+  it("names nobody for a line the host worded, also when it continues work", () => {
+    const olga = { kind: "member", id: "olga", name: "Olga" } as const;
+    const asked = { author: { kind: "member", id: "sam", name: "Sam" } };
+    const line = { author: olga, hostWorded: true };
+    expect(messageWriter(line)).toBeNull();
+    expect(messageWriter(mergeWorkMetadata(line, asked, "continuation"))).toBe(
+      null,
+    );
+    // The mark never passes to somebody else's line, or to work it joins.
+    expect(messageWriter(mergeWorkMetadata(asked, line, "continuation"))).toBe(
+      "member:sam",
+    );
+    expect(messageWriter(mergeWorkMetadata(undefined, line))).toBe(
+      "member:olga",
+    );
+    expect(messageWriter({ author: olga })).toBe("member:olga");
+    expect(messageWriter(undefined)).toBe("unknown");
   });
 
   it("lets the host mark an unavailable earlier cause without guessing its data", () => {

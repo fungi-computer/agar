@@ -147,6 +147,88 @@ describe("public Media browser handle", () => {
     expect(caller).toHaveBeenCalledTimes(2);
     expect(caller.mock.calls[1]?.[1]).toEqual(caller.mock.calls[0]?.[1]);
   });
+  const waiting = { kind: "pending", retryAfterMs: 1000 };
+  const done = { kind: "succeeded", result: completed };
+  const failure = (
+    extra: Readonly<{ retryable: boolean; stage?: "provider" }>,
+  ) => ({
+    kind: "failed",
+    failure: {
+      message: "Bad Gateway",
+      code: "HOST_FAILURE",
+      ...extra,
+    },
+  });
+  /** A caller that answers each check in turn, then repeats the last answer. */
+  const replies = (...answers: (Schema.Json | Error)[]) => {
+    let at = 0;
+    return vi.fn<MediaGenerationJsonCaller>(() => {
+      const answer = answers[Math.min(at++, answers.length - 1)];
+      return answer instanceof Error
+        ? Promise.reject(answer)
+        : Promise.resolve(answer);
+    });
+  };
+  const run = async (caller: MediaGenerationJsonCaller) => {
+    const attempt = await create(caller).createAttempt();
+    let outcome: unknown;
+    void attempt.generate(input).then(
+      (value) => {
+        outcome = value;
+      },
+      (cause: unknown) => {
+        outcome = cause;
+      },
+    );
+    return () => outcome;
+  };
+
+  it("keeps checking a started generation through checks that got no answer", async () => {
+    vi.useFakeTimers();
+    const caller = replies(
+      waiting,
+      new TypeError("fetch failed"),
+      failure({ retryable: true }),
+      waiting,
+      done,
+    );
+    const outcome = await run(caller);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(outcome()).toEqual(done);
+    expect(caller).toHaveBeenCalledTimes(5);
+  });
+
+  it.each([
+    ["the provider's failure", failure({ retryable: true, stage: "provider" })],
+    ["a refusal that cannot change", failure({ retryable: false })],
+  ])("ends at once on %s", async (_name, answer) => {
+    vi.useFakeTimers();
+    const caller = replies(waiting, answer);
+    const outcome = await run(caller);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(outcome()).toEqual(answer);
+    expect(caller).toHaveBeenCalledTimes(2);
+  });
+
+  it("says the last cause once the generation's deadline has passed", async () => {
+    vi.useFakeTimers();
+    const caller = replies(waiting, new TypeError("fetch failed"));
+    const outcome = await run(caller);
+    await vi.advanceTimersByTimeAsync(24 * 60_000);
+    expect(outcome()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    expect(outcome()).toEqual(new TypeError("fetch failed"));
+  });
+
+  it("collects a result that finished while the computer slept past the deadline", async () => {
+    vi.useFakeTimers();
+    const caller = replies(waiting, new TypeError("network not up yet"), done);
+    const outcome = await run(caller);
+    vi.setSystemTime(Date.now() + 60 * 60_000);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(outcome()).toEqual(done);
+  });
+
   it.each([999, 60001, 1000.5])(
     "refuses Pending delay %s outside Agar bounds",
     async (retryAfterMs) => {

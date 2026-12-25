@@ -1,5 +1,145 @@
 # @fungi.computer/agar
 
+## 0.52.0
+
+### Minor Changes
+
+- Changes since 0.51.0:
+
+  - fix(hub): name the database when it is what is away
+  - fix(agar): keep a terminal's later error an App error
+  - fix(agar): never make a host's error of what an App's backend throws
+  - fix: word Selling's failed reads for a person
+  - fix(agar): give an App the desktop's own error
+  - fix(agar): keep a page away from the keyboard while the mouse only rests on
+    it
+  - fix(apps): name the true cause in three refusals
+  - fix(grove): call the phone's way back Chats
+  - fix: keep Selling's listings when a next-step read fails
+  - fix(apps): say what happened when an App refuses
+  - fix(tourtois): say who lacks access when a restored editor is refused
+  - fix(grove): show conversations on the phone's way back
+  - fix(agar): open a page in the room its App has left by then
+  - fix(tourtois): name each file hand-off's real cause and replay it
+  - fix(hub): keep the open-a-site cause, and align stop and paused words
+  - fix(agents): say why an Agent was not archived
+  - fix(tourtois): give each refused window request its own cause
+  - fix(billing): name each included credit line and keep the credit rows
+    current
+  - feat(hub): let paying teams go first when the server is full
+  - fix(hub): plain words for failures and styled pages where a person lands
+  - fix(billing): name the cause when an earlier Checkout goes unanswered
+  - fix(billing): say only what is certain when a payment call fails
+  - fix(tourtois): say why the editor's window did not open
+  - fix(billing): list every open grant so the Credit rows add up
+  - fix(errors): a blocked copy or a dropped stream is not a page bug
+  - fix: lead from a forked App to its next step
+  - fix(agar): keep a refused method's words into the App's frame
+  - fix(billing): keep Billing and paid purchases whole when Stripe fails
+  - fix(pages): keep the header on a desktop from before open columns
+  - fix(agar): document the refused method code and its decoder
+  - feat(settings): show a computer being deleted and why it is stuck
+  - fix(tourtois): keep what an App opens in front of a floating window
+  - fix: type and doc the shared owners the two hosts now call
+  - fix(hub): show the person the words an app method refused with
+  - fix(settings): keep a private page's domain where its payer can remove it
+  - fix(tourtois): settle lint and declare the proof bundler
+  - fix(errors): say why a failure happened and whether it was charged
+  - fix(oyster): let a save follow the writer's own unanswered write
+  - fix(billing): keep an older Pro plan cancellable and refuse a wrong price
+  - feat(holder): the holder perk is Pro
+  - fix(agar): carry the starter credit words to computers, apps and chat
+  - fix(hub): keep a member's page through approvals, and say when a chat can't
+  - fix(billing): say when the starter credit ended
+  - fix(agar): show an approval's short notice in the chat again
+  - fix(hub): keep a member's page from an agent others write to
+  - fix(hub): show admins that an Agent's access ended
+  - fix(apps): say what a new person reads in plain words
+  - fix: give oyster and the hub one owner where they behaved differently
+  - fix(inkcap): store macOS screenshot names as they can be typed
+  - fix(inkcap): put focus on Restore, and regenerate the guard's reference
+  - fix(hub): stop calling an unsent invitation sent
+  - fix(marketplace): keep sending seller ids until the new Bazaar Release is
+    live
+  - fix(settings): show Restore only to people who may bring an Agent back
+  - fix(prints): always show the price; a slow video is not a failed video
+  - fix(inkcap): keep unsaved writing across a reload; say why a save can't
+    happen
+  - fix(bazaar): only people who can install see Install
+  - fix(marketplace): keep seller Team ids out of gallery listings
+  - fix(computer): keep a shell and its job until the Computer stops
+  - fix(readmes): drop internal notes and narrow two claims
+  - fix(readmes): commands that work and claims that are true
+  - fix(publisher): keep a comparison of long pages from holding up others
+  - feat(grove): archive and restore Agents from the web
+  - fix(hub): settle the Manage Computers checks and regenerate the docs
+  - fix(caps): say what a form field needs in plain words
+  - feat(pages): let whoever asked for a page keep it to themselves
+  - fix(oyster): let credit decide how much Apps save
+  - fix(shed): ask for Manage Computers before changing a Computer's internet
+  - feat(apps): let an App create a project beside its other calls
+  - fix(agar): let no page win the keyboard by taking it again at once
+  - feat(apps): let an App take in pushes beside its other calls
+  - fix(hub): keep an app on the selling page while it is still listed
+  - feat(apps): fork an app from the desktop and the bazaar
+  - fix(agar): drop old release news from the README
+  - feat(marketplace): change the version and price of a listed app
+  - fix(agar): give the keyboard back wherever a page took it from
+  - feat(settings): buy and turn off Site packs in Billing
+  - feat(hub): connect a model from the chat and go on with the message
+  - fix(agar): keep the keyboard from a page nobody went into
+  - fix(pages): give both pages room while someone compares them
+  - fix(hub): show pages from before versions and forget ended views
+  - feat(settings): add the own-domain panel to Sites
+  - feat(agar): show up to two pages inside an App's own window
+  - feat(hub): open one version of a page to one member's App window
+  - feat(agar): give Apps a typed contract for a Team's pages
+  - fix(settings): keep a slow App behind Settings and tidy four pages
+  - fix(hub): promise more holder credit only when it is due
+  - fix(hub): show holder credit on a Team's own address
+  - fix(settings): show image setup only until it is done
+  - feat(settings): let every Team invite people from its Team page
+  - feat(settings): move Connections into the Settings App
+  - feat(billing): say what a day's usage went to
+  - feat(oyster): answer Channels, model keys and API keys for the Settings App
+  - feat(settings): choose an Agent's model on a host that keeps one per Agent
+  - feat(hub): carry the ownership and leaving changes into the settings app
+  - feat(settings): show an Oyster's own website chats and Discord applications
+  - feat(hub): move model keys into the settings app
+  - feat(hub): let an owner keep pro after cancelling it
+  - fix(settings): open the unpaid invoice that keeps a team from closing
+  - fix(hub): say what holds when a settings window loses an answer
+  - feat(settings): say why a site stopped
+  - feat(hub): move API keys into the settings app
+  - feat(marketplace): take an app off the bazaar and put it back
+  - fix(settings): tell what an invitation or an unpaid invoice needs
+  - feat(hub): move selling into the settings app
+  - feat(oyster): answer the Computers page of the Settings App
+  - feat(hub): move default apps into the settings app
+  - fix(hub): tell a Settings App only what a finished question declares
+  - feat(settings): show Billing in the Settings App
+  - feat(hub): move the team, computers and avatar pages into the settings app
+  - feat(hub): make Settings an App with its own team.settings capability
+  - feat(apps): add installed fork actions to tourtois and bazaar
+  - fix(marketplace): keep an open checkout reachable after its app comes off
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.7.2
+  - @fungi.computer/cairn@0.1.3
+  - @fungi.computer/issues@0.4.3
+  - @fungi.computer/puffball@0.29.0
+  - @fungi.computer/sigils@0.5.0
+  - @fungi.computer/sprite@0.2.7
+  - @fungi.computer/whistle@0.7.1
+
 ## 0.51.0
 
 ### Minor Changes

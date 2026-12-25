@@ -20,13 +20,15 @@ import {
   type AppRegionReply,
 } from "@fungi.computer/puffball/app-method-runtime";
 import {
+  AppMethodFault,
   AppMethodRefusal,
   maxAppMethodRefusalMessage,
   appMethodRefusedReplySchema,
+  unstatedRefusal,
   type AppMethodReply,
 } from "./method-refusal.js";
 
-export { AppMethodRefusal };
+export { AppMethodFault, AppMethodRefusal, unstatedRefusal };
 export { pending, pendingSchema, type Pending } from "./pending.js";
 export type {
   AppRegionEvent,
@@ -81,6 +83,13 @@ export type MethodPolicy = Readonly<{
    * only a read with an empty input.
    */
   firstRead?: true;
+  /**
+   * A write that may run beside the App's reads and its other calls that say so,
+   * instead of alone. The author promises that it saves in one transaction at
+   * the end, which refuses when something it was built on has moved; see "Calls
+   * beside other calls" in the overview.
+   */
+  runsBeside?: true;
   /** What a person reads when this write needs their approval: one short phrase such as "Save a file on your Computer". `description` stays for the Agent. */
   label?: string;
   /** Allow the shared Pending result while this method is still working. */
@@ -192,6 +201,11 @@ export function defineAppMethod<
       throw new Error("An App first read takes no input");
     policy = { ...policy, firstRead: true };
   }
+  if (method.runsBeside === true) {
+    if (method.effect !== "write")
+      throw new Error("Only an App write declares that it runs beside others");
+    policy = { ...policy, runsBeside: true };
+  }
   if (method.label !== undefined) {
     if (!approvalLabelPattern.test(method.label))
       throw new Error(
@@ -291,12 +305,37 @@ function wrongInput(error: z.ZodError): string {
 /** The generated method RPC answers with a typed reply: a handler's
  * {@link AppMethodRefusal} crosses as a refusal, never as an execution failure. */
 async function methodReply(
+  call: Readonly<{
+    app: string | undefined;
+    method: string;
+    caller: AppMethodCallContext;
+  }>,
   run: () => Promise<WhistleJsonValue>,
 ): Promise<AppMethodReply> {
   try {
     return { kind: "ok", value: await run() };
   } catch (error) {
     if (!(error instanceof AppMethodRefusal)) throw error;
+    const detail =
+      error instanceof AppMethodFault
+        ? error.detail
+        : error.unstated
+          ? "refused without a reason"
+          : undefined;
+    if (detail !== undefined) {
+      const { scope } = call.caller;
+      console.error(
+        JSON.stringify({
+          event: "app_method_fault",
+          level: "error",
+          app: call.app,
+          method: call.method,
+          // An Oyster has no Teams; its own name stands in.
+          teamId: scope.kind === "team" ? scope.teamId : scope.tenant,
+          detail,
+        }),
+      );
+    }
     return appMethodRefusedReplySchema.parse({
       kind: "refused",
       code: error.code,
@@ -363,6 +402,8 @@ function withPresentation<Context>(all: AppBackendMethods<Context>) {
 /** Generate the API from the method exports; callers cannot supply a second catalog. */
 export function defineAppBackend<Context = void>(
   options: Readonly<{
+    /** The App's name, as a fault's log line gives it. */
+    app?: string;
     methods: Readonly<Record<string, AppBackendMethod<Context>>>;
     events?: AppBackendDefinition<Context>["events"];
     gills?: readonly (AppBackendGill | AppSurfaceGill)[];
@@ -490,7 +531,7 @@ export function defineAppBackend<Context = void>(
             input: WhistleJsonValue,
             caller: AppMethodCallContext,
           ) {
-            return methodReply(() =>
+            return methodReply({ app: options.app, method: name, caller }, () =>
               definition.call(name, input, this, caller),
             );
           },

@@ -10,7 +10,12 @@ import type { AppMethodCallContext } from "@fungi.computer/puffball/app-method-r
 import { buildAppDeclaration, buildAppApi } from "./backend-declaration.js";
 import { resultRows } from "./method-presentation.js";
 import { describe, expect, expectTypeOf, test, vi } from "vitest";
-import { AppMethodRefusal, type AppMethodReply } from "./method-refusal.js";
+import {
+  AppMethodFault,
+  AppMethodRefusal,
+  unstatedRefusal,
+  type AppMethodReply,
+} from "./method-refusal.js";
 import * as z from "zod";
 import * as Schema from "effect/Schema";
 import { createHash } from "node:crypto";
@@ -365,6 +370,7 @@ describe("typed App backend exports", () => {
   });
   test("a generated method returns an App refusal as a typed reply and keeps faults thrown", async () => {
     const backend = defineAppBackend({
+      app: "removals",
       methods: {
         remove: defineAppMethod({
           input: z.object({ name: z.string() }),
@@ -376,7 +382,15 @@ describe("typed App backend exports", () => {
             if (name === "forked")
               throw new AppMethodRefusal("conflict", "Delete its forks first");
             if (name === "verbose")
-              throw new AppMethodRefusal("invalid", "x".repeat(501));
+              throw new AppMethodRefusal("invalid", "word ".repeat(150));
+            if (name === "silent")
+              throw new AppMethodRefusal("unavailable", "  ");
+            if (name === "ours")
+              throw new AppMethodFault(
+                "unavailable",
+                "the file list couldn't be read",
+                "Invalid file frontier",
+              );
             if (name === "broken") throw new Error("storage fault");
             return { deleted: true as const };
           },
@@ -403,10 +417,47 @@ describe("typed App backend exports", () => {
     await expect(
       instance.remove({ name: "broken" }, memberCaller),
     ).rejects.toThrow("storage fault");
-    // An unbounded App message is a contract defect, never a silent truncation.
+    // Over-long or empty words are still a refusal, never "the App failed".
     await expect(
       instance.remove({ name: "verbose" }, memberCaller),
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({
+      kind: "refused",
+      message: `${"word ".repeat(99)}word\u2026`,
+    });
+    const logged = vi.spyOn(console, "error").mockReturnValue();
+    await expect(
+      instance.remove({ name: "silent" }, memberCaller),
+    ).resolves.toMatchObject({ message: unstatedRefusal });
+    await expect(
+      instance.remove({ name: "ours" }, memberCaller),
+    ).resolves.toMatchObject({
+      message:
+        "Something went wrong on our side, so the file list couldn't be read. Try again.",
+    });
+    const scope = { teamId: memberCaller.scope.teamId };
+    expect(
+      logged.mock.calls.map(([line]) =>
+        z.record(z.string(), z.string()).parse(JSON.parse(String(line))),
+      ),
+    ).toEqual([
+      {
+        event: "app_method_fault",
+        level: "error",
+        app: "removals",
+        method: "remove",
+        ...scope,
+        detail: "refused without a reason",
+      },
+      {
+        event: "app_method_fault",
+        level: "error",
+        app: "removals",
+        method: "remove",
+        ...scope,
+        detail: "Invalid file frontier",
+      },
+    ]);
+    logged.mockRestore();
     // Direct dispatch keeps the App's own refusal for its own routes.
     await expect(
       backend.call("remove", { name: "forked" }, undefined, memberCaller),
@@ -1761,6 +1812,25 @@ describe("a first read", () => {
   test("is carried into the generated API", () => {
     const backend = defineAppBackend({ methods: { open: method() } });
     expect(buildAppApi(backend).methods.open.firstRead).toBe(true);
+  });
+
+  test("a write's promise to run beside others reaches the API, and only a write makes it", () => {
+    const create = (effect: "read" | "write" | "external") =>
+      defineAppMethod({
+        description: "Create",
+        effect,
+        requires: [],
+        input: z.strictObject({}),
+        output: z.object({}),
+        runsBeside: true,
+        handler: () => ({}),
+      });
+    const api = buildAppApi(
+      defineAppBackend({ methods: { create: create("write") } }),
+    );
+    expect(api.methods.create.runsBeside).toBe(true);
+    for (const effect of ["read", "external"] as const)
+      expect(() => create(effect)).toThrow(/Only an App write/u);
   });
 
   test("is one method, a read, with an empty input", () => {

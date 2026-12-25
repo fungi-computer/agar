@@ -193,6 +193,10 @@ export const appComputerPlainRefusalSchema = /* @__PURE__ */ z.lazy(() =>
   ]),
 );
 
+/** Why Start is refused while our own database can't be reached. */
+export const startWithoutDatabaseMessage =
+  "We can't reach our database right now, so this Computer can't start. Nothing is lost. Try again in a moment.";
+
 /**
  * What every surface says when the Computer did not answer and nothing more is
  * known. Retrying later is the right answer, so it never advises reloading.
@@ -265,6 +269,19 @@ export function computerRefusalMessage(
 ): string {
   return computerRefusalCopy[code](ref);
 }
+
+/**
+ * How the stop reason of a Computer put to sleep for a paying Team's start
+ * begins. Its owner did nothing wrong, so surfaces show it as news, not a fault.
+ */
+export const computerMadeRoomNotice =
+  "a paying Team needed the room on its full server, so it was put to sleep.";
+
+/** The close reason of a terminal or SSH session ended to make that room. */
+export const computerMadeRoomSessionLine =
+  "A paying Team needed the room on this server. Your Workspace is saved.";
+/** The close code that carries it: a client shows the line and does not reconnect. */
+export const computerMadeRoomCloseCode = 4409;
 
 /**
  * What a start queued behind a full host tells its owner, in one plain line:

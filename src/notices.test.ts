@@ -262,6 +262,21 @@ describe("messageNotice", () => {
     expect(notice.title.endsWith("…")).toBe(true);
     expect(notice.cause).toBe(`${"a".repeat(11)} ${"b".repeat(50)}`);
   });
+
+  it("keeps a long path that follows one short word", () => {
+    const notice = messageNotice(`See ${"x".repeat(200)}`);
+    expect(notice.title).toBe(`See ${"x".repeat(115)}\u2026`);
+    expect(notice.cause).toBe("x".repeat(85));
+  });
+
+  it("cuts a long sentence between words, never inside one", () => {
+    const sentence =
+      "Grove isn't allowed to archive Agents because the App was never approved for it. A Team owner or admin can allow it in the App's permissions.";
+    const notice = messageNotice(sentence);
+    const head = notice.title.slice(0, -1);
+    expect(sentence.startsWith(`${head} `)).toBe(true);
+    expect(`${head} ${notice.cause ?? ""}`).toBe(sentence);
+  });
 });
 
 describe("typedFailureNotice", () => {
@@ -290,7 +305,7 @@ describe("typedFailureNotice", () => {
     ).toEqual({
       tone: "error",
       title: "Couldn't save a: b.ts",
-      cause: "Something went wrong on our side. Try again.",
+      cause: "We don't know why. Try again.",
     });
   });
 });

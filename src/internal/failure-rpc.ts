@@ -7,6 +7,7 @@ import {
   appErrorData,
   toAppError,
   isHostOwnedReason,
+  refusalWordsSchema,
   type AppFailureWire,
 } from "./failure-core.js";
 
@@ -79,6 +80,16 @@ export function restoreAppError(cause: unknown): AppError | undefined {
   if (!(cause instanceof Error)) return undefined;
   const parsed = nativeAppErrorSchema().safeParse(cause);
   if (!parsed.success) return undefined;
+  // An App method's refusal is its words, which the failure record has no
+  // field for: keep the message and state no reason, so it is described by it.
+  if (parsed.data.code === "METHOD_REFUSED") {
+    const words = refusalWordsSchema.safeParse(cause.message);
+    if (words.success)
+      return new AppError(words.data, {
+        code: "METHOD_REFUSED",
+        retryable: parsed.data.retryable,
+      });
+  }
   const value = new AppError("Owned App failure", parsed.data);
   return toAppError(appErrorData(value));
 }

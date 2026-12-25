@@ -342,6 +342,17 @@ The longest action label.
 
 ---
 
+### FILE\_HANDOFF\_NOTICE\_KEY
+
+```ts
+const FILE_HANDOFF_NOTICE_KEY: "file-handoff" = "file-handoff";
+```
+
+The key of an App's "the file could not be opened" notice. The desktop clears it
+from the App that asked once that App's file does open.
+
+---
+
 ### NOTICE\_HISTORY\_MAX
 
 ```ts

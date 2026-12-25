@@ -96,6 +96,17 @@ The host-only shell port; never expose it as an App RPC capability.
 
 ## Variables
 
+### appBackendCallMaxBytes
+
+```ts
+const appBackendCallMaxBytes: number;
+```
+
+The most one App backend call may send, and answer with. Both hosts refuse above
+it, so an App that works on one works on the other.
+
+---
+
 ### appIntentSchema
 
 ```ts

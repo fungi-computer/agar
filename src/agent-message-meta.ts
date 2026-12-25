@@ -162,6 +162,11 @@ export const FungiMessageMetaSchema = z.strictObject({
    * data meant for the model. Only the host writes it, never a sender.
    */
   notice: z.string().min(1).max(4_000).exactOptional(),
+  /**
+   * The host worded this line, whoever its author names: the member who
+   * approved something did not write its outcome. Only the host sets it.
+   */
+  hostWorded: z.literal(true).exactOptional(),
   /** The original outside request survives changes of Agent and Session. */
   workOrigin: FungiWorkOriginSchema.exactOptional(),
   /** Original caller identity when the host translates its request into an owner key. */
@@ -270,8 +275,12 @@ export function mergeWorkMetadata(
   )
     return undefined;
   const merged: FungiMessageMeta = { ...base };
-  // A notice words one line; the work that line causes is not that line.
-  delete merged.notice;
+  // Both speak of one line. A line that continues earlier work is still that
+  // line; running work that it joins is not, nor is work named by nobody.
+  if (first === undefined || kind === "steer") {
+    delete merged.notice;
+    delete merged.hostWorded;
+  }
   if (delegation !== undefined) merged.delegation = delegation;
   if (unknown)
     merged.workOrigin =
@@ -289,6 +298,18 @@ export function messageAuthor(
 ): FungiAuthor | undefined {
   const parsed = FungiMessageMetaSchema.safeParse(meta);
   return parsed.success ? parsed.data.author : undefined;
+}
+
+/**
+ * Whose words a line brings into its Session, by author key: null when the host
+ * worded it, "unknown" when its metadata names nobody.
+ */
+export function messageWriter(
+  meta: MessageMetaValue | undefined,
+): string | null {
+  const parsed = FungiMessageMetaSchema.safeParse(meta);
+  if (!parsed.success || parsed.data.author === undefined) return "unknown";
+  return parsed.data.hostWorded === true ? null : authorKey(parsed.data.author);
 }
 
 /** What people read in place of a host update's text; none for other lines. */

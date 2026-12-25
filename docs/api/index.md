@@ -79,6 +79,7 @@ readonly code:
   | "INVALID_ARGUMENT"
   | "MEDIA_PROVIDER_FAILURE"
   | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+  | "METHOD_REFUSED"
   | "PROTOCOL"
   | "SAFETY_FILTER_REFUSED"
   | "SELECTION_CHANGED"
@@ -131,6 +132,7 @@ readonly reason:
   | "starting"
   | "permissions_updating"
   | "git_unavailable"
+  | "database_unavailable"
   | "request_too_large"
   | "not_offered"
   | "internal"
@@ -141,6 +143,7 @@ readonly reason:
   | "app_rail_unconfigured"
   | "app_call_target_unavailable"
   | "app_call_target_ambiguous"
+  | "app_hand_off_refused"
   | "host_unsupported"
   | "app_configuration_failed"
   | "capability_denied"
@@ -160,6 +163,7 @@ readonly reason:
   | "invalid_argument"
   | "media_provider_failure"
   | "media_provider_failure_uncharged"
+  | "method_refused"
   | "protocol"
   | "safety_filter_refused"
   | "selection_changed"
@@ -187,6 +191,7 @@ readonly reason:
   | "bazaar_listing_changed"
   | "bazaar_subscription_exists"
   | "bazaar_checkout_open"
+  | "bazaar_checkout_unconfirmed"
   | "bazaar_payment_checking"
   | "bazaar_seller_not_ready"
   | "bazaar_payment_unavailable"
@@ -201,6 +206,9 @@ readonly reason:
   | "media_spending_unrecorded"
   | "media_billing_unavailable"
   | "media_output_unusable"
+  | "media_output_uncharged"
+  | "media_refused_uncharged"
+  | "media_refused_maybe_charged"
   | "media_output_unretained"
   | "media_operation_unresolved"
   | "media_in_progress"
@@ -361,6 +369,30 @@ session operations this App is permitted to perform on it.
 
 ---
 
+### AppAgentArchiveInput
+
+```ts
+type AppAgentArchiveInput = Readonly<
+  Schema.Schema.Type<typeof appAgentArchiveInputSchema>
+>;
+```
+
+The Agent to archive or restore.
+
+---
+
+### AppAgentArchiveResult
+
+```ts
+type AppAgentArchiveResult = Schema.Schema.Type<
+  typeof appAgentArchiveResultSchema
+>;
+```
+
+What an archive or restore did, or why it changed nothing.
+
+---
+
 ### AppAgentCreateInput
 
 ```ts
@@ -451,6 +483,18 @@ List the Agents visible to this App in the directory.
 
 `Promise`\<readonly `object`[]\>
 
+##### archived()?
+
+```ts
+optional archived(): Promise<readonly object[] | null>;
+```
+
+The archived Agents; null from a host released without them.
+
+###### Returns
+
+`Promise`\<readonly `object`[] \| `null`\>
+
 ---
 
 ### AppAgentCreateHandle
@@ -491,6 +535,7 @@ create(input): Promise<{
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
+  mayArchive?: boolean;
 }>;
 ```
 
@@ -513,7 +558,7 @@ Create a new Agent with the given name and request id.
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
 (`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; \}\>
+`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
 
 ##### computers()
 
@@ -552,6 +597,80 @@ Attach one offered Computer, returning its current name for Home selection.
 
 `Promise`\<\{ `computerId`: `string`; `name`: `string`; `createdAt`: `number`;
 \}\>
+
+##### archive()?
+
+```ts
+optional archive(input): Promise<
+  | {
+  settled: boolean;
+}
+  | {
+  refused:   | "gone"
+     | "not_allowed"
+     | "working"
+     | "waiting"
+     | "self"
+     | "unreadable"
+     | "archived"
+     | "app_not_approved"
+     | "signed_out"
+     | "team_suspended";
+}
+| null>;
+```
+
+Archive an idle Agent; null from a host released without it.
+
+###### Parameters
+
+| Parameter | Type                                            |
+| --------- | ----------------------------------------------- |
+| `input`   | [`AppAgentArchiveInput`](#appagentarchiveinput) |
+
+###### Returns
+
+`Promise`\< \| \{ `settled`: `boolean`; \} \| \{ `refused`: \| `"gone"` \|
+`"not_allowed"` \| `"working"` \| `"waiting"` \| `"self"` \| `"unreadable"` \|
+`"archived"` \| `"app_not_approved"` \| `"signed_out"` \| `"team_suspended"`; \}
+\| `null`\>
+
+##### restore()?
+
+```ts
+optional restore(input): Promise<
+  | {
+  settled: boolean;
+}
+  | {
+  refused:   | "gone"
+     | "not_allowed"
+     | "working"
+     | "waiting"
+     | "self"
+     | "unreadable"
+     | "archived"
+     | "app_not_approved"
+     | "signed_out"
+     | "team_suspended";
+}
+| null>;
+```
+
+Restore an archived Agent; null from a host released without it.
+
+###### Parameters
+
+| Parameter | Type                                            |
+| --------- | ----------------------------------------------- |
+| `input`   | [`AppAgentArchiveInput`](#appagentarchiveinput) |
+
+###### Returns
+
+`Promise`\< \| \{ `settled`: `boolean`; \} \| \{ `refused`: \| `"gone"` \|
+`"not_allowed"` \| `"working"` \| `"waiting"` \| `"self"` \| `"unreadable"` \|
+`"archived"` \| `"app_not_approved"` \| `"signed_out"` \| `"team_suspended"`; \}
+\| `null`\>
 
 ---
 
@@ -626,6 +745,7 @@ rename(input): Promise<{
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
+  mayArchive?: boolean;
 }>;
 ```
 
@@ -648,7 +768,7 @@ Rename an existing Agent and return its updated record.
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
 (`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; \}\>
+`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
 
 ---
 
@@ -778,6 +898,7 @@ setAvatar(input): Promise<{
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
+  mayArchive?: boolean;
 }>;
 ```
 
@@ -800,7 +921,7 @@ Set an existing Agent's avatar and return its updated record.
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
 `"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
 (`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; \}\>
+`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
 
 ---
 
@@ -3144,6 +3265,7 @@ type AppHeaderCommand = Readonly<{
   statusTone?: "neutral" | "info" | "warning" | "success" | "error";
   tone?: "destructive";
   disabled?: boolean;
+  expanded?: boolean;
   hint?: string;
 }>;
 ```
@@ -3452,6 +3574,7 @@ const FungiMessageMetaSchema: ZodObject<{
      name: ZodString;
   }, $strict>], "kind">>>;
   notice: ZodExactOptional<ZodString>;
+  hostWorded: ZodExactOptional<ZodLiteral<true>>;
   workOrigin: ZodExactOptional<ZodDiscriminatedUnion<[ZodObject<{
      kind: ZodLiteral<"outside">;
      sources: ZodArray<ZodObject<{
@@ -3673,6 +3796,7 @@ const appAgentSchema: Struct<{
     Literals<readonly ["agent.read", "agent.send", "agent.manage"]>
   >;
   undeletableSessionIds: optionalKey<$Array<String>>;
+  mayArchive: optionalKey<Boolean>;
 }>;
 ```
 
@@ -3680,6 +3804,56 @@ Validates the wire shape of an Agent record: its id, display name, avatar, and
 which session operations (read, send, manage) this App may perform on it. Every
 Agent has an avatar: the one its owner chose, else Sprite's
 `seededAvatar(agentId)`. Conversations carry none of their own.
+
+---
+
+### appAgentArchiveInputSchema
+
+```ts
+const appAgentArchiveInputSchema: Struct<{
+  agentId: String;
+}>;
+```
+
+Validates which Agent to archive or restore.
+
+---
+
+### appAgentArchiveResultSchema
+
+```ts
+const appAgentArchiveResultSchema: Union<
+  readonly [
+    Struct<{
+      settled: Boolean;
+    }>,
+    Struct<{
+      refused: Literals<
+        readonly [
+          "working",
+          "waiting",
+          "not_allowed",
+          "gone",
+          "self",
+          "unreadable",
+          "archived",
+          "app_not_approved",
+          "signed_out",
+          "team_suspended",
+        ]
+      >;
+    }>,
+  ]
+>;
+```
+
+What an archive or restore did. It took effect, where `settled` is false while
+the host still brings its Agent lists and the Agent's schedules up to date; or
+it was refused and changed nothing, for the reason it names: the Agent is
+`working`, `waiting` for work it gave another Agent, `gone`, already `archived`,
+asking about itself (`self`), or could not be checked (`unreadable`); this
+person is `not_allowed` or `signed_out`; the App is not approved for it
+(`app_not_approved`); or the Team is suspended.
 
 ---
 
@@ -3763,12 +3937,12 @@ Capability to list the Agents visible to this App in read-only form.
 const agentManage: CapabilityContract<
   Pick<
     AppAgentDirectoryHandle,
-    "create" | "computers" | "attachComputer" | "open"
+    "create" | "computers" | "attachComputer" | "open" | "archive" | "restore"
   >
 >;
 ```
 
-Capability to create Agents, attach Computers and open transports to them.
+Capability to create and archive Agents, attach Computers and open transports.
 
 ---
 
@@ -4617,10 +4791,10 @@ const mediaGenerationFailureSchema: ZodObject<{
      billing: "billing";
      provider: "provider";
      operation: "operation";
+     settings: "settings";
      artifact: "artifact";
      admission: "admission";
      generation-authorization: "generation-authorization";
-     settings: "settings";
      estimate: "estimate";
      normalization: "normalization";
      destination-authorization: "destination-authorization";
@@ -4706,6 +4880,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "capacity"
      | "permissions_updating"
      | "git_unavailable"
+     | "database_unavailable"
      | "request_too_large"
      | "not_offered"
      | "internal"
@@ -4716,6 +4891,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "app_rail_unconfigured"
      | "app_call_target_unavailable"
      | "app_call_target_ambiguous"
+     | "app_hand_off_refused"
      | "host_unsupported"
      | "app_configuration_failed"
      | "capability_denied"
@@ -4735,6 +4911,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "invalid_argument"
      | "media_provider_failure"
      | "media_provider_failure_uncharged"
+     | "method_refused"
      | "protocol"
      | "safety_filter_refused"
      | "selection_changed"
@@ -4763,6 +4940,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "bazaar_listing_changed"
      | "bazaar_subscription_exists"
      | "bazaar_checkout_open"
+     | "bazaar_checkout_unconfirmed"
      | "bazaar_payment_checking"
      | "bazaar_seller_not_ready"
      | "bazaar_payment_unavailable"
@@ -4777,6 +4955,9 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "media_spending_unrecorded"
      | "media_billing_unavailable"
      | "media_output_unusable"
+     | "media_output_uncharged"
+     | "media_refused_uncharged"
+     | "media_refused_maybe_charged"
      | "media_output_unretained"
      | "media_operation_unresolved"
      | "media_in_progress"
@@ -4800,6 +4981,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "capacity"
      | "permissions_updating"
      | "git_unavailable"
+     | "database_unavailable"
      | "request_too_large"
      | "not_offered"
      | "internal"
@@ -4810,6 +4992,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "app_rail_unconfigured"
      | "app_call_target_unavailable"
      | "app_call_target_ambiguous"
+     | "app_hand_off_refused"
      | "host_unsupported"
      | "app_configuration_failed"
      | "capability_denied"
@@ -4829,6 +5012,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "invalid_argument"
      | "media_provider_failure"
      | "media_provider_failure_uncharged"
+     | "method_refused"
      | "protocol"
      | "safety_filter_refused"
      | "selection_changed"
@@ -4857,6 +5041,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "bazaar_listing_changed"
      | "bazaar_subscription_exists"
      | "bazaar_checkout_open"
+     | "bazaar_checkout_unconfirmed"
      | "bazaar_payment_checking"
      | "bazaar_seller_not_ready"
      | "bazaar_payment_unavailable"
@@ -4871,6 +5056,9 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "media_spending_unrecorded"
      | "media_billing_unavailable"
      | "media_output_unusable"
+     | "media_output_uncharged"
+     | "media_refused_uncharged"
+     | "media_refused_maybe_charged"
      | "media_output_unretained"
      | "media_operation_unresolved"
      | "media_in_progress"
@@ -5437,6 +5625,7 @@ function renameAppAgent(
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
+  mayArchive?: boolean;
 }>;
 ```
 
@@ -5458,7 +5647,7 @@ Rename an Agent through the host-granted owner-only capability.
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
 (`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; \}\>
+`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
 
 ---
 
@@ -5581,6 +5770,7 @@ function setAppAgentAvatar(
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
+  mayArchive?: boolean;
 }>;
 ```
 
@@ -5602,7 +5792,7 @@ Change an Agent's avatar through the host-granted owner-only capability.
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
 (`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; \}\>
+`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
 
 ---
 
@@ -5753,6 +5943,7 @@ function createAppAgent(
   };
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
+  mayArchive?: boolean;
 }>;
 ```
 
@@ -5774,7 +5965,115 @@ Create an Agent through the Team directory selected by the host.
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
 `"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
 (`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; \}\>
+`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
+
+---
+
+### archiveAppAgent()
+
+```ts
+function archiveAppAgent(
+  capabilities,
+  input,
+): Promise<
+  | {
+      settled: boolean;
+    }
+  | {
+      refused:
+        | "gone"
+        | "not_allowed"
+        | "working"
+        | "waiting"
+        | "self"
+        | "unreadable"
+        | "archived"
+        | "app_not_approved"
+        | "signed_out"
+        | "team_suspended";
+    }
+>;
+```
+
+Archive an idle Agent. Its chats and files stay; its schedules pause.
+
+#### Parameters
+
+| Parameter      | Type                                            |
+| -------------- | ----------------------------------------------- |
+| `capabilities` | [`CapabilityDirectory`](#capabilitydirectory)   |
+| `input`        | [`AppAgentArchiveInput`](#appagentarchiveinput) |
+
+#### Returns
+
+`Promise`\< \| \{ `settled`: `boolean`; \} \| \{ `refused`: \| `"gone"` \|
+`"not_allowed"` \| `"working"` \| `"waiting"` \| `"self"` \| `"unreadable"` \|
+`"archived"` \| `"app_not_approved"` \| `"signed_out"` \| `"team_suspended"`;
+\}\>
+
+---
+
+### restoreAppAgent()
+
+```ts
+function restoreAppAgent(
+  capabilities,
+  input,
+): Promise<
+  | {
+      settled: boolean;
+    }
+  | {
+      refused:
+        | "gone"
+        | "not_allowed"
+        | "working"
+        | "waiting"
+        | "self"
+        | "unreadable"
+        | "archived"
+        | "app_not_approved"
+        | "signed_out"
+        | "team_suspended";
+    }
+>;
+```
+
+Restore an archived Agent and the schedules that archiving paused.
+
+#### Parameters
+
+| Parameter      | Type                                            |
+| -------------- | ----------------------------------------------- |
+| `capabilities` | [`CapabilityDirectory`](#capabilitydirectory)   |
+| `input`        | [`AppAgentArchiveInput`](#appagentarchiveinput) |
+
+#### Returns
+
+`Promise`\< \| \{ `settled`: `boolean`; \} \| \{ `refused`: \| `"gone"` \|
+`"not_allowed"` \| `"working"` \| `"waiting"` \| `"self"` \| `"unreadable"` \|
+`"archived"` \| `"app_not_approved"` \| `"signed_out"` \| `"team_suspended"`;
+\}\>
+
+---
+
+### listArchivedAppAgents()
+
+```ts
+function listArchivedAppAgents(capabilities): Promise<readonly object[]>;
+```
+
+The archived Agents this App may see; other lists leave them out.
+
+#### Parameters
+
+| Parameter      | Type                                          |
+| -------------- | --------------------------------------------- |
+| `capabilities` | [`CapabilityDirectory`](#capabilitydirectory) |
+
+#### Returns
+
+`Promise`\<readonly `object`[]\>
 
 ---
 
@@ -6060,6 +6359,18 @@ latest copy of the report, so a stale shell cannot reach the App.
 ### readAppFailure
 
 Re-exports [readAppFailure](errors.md#readappfailure)
+
+---
+
+### readHostRefusal
+
+Re-exports [readHostRefusal](errors.md#readhostrefusal)
+
+---
+
+### sessionEndedMessage
+
+Re-exports [sessionEndedMessage](errors.md#sessionendedmessage)
 
 ---
 

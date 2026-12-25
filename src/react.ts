@@ -90,6 +90,23 @@ export function useWindowStatus(
   );
 }
 
+/**
+ * Ask before the page is reloaded or closed while `unsaved` is true. The
+ * browser words the question; nothing is saved here.
+ */
+export function useUnsavedPageGuard(unsaved: boolean): void {
+  useEffect(() => {
+    if (!unsaved) return;
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => {
+      window.removeEventListener("beforeunload", ask);
+    };
+  }, [unsaved]);
+}
+
 /** Read the host's notice center: toasts to show, history, unread state. */
 export function useNoticeFeed(center: NoticeCenter): NoticeSnapshot {
   return useSyncExternalStore(

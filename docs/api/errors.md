@@ -103,6 +103,7 @@ readonly code:
   | "INVALID_ARGUMENT"
   | "MEDIA_PROVIDER_FAILURE"
   | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+  | "METHOD_REFUSED"
   | "PROTOCOL"
   | "SAFETY_FILTER_REFUSED"
   | "SELECTION_CHANGED"
@@ -167,6 +168,7 @@ readonly reason:
   | "starting"
   | "permissions_updating"
   | "git_unavailable"
+  | "database_unavailable"
   | "request_too_large"
   | "not_offered"
   | "internal"
@@ -177,6 +179,7 @@ readonly reason:
   | "app_rail_unconfigured"
   | "app_call_target_unavailable"
   | "app_call_target_ambiguous"
+  | "app_hand_off_refused"
   | "host_unsupported"
   | "app_configuration_failed"
   | "capability_denied"
@@ -196,6 +199,7 @@ readonly reason:
   | "invalid_argument"
   | "media_provider_failure"
   | "media_provider_failure_uncharged"
+  | "method_refused"
   | "protocol"
   | "safety_filter_refused"
   | "selection_changed"
@@ -223,6 +227,7 @@ readonly reason:
   | "bazaar_listing_changed"
   | "bazaar_subscription_exists"
   | "bazaar_checkout_open"
+  | "bazaar_checkout_unconfirmed"
   | "bazaar_payment_checking"
   | "bazaar_seller_not_ready"
   | "bazaar_payment_unavailable"
@@ -237,6 +242,9 @@ readonly reason:
   | "media_spending_unrecorded"
   | "media_billing_unavailable"
   | "media_output_unusable"
+  | "media_output_uncharged"
+  | "media_refused_uncharged"
+  | "media_refused_maybe_charged"
   | "media_output_unretained"
   | "media_operation_unresolved"
   | "media_in_progress"
@@ -393,6 +401,7 @@ readonly code:
   | "INVALID_ARGUMENT"
   | "MEDIA_PROVIDER_FAILURE"
   | "MEDIA_PROVIDER_FAILURE_UNCHARGED"
+  | "METHOD_REFUSED"
   | "PROTOCOL"
   | "SAFETY_FILTER_REFUSED"
   | "SELECTION_CHANGED"
@@ -457,6 +466,7 @@ readonly reason:
   | "starting"
   | "permissions_updating"
   | "git_unavailable"
+  | "database_unavailable"
   | "request_too_large"
   | "not_offered"
   | "internal"
@@ -467,6 +477,7 @@ readonly reason:
   | "app_rail_unconfigured"
   | "app_call_target_unavailable"
   | "app_call_target_ambiguous"
+  | "app_hand_off_refused"
   | "host_unsupported"
   | "app_configuration_failed"
   | "capability_denied"
@@ -486,6 +497,7 @@ readonly reason:
   | "invalid_argument"
   | "media_provider_failure"
   | "media_provider_failure_uncharged"
+  | "method_refused"
   | "protocol"
   | "safety_filter_refused"
   | "selection_changed"
@@ -513,6 +525,7 @@ readonly reason:
   | "bazaar_listing_changed"
   | "bazaar_subscription_exists"
   | "bazaar_checkout_open"
+  | "bazaar_checkout_unconfirmed"
   | "bazaar_payment_checking"
   | "bazaar_seller_not_ready"
   | "bazaar_payment_unavailable"
@@ -527,6 +540,9 @@ readonly reason:
   | "media_spending_unrecorded"
   | "media_billing_unavailable"
   | "media_output_unusable"
+  | "media_output_uncharged"
+  | "media_refused_uncharged"
+  | "media_refused_maybe_charged"
   | "media_output_unretained"
   | "media_operation_unresolved"
   | "media_in_progress"
@@ -753,6 +769,17 @@ without transforms, coercions or an unchecked type assertion.
 
 ---
 
+### sessionEndedMessage
+
+```ts
+const sessionEndedMessage: "Your session has ended. Reload this page and sign in again." =
+  "Your session has ended. Reload this page and sign in again.";
+```
+
+An App stays open after its session ends; its next request finds out.
+
+---
+
 ### appErrorCodes
 
 ```ts
@@ -780,6 +807,7 @@ const appErrorCodes: readonly [
   "INVALID_ARGUMENT",
   "MEDIA_PROVIDER_FAILURE",
   "MEDIA_PROVIDER_FAILURE_UNCHARGED",
+  "METHOD_REFUSED",
   "PROTOCOL",
   "SAFETY_FILTER_REFUSED",
   "SELECTION_CHANGED",
@@ -907,9 +935,8 @@ function failureCause(cause, reference?): string;
 One phrase naming why a failed call failed, for a toast, without a final period
 so a caller can punctuate once. An App error states its cause through
 [describeAppError](#describeapperror); a
-[NetworkRequestError](#networkrequesterror) says the connection failed; any
-other thrown Error states its own message (our own code wrote it), capped;
-anything else says no reason was given.
+[NetworkRequestError](#networkrequesterror) says the connection failed; a plain
+`Error` states its own message, capped.
 
 #### Parameters
 
@@ -990,6 +1017,26 @@ unknown failure takes the generic line. No trailing period.
 
 ---
 
+### readAppMethodRefusal()
+
+```ts
+function readAppMethodRefusal(response): Promise<AppError | undefined>;
+```
+
+The App's refusal a failed response states, leaving its body unread.
+
+#### Parameters
+
+| Parameter  | Type       |
+| ---------- | ---------- |
+| `response` | `Response` |
+
+#### Returns
+
+`Promise`\<[`AppError`](index.md#apperror) \| `undefined`\>
+
+---
+
 ### readAppFailure()
 
 ```ts
@@ -1007,6 +1054,33 @@ into an App failure: callers do not word it themselves.
 | Parameter  | Type       |
 | ---------- | ---------- |
 | `response` | `Response` |
+
+#### Returns
+
+`Promise`\<[`AppError`](index.md#apperror)\>
+
+---
+
+### readHostRefusal()
+
+```ts
+function readHostRefusal(response, host, unstated?): Promise<AppError>;
+```
+
+What a refused host response means to the App page that asked, when the surface
+has no typed body of its own for it. A refusal that states its reason keeps it;
+a bare 401 is an ended session and a bare 403 is a missing permission.
+`unstated` words what only one host answers without a reason; whatever is left
+states none and is our bug, reported under a fresh ref. Never a code-only host
+failure.
+
+#### Parameters
+
+| Parameter   | Type                                                                   |
+| ----------- | ---------------------------------------------------------------------- |
+| `response`  | `Response`                                                             |
+| `host`      | `"The Hub"` \| `"Oyster"`                                              |
+| `unstated?` | (`status`, `stated`) => [`AppError`](index.md#apperror) \| `undefined` |
 
 #### Returns
 
@@ -1050,11 +1124,11 @@ prerequisites, so they can accompany a non-retryable operation.
 
 #### Parameters
 
-| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Default value |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `undefined`   |
-| `overrides?` | `Partial`\<`Record`\< \| `"APP_CONFIGURATION_FAILED"` \| `"APP_STORAGE_FULL"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DELIVERY_PENDING"` \| `"DELIVERY_REFUSED"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_EXISTS"` \| `"FILE_NOT_FOUND"` \| `"FILE_READ_ONLY"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_UNRESPONSIVE"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_STORAGE_FULL"` \| `"COMPUTER_MACHINE_UNREACHABLE"` \| `"COMPUTER_REFUSED"` \| `"PROCESS_REQUEST_ID_REQUIRED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> | `undefined`   |
-| `reference?` | `"inline"` \| `"separate"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `"inline"`    |
+| Parameter    | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Default value |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| `cause`      | `unknown`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `undefined`   |
+| `overrides?` | `Partial`\<`Record`\< \| `"APP_CONFIGURATION_FAILED"` \| `"APP_STORAGE_FULL"` \| `"CANCELLED"` \| `"CAPABILITY_DENIED"` \| `"CAPABILITY_REVOKED"` \| `"COMMAND_NOT_DECLARED"` \| `"CONFLICT"` \| `"DAILY_LIMIT_REACHED"` \| `"DELIVERY_PENDING"` \| `"DELIVERY_REFUSED"` \| `"DESKTOP_OBSERVATION_LIMIT_REACHED"` \| `"DISCONNECTED"` \| `"FILE_EXISTS"` \| `"FILE_NOT_FOUND"` \| `"FILE_READ_ONLY"` \| `"FILE_TOO_LARGE"` \| `"HOST_FAILURE"` \| `"HOST_UNSUPPORTED"` \| `"IDENTITY"` \| `"INSUFFICIENT_CREDIT"` \| `"INVALID_ARGUMENT"` \| `"MEDIA_PROVIDER_FAILURE"` \| `"MEDIA_PROVIDER_FAILURE_UNCHARGED"` \| `"METHOD_REFUSED"` \| `"PROTOCOL"` \| `"SAFETY_FILTER_REFUSED"` \| `"SELECTION_CHANGED"` \| `"SETUP_REQUIRED"` \| `"TIMEOUT"` \| `"BILLING_ACCESS_DENIED"` \| `"COMPUTER_BUSY"` \| `"COMPUTER_UNRESPONSIVE"` \| `"COMPUTER_SAVE_FAILED"` \| `"COMPUTER_STOP_FAILED"` \| `"COMPUTER_STORAGE_FULL"` \| `"COMPUTER_MACHINE_UNREACHABLE"` \| `"COMPUTER_REFUSED"` \| `"PROCESS_REQUEST_ID_REQUIRED"`, `Readonly`\<\{ `title`: `string`; `message`: `string`; \}\>\>\> | `undefined`   |
+| `reference?` | `"inline"` \| `"separate"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `"inline"`    |
 
 #### Returns
 

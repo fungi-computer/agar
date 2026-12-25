@@ -113,12 +113,16 @@ export {
   type AppFailureWhere,
 } from "./failure.js";
 export {
+  AppMethodFault,
   AppMethodRefusal,
   appMethodRefusalCodes,
   appMethodRefusalStatus,
+  appMethodDeclineSchema,
+  decodeAppMethodDeclineBody,
   appMethodRefusedReplySchema,
   appMethodReplySchema,
   maxAppMethodRefusalMessage,
+  unstatedRefusal,
   type AppMethodRefusalCode,
   type AppMethodRefusedReply,
   type AppMethodReply,

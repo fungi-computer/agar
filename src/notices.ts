@@ -64,6 +64,12 @@ const referenceOwnerSchema = Schema.Struct({
 
 type NoticeDraft = { -readonly [K in keyof NoticeInput]: NoticeInput[K] };
 
+/**
+ * The key of an App's "the file could not be opened" notice. The desktop clears
+ * it from the App that asked once that App's file does open.
+ */
+export const FILE_HANDOFF_NOTICE_KEY = "file-handoff";
+
 /** What a builder may add to a notice it makes. */
 export type NoticeExtra = Readonly<{
   key?: string;
@@ -133,9 +139,17 @@ export function typedFailureNotice(
   );
 }
 
+/** Where to cut a text over `max`: between words, unless that loses half. */
+function cutBefore(text: string, max: number): number {
+  const space = text.lastIndexOf(" ", max - 1);
+  return space > max / 2 ? space : max - 1;
+}
+
 /** Shorten to a bound with an ellipsis. */
 function within(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+  return text.length <= max
+    ? text
+    : `${text.slice(0, cutBefore(text, max)).trimEnd()}…`;
 }
 
 /**
@@ -155,7 +169,7 @@ export function messageNotice(
     tone,
     title: within(message, NOTICE_TITLE_MAX),
   };
-  const rest = message.slice(NOTICE_TITLE_MAX - 1).trim();
+  const rest = message.slice(cutBefore(message, NOTICE_TITLE_MAX)).trim();
   if (rest !== "") draft.cause = within(rest, NOTICE_CAUSE_MAX);
   return finish(draft, extra);
 }

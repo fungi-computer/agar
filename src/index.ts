@@ -50,6 +50,11 @@ export {
   appAgentStopInputSchema,
   stopAppAgentTree,
   createAppAgent,
+  archiveAppAgent,
+  restoreAppAgent,
+  listArchivedAppAgents,
+  appAgentArchiveInputSchema,
+  appAgentArchiveResultSchema,
   renameAppAgent,
   setAppAgentAvatar,
   appAgentAvatarInputSchema,
@@ -67,6 +72,8 @@ export {
 } from "./agents.js";
 export type {
   AppAgent,
+  AppAgentArchiveInput,
+  AppAgentArchiveResult,
   AppAgentInstructions,
   AppAgentInstructionsHandle,
   AppAgentInstructionsSetInput,
@@ -142,7 +149,12 @@ export type {
   AppConnectMessage,
   AppReadyMessage,
 } from "./internal/protocol.js";
-export { AppError, readAppFailure } from "./errors.js";
+export {
+  AppError,
+  readAppFailure,
+  readHostRefusal,
+  sessionEndedMessage,
+} from "./errors.js";
 export {
   appDeliveryPendingSchema,
   appDeliveryRefusedSchema,

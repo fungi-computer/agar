@@ -29,6 +29,7 @@ import {
   toAppError,
 } from "./internal/failure-core.js";
 import { statedHttpFailure } from "./internal/failure-codec.js";
+import { decodeAppMethodDeclineBody } from "./method-refusal.js";
 import {
   mediaProviderDetailMax,
   mediaProviderDiagnosticSchema,
@@ -135,12 +136,64 @@ export class NetworkRequestError extends Error {
   }
 }
 
+/** The words of a browser's own `fetch` failure; each means no answer came. */
+const browserNetworkFailures = new Set([
+  "Failed to fetch",
+  "NetworkError when attempting to fetch resource.",
+  "Load failed",
+  "network error",
+  "fetch failed",
+  "Error in input stream",
+  // Oyster's shared event stream (packages/oyster/src/page/stream-mux.ts).
+  "The shared event connection failed",
+  "The shared event connection ended before an answer",
+]);
+
+const unknownCause = "We don't know why. Try again";
+
+/** Names the language and the browser raise themselves, never our code. */
+const engineErrors = new Set([
+  "TypeError",
+  "ReferenceError",
+  "RangeError",
+  "SyntaxError",
+  "URIError",
+  "EvalError",
+  "TimeoutError",
+  "AbortError",
+  "NotAllowedError",
+  "QuotaExceededError",
+  "SecurityError",
+  "InvalidStateError",
+  "DataCloneError",
+]);
+
+/**
+ * A thrown value that states no App reason. Our own errors carry words our
+ * code wrote; one the engine or the browser raised carries its internals,
+ * which go to the console and never onto the screen.
+ */
+function untypedCause(cause: unknown): string {
+  if (!(cause instanceof Error)) return unknownCause;
+  if (!engineErrors.has(cause.name)) return cause.message.trim();
+  console.error(cause);
+  if (cause instanceof TypeError && browserNetworkFailures.has(cause.message))
+    return "The network request failed. Check your connection";
+  if (cause.name === "TimeoutError")
+    return "It took too long to answer. Try again";
+  if (cause.name === "AbortError") return "It was stopped before it finished";
+  if (cause.name === "NotAllowedError" || cause.name === "SecurityError")
+    return "The browser blocked it. Check what this site is allowed to do, then try again";
+  if (cause.name === "QuotaExceededError")
+    return "This browser's storage for this site is full. Free some space and try again";
+  return "This page hit a bug. Reload it and try again";
+}
+
 /**
  * One phrase naming why a failed call failed, for a toast, without a final
  * period so a caller can punctuate once. An App error states its cause through
  * {@link describeAppError}; a {@link NetworkRequestError} says the connection
- * failed; any other thrown Error states its own message (our own code wrote
- * it), capped; anything else says no reason was given.
+ * failed; a plain `Error` states its own message, capped.
  */
 export function failureCause(
   cause: unknown,
@@ -149,12 +202,12 @@ export function failureCause(
   const stated = describesAppError(cause)
     ? describeAppError(cause, undefined, reference).message
     : cause instanceof z.ZodError
-      ? "The response was not in the expected shape"
-      : cause instanceof Error
-        ? cause.message.trim()
-        : "";
+      ? "The answer came back in a form this page couldn't read. Reload it"
+      : cause instanceof NetworkRequestError
+        ? cause.message
+        : untypedCause(cause);
   const phrase = stated.replace(/\.+$/u, "");
-  if (phrase.length === 0) return "No reason was given";
+  if (phrase.length === 0) return unknownCause;
   return phrase.length > failureTextMax
     ? `${phrase.slice(0, failureTextMax)}…`
     : phrase;
@@ -181,7 +234,7 @@ export function typedFailureMessage(what: string, cause: unknown): string {
 export function typedFailureCause(cause: unknown): string {
   return describesAppError(cause) || cause instanceof NetworkRequestError
     ? failureCause(cause)
-    : "something went wrong on our side. Try again";
+    : unknownCause;
 }
 
 /**
@@ -210,11 +263,39 @@ const backendReasonCode = {
   starting: "HOST_FAILURE",
   permissions_updating: "HOST_FAILURE",
   git_unavailable: "HOST_FAILURE",
+  database_unavailable: "HOST_FAILURE",
   not_offered: "HOST_UNSUPPORTED",
   internal: "HOST_FAILURE",
 } as const satisfies Readonly<
   Record<z.output<typeof appBackendRefusalSchema>["reason"], AppErrorCode>
 >;
+
+/** The App's own refusal of a method call, in its own words. It is an answer:
+ * it asks for no permission, reopens nothing and is nobody's bug. */
+function methodRefusal(
+  declined: ReturnType<typeof decodeAppMethodDeclineBody>,
+): AppError | undefined {
+  return declined === undefined
+    ? undefined
+    : new AppError(declined.message, {
+        code: "METHOD_REFUSED",
+        retryable: declined.error === "unavailable",
+      });
+}
+
+/** The App's refusal a failed response states, leaving its body unread. */
+export async function readAppMethodRefusal(
+  response: Response,
+): Promise<AppError | undefined> {
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch (cause) {
+    if (cause instanceof SyntaxError) return undefined;
+    throw cause;
+  }
+  return methodRefusal(decodeAppMethodDeclineBody(response.status, body));
+}
 
 /**
  * The failure a non-ok App backend response states. A host body naming a closed
@@ -232,6 +313,8 @@ export async function readAppFailure(response: Response): Promise<AppError> {
     if (!(cause instanceof SyntaxError)) throw cause;
   }
   const { status } = response;
+  const declined = methodRefusal(decodeAppMethodDeclineBody(status, body));
+  if (declined !== undefined) return declined;
   const retryable = status >= 500;
   const stated = appBackendRefusalSchema.safeParse(body);
   // A host's own failure (a crashed request) states its reason and the ref
@@ -273,4 +356,58 @@ export async function readAppFailure(response: Response): Promise<AppError> {
     `The App backend failed: ${reason}`,
     where === undefined ? detailed : { ...detailed, where },
   );
+}
+
+/** An App stays open after its session ends; its next request finds out. */
+export const sessionEndedMessage =
+  "Your session has ended. Reload this page and sign in again.";
+
+/** A host route's own answer, which names no closed reason. */
+const hostAnswerSchema = z.object({
+  error: z.string(),
+  message: z.string().optional(),
+});
+
+/**
+ * What a refused host response means to the App page that asked, when the
+ * surface has no typed body of its own for it. A refusal that states its
+ * reason keeps it; a bare 401 is an ended session and a bare 403 is a missing
+ * permission. `unstated` words what only one host answers without a reason;
+ * whatever is left states none and is our bug, reported under a fresh ref.
+ * Never a code-only host failure.
+ */
+export async function readHostRefusal(
+  response: Response,
+  host: "The Hub" | "Oyster",
+  unstated?: (
+    status: number,
+    stated: string | undefined,
+  ) => AppError | undefined,
+): Promise<AppError> {
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch (cause) {
+    // A body that is not JSON states no reason.
+    if (!(cause instanceof SyntaxError)) throw cause;
+  }
+  if (
+    statedHttpFailure(body) === null &&
+    !appBackendRefusalSchema.safeParse(body).success
+  ) {
+    const { status } = response;
+    if (status === 401 || status === 403)
+      return new AppError(
+        status === 401
+          ? sessionEndedMessage
+          : host === "Oyster"
+            ? "Oyster refused access"
+            : "You don't have access to do that. Ask your Team's owner.",
+        { code: "CAPABILITY_DENIED", retryable: false },
+      );
+    const answer = hostAnswerSchema.safeParse(body).data;
+    const worded = unstated?.(status, answer?.message ?? answer?.error);
+    if (worded !== undefined) return worded;
+  }
+  return readAppFailure(response);
 }

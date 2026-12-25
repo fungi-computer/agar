@@ -44,8 +44,9 @@ function rpcHandleSchema<S>(
 >;
 ```
 
-Cap'n Web stubs are callable proxies, not records. Select only owner methods and
-bind their receiver before the maintained function schemas wrap them.
+A handle whose owner may be anyone, such as an App's own backend. What it throws
+stays as it arrived: an AppError made of it here would let an App state a
+failure, or a reason, that only a host may state.
 
 #### Type Parameters
 

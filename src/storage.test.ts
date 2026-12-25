@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  AppStorageError,
   appStorage,
   appStorageBrokerReadResultSchema,
   appStorageBrokerMutationResultSchema,
@@ -144,6 +145,33 @@ it("preserves an undeclared-key refusal before opening a watch snapshot", async 
   expect(closes).toBe(1);
 });
 
+it("gives the App the host's sentence for a refusal, and its code without one", async () => {
+  const refusing = (message?: string) => {
+    const refuse = () =>
+      Promise.resolve(
+        new AppStorageError("quota_exceeded", { message }).rejection,
+      );
+    return appStorage.schema.parse({
+      read: refuse,
+      write: refuse,
+      reset: refuse,
+      claim: refuse,
+      openEvents: () => Promise.reject(new Error("unused")),
+    });
+  };
+  const write = { key: "k", scope: "member", value: 1, basedOn: null } as const;
+  await expect(
+    refusing("This App is full.").write(write),
+  ).rejects.toMatchObject({
+    code: "quota_exceeded",
+    message: "This App is full.",
+  });
+  await expect(refusing().write(write)).rejects.toMatchObject({
+    code: "quota_exceeded",
+    message: "quota_exceeded",
+  });
+});
+
 it("preserves read and mutation broker replies through the neutral storage owner", () => {
   const read = Schema.decodeUnknownSync(appStorageBrokerReadResultSchema, {
     onExcessProperty: "error",
@@ -166,6 +194,7 @@ it("preserves read and mutation broker replies through the neutral storage owner
   expect(read(acceptedRead)).toEqual(acceptedRead);
   expect(mutation(acceptedMutation)).toEqual(acceptedMutation);
   for (const reply of [
+    { kind: "rejected", code: "quota_exceeded", message: "This App is full." },
     { kind: "rejected", code: "invalid" },
     { kind: "rejected", code: "conflict" },
     { error: "undeclared_key" },

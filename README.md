@@ -53,10 +53,9 @@ API and calls it. [Backend methods](#backend-methods) covers the manifest.
 
 ### Connect your React interface
 
-Browser imports moved to `@fungi.computer/agar-browser`. This is a breaking
-change for Apps. Install that package, import `connectApp` from
-`@fungi.computer/agar-browser`, and import `mountApp` from
-`@fungi.computer/agar-browser/react`. Agar no longer exports these browser APIs.
+Browser connections live in `@fungi.computer/agar-browser`. Install that
+package, import `connectApp` from `@fungi.computer/agar-browser`, and import
+`mountApp` from `@fungi.computer/agar-browser/react`.
 
 Use [`mountApp`](#connect-the-frontend) to connect to the host, apply its theme
 and clean up on unmount. An ordinary top-level page has no host to connect to.
@@ -219,7 +218,8 @@ Its render callback receives `connecting`, `live`, `standalone` (a top-level
 launch), `not-hosted` (an initial connection failure) or `ended`; only `live`
 carries an AppRoot. Pass `queryClient` to wrap the App in `QueryClientProvider`.
 `useAppContext(app)`, `useComputerId(app)`, `useStore(store)` and
-`useAppCommandCatalog` read host state and register commands.
+`useAppCommandCatalog`, all from `@fungi.computer/agar/react`, read host state
+and register commands.
 
 Serve the App document with a CSP `frame-ancestors` pinned to its host; Fungi
 and Oyster do this on their App routes. A plain top-level page has no host to
@@ -247,10 +247,12 @@ if (outcome === "granted") {
 }
 ```
 
-A request may also name `git` (`git.repository`), `workflows`
-(`workflow.publish`, `workflow.arm`, `workflow.run`), `events`
-(`app.events.emit`) and `generation` (`llm.generation`, `media.generation`,
-`media.share`) rights, using the grant catalog's own names.
+A request can name rights in six groups: `agents` (`agent.list`, `agent.read`,
+`agent.send`, `agent.manage`), `computers` (`computer.list`,
+`computer.readFile`, `computer.writeFile`, `computer.execute`,
+`computer.create`), `git` (`git.repository`), `workflows` (`workflow.publish`,
+`workflow.arm`, `workflow.run`), `events` (`app.events.emit`) and `generation`
+(`llm.generation`, `media.generation`, `media.share`).
 
 `declined` and `customize` are ordinary outcomes. The host bounds consent by the
 App's Release declaration, and the resource rechecks authority on every request.
@@ -260,8 +262,8 @@ provider keys.
 Capability clients live in their own subpaths: `./computer` (files, terminal,
 processes and ports on the host-selected Computer), `./agents`, `./apps`,
 `./media`, `./media-library`, `./inference`, `./channels`, `./billing`,
-`./inbox`, `./marketplace`, `./game-servers` and `./world`. They only work
-against a host that grants them, such as a Fungi Team. `appBackend` from
+`./pages`, `./inbox`, `./marketplace`, `./game-servers` and `./world`. They only
+work against a host that grants them, such as a Fungi Team. `appBackend` from
 `./backend` calls the App's own admitted backend.
 
 ## Check setup first
@@ -306,7 +308,9 @@ layer's revision (`basedOn`). Only the Team owner writes the Team layer.
 `AppStorageError.code` is `invalid`, `undeclared_key`, `scope_not_declared`,
 `owner_required`, `too_large`, `quota_exceeded`, `conflict` or `unavailable`. On
 a conflict, read again and let the member decide; never retry with an invented
-revision.
+revision. `AppStorageError.message` is a sentence you can show the member when
+the host sent one, such as how much is saved when a Team without credit has used
+its free space.
 
 ## Back in the window chrome
 
@@ -360,10 +364,11 @@ const description = describeAppError(cause);
 // Keep the original cause for diagnostics; it is never included in the copy.
 ```
 
-The result has a `title`, `message`, `retryable` and an optional `grant`,
-`retry`, `reconnect` or `billing` hint; the caller performs any action. Only
-SDK-decoded `AppError` instances select typed copy. `INSUFFICIENT_CREDIT` offers
-`billing`, which opens `app.ui.openTeamBilling()`.
+The result has a `title`, `message`, `retryable` and an optional `action`:
+`grant`, `retry`, `reconnect`, `billing` or `setup`. Your App performs the
+action; Agar only names it. Only SDK-decoded `AppError` instances select typed
+copy. `INSUFFICIENT_CREDIT` offers `billing`, which opens
+`app.ui.openTeamBilling()`.
 
 ### The billing rail
 
@@ -375,6 +380,27 @@ returns a card, an email address or a payment provider's identifier. The host
 checks the App's grant and the person's own right on every call. Nothing on this
 rail pays or changes a plan: `app.ui.openTeamBilling()` opens Fungi's own screen
 for that. A host without billing, such as Oyster, does not offer it.
+
+### The pages rails
+
+An App that shows the Team's pages asks for `pages.read`, and for `pages.manage`
+to change them. Both come from `@fungi.computer/agar/pages`. `pagesRead` lists
+the pages, reads one, lists its versions and says what changed between two of
+them. `pagesManage` goes back to an older version, changes who may open a page,
+replaces its share link and deletes it. Version numbers start at 1 and never
+repeat: going back adds a version. The host checks the App's grant and the
+person's own right on every call. A host without Sites, such as Oyster, does not
+offer them.
+
+`pagesView` from `@fungi.computer/agar/page-view` shows a page inside the App's
+own window. The App names a page and a version and leaves empty room for it; the
+host checks the person's right, finds the address and lays the page over that
+room. The App never learns the address and cannot talk to the page. There are
+two places, `first` and `second`, so two versions can stand side by side. A host
+gives this only to an App with `pages.read`, and one without published pages
+does not give it at all: check `capabilities.has(pagesView)` and offer the
+page's link instead. `ended(pane)` answers with the reason when the host takes a
+page away.
 
 ## API reference
 
@@ -391,8 +417,7 @@ reference pages; treat them as unstable.
 The notes backend example defines a backend, builds its App API and calls a
 method without a host. The
 [Notes example App](https://github.com/fungi-computer/oyster/tree/main/examples/notes-app)
-is a complete App with a UI, backend methods and SQLite. In the repository, the
-connection and disposal suites exercise both sides of a real MessagePort.
+is a complete App with a UI, backend methods and SQLite.
 
 ## Limits and errors
 
@@ -402,73 +427,13 @@ the host denies, revokes or lacks the capability. Method schemas validate input
 and output on every call. Stored values must be JSON within the declared byte
 bound and depth 32.
 
+## Agent commands
+
+An Agent cannot run commands in an App that holds a permission needing a
+person's confirmation. A person still can.
+
 ## Contribute and license
 
 Run `pnpm --filter @fungi.computer/agar test` for the SDK suites and
 `pnpm --filter @fungi.computer/agar build` to compile the package. The package
 uses the MIT license in [`LICENSE`](LICENSE).
-
-### Agent commands and human-only authority
-
-The shared mounted App host preserves `origin: "agent"` for both ordinary
-commands and form tools. Whistle owns the shared Agent execution refusal and
-active-handler fence for native and guest contributions. Agar classifies the
-host's admitted capability handles against Puffball's human-class vocabulary and
-passes the same live source authority into the command contribution. An App with
-any human-class or unclassified handle receives `human_confirmation_required`;
-guest command metadata cannot opt out.
-
-This is deliberately conservative: benign Agent commands in such an App are also
-blocked. Human-class operations need confirmation rendered by the host, bound to
-the exact operation, targets and grants, requiring real user activation in the
-host realm. This change does not add that confirmation UI. Removing a handle
-does not relax the fence within the same connection; remount to establish a new
-authority lifetime. Adding human-class access while an Agent callback is in
-flight is refused before the new handles reach the App.
-
-Grove's existing member-window approval handle remains a separate exposure:
-`apps/hub/src/app-surface/approvals.ts` forwards `answer`, `setAutoApprove` and
-`setFullAccess` without operation-bound host confirmation. Agent command/form
-dispatch into a Grove connection carrying `approvals` is refused for **all**
-commands, including benign `set-draft` and `stop`. This known co-op limitation
-stays fail-closed. The underlying approval rail still needs host confirmation
-before lifting this connection-wide fence; changing guest projections alone
-cannot secure it.
-
-### Host-owned Agent App opening
-
-`appOpenCommands` from `@fungi.computer/agar/app-open-commands` contributes
-presentation-only Agent commands through ordinary Whistle. Bind it to the host's
-existing `AppOpenHost`, which retains target decoding, admission and mounted
-lifetime. `ui.open_app` accepts an App id or role and sends an empty navigate
-intent; `ui.open_file` accepts the existing files-role location and opens that
-role. The shell still chooses the installed recipient. No arbitrary intent,
-command or automatic consent is exposed.
-
-The factory supplies host-owned execution authority for this fixed navigation
-source. It does not classify guest commands or accept an authority hint from
-their declarations. A request already cancelled when its command starts never
-reaches routing.
-
-Hub's workbench and Oyster's selected window supply native routing. Unmounting
-withdraws that route immediately, before asynchronous cleanup finishes. Agent
-commands in human-class Apps continue to require human confirmation; these
-presentation commands do not call their guest handlers.
-
-Agent openings stamp `origin: "agent"` on the native opening request and the
-recipient's `AppContext.openRequest`. The shared Agar request schema preserves
-it through the shell and App context decoders. This is presentation provenance;
-neither its presence nor its absence proves human activation or grants
-authority.
-
-Hub's Agent view contains only the two host opening commands and the selected
-window's Release-validated Agent commands. Other windows are not discoverable or
-executable through that view, and changing the selection invalidates old views.
-Human-class selected App commands still pass through the shared Whistle refusal.
-
-App-facing `apps.open` input has no `origin` field. `AppOpenHost`, the App RPC
-door used by both hosts, rejects caller-supplied provenance before admission or
-handoff. Native commands use the host-only `AppOpenController` and routing port;
-`appOpenCommands` alone assigns the Agent marker from its execution context. The
-RPC adapter and native controller share the same admission and lifetime owner.
-The controller is never exposed as an App capability.

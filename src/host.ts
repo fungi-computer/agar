@@ -1511,6 +1511,12 @@ export {
 } from "./computer-read-file-host.js";
 
 export {
+  PageFrameHost,
+  type PageFrameHostOptions,
+  type PageViewPort,
+} from "./page-frame-host.js";
+
+export {
   AppOpenHost,
   AppOpenController,
   type AppOpenHostOptions,

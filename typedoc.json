@@ -34,7 +34,8 @@
     "src/approvals.ts",
     "src/issues.ts",
     "src/app-open-commands.ts",
-    "src/apps.ts"
+    "src/apps.ts",
+    "src/app-fork.ts"
   ],
   "tsconfig": "tsconfig.json",
   "out": "docs/api",

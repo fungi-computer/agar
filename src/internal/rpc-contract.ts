@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { AppError } from "../errors.js";
+import { thrownByHost } from "./app-error-restore.js";
 import { disposeRpcValue, isDisposedRpcValue } from "./rpc-disposal.js";
 
 /** What a call on a released handle says: the grant it came from was replaced. */
@@ -10,6 +11,9 @@ function retiredHandle(cause?: unknown) {
     retryable: true,
   });
 }
+
+/** An AppError made of what a call rejected with, or null to keep that as it is. */
+type RestoreError = (cause: unknown) => AppError | null;
 
 /** What a Cap'n Web call resolves with, before the method's decoder runs. */
 type RawReply = NonNullable<unknown> | null | undefined;
@@ -24,6 +28,7 @@ type RawReply = NonNullable<unknown> | null | undefined;
 function whileCurrent(
   receiver: WeakKey,
   method: (...args: never[]) => PromiseLike<RawReply>,
+  restored: RestoreError,
 ): (...args: never[]) => Promise<RawReply> {
   return async (...args) => {
     try {
@@ -31,7 +36,7 @@ function whileCurrent(
     } catch (cause) {
       if (isDisposedRpcValue(receiver) && !statedCause.safeParse(cause).success)
         throw retiredHandle(cause);
-      throw cause;
+      throw restored(cause) ?? cause;
     }
   };
 }
@@ -61,12 +66,37 @@ function nullWhenMissing(
 
 const rawProperty = z.custom<PromiseLike<RawReply>>();
 
-/** Cap'n Web stubs are callable proxies, not records. Select only owner methods
- * and bind their receiver before the maintained function schemas wrap them. */
+/**
+ * A handle that the host gave this App. Its AppErrors are AppErrors here too,
+ * with the words the host gave them.
+ */
 export function rpcHandleSchema<S extends z.ZodRawShape>(
   methods: S,
   /** Optional methods that answer null on a host released without them. */
   addedLater: readonly (keyof S & string)[] = [],
+) {
+  return boundHandleSchema(methods, addedLater, thrownByHost);
+}
+
+/**
+ * A handle whose owner may be anyone, such as an App's own backend. What it
+ * throws stays as it arrived: an AppError made of it here would let an App
+ * state a failure, or a reason, that only a host may state.
+ */
+export function rpcForeignHandleSchema<S extends z.ZodRawShape>(
+  methods: S,
+  /** Optional methods that answer null on a host released without them. */
+  addedLater: readonly (keyof S & string)[] = [],
+) {
+  return boundHandleSchema(methods, addedLater, () => null);
+}
+
+/** Cap'n Web stubs are callable proxies, not records. Select only owner methods
+ * and bind their receiver before the maintained function schemas wrap them. */
+function boundHandleSchema<S extends z.ZodRawShape>(
+  methods: S,
+  addedLater: readonly (keyof S & string)[],
+  restored: RestoreError,
 ) {
   const methodsSchema = z.object(methods);
   const receiverSchema = z.instanceof(Object);
@@ -95,6 +125,7 @@ export function rpcHandleSchema<S extends z.ZodRawShape>(
               addedLater.includes(name)
                 ? nullWhenMissing(receiver, rawProperty.parse(method), call)
                 : call,
+              restored,
             ),
           ],
         ];

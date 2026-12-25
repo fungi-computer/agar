@@ -38,10 +38,10 @@ and the Team-fork source repository are outside this scope.
 `@fungi.computer/agar/git` owns `GitBinding`, `GitWriter`, `GitPushQuestion`,
 `GitPushVerdict`, `AppGitPushFact` and `AppGitLifecycle`. An App can implement
 `authorizeGitPush(question): Promise<GitPushVerdict>` and
-`onGitPush(fact): Promise<void>` as lifecycle handlers. Neither is an ordinary
-callable App method. The question covers every ref update in one push; any
-refusal refuses the whole push. An absent authorization handler refuses external
-pushes.
+`onGitPush(fact): Promise<AppGitPushOutcome>` as lifecycle handlers. Neither is
+an ordinary callable App method. The question covers every ref update in one
+push; any refusal refuses the whole push. An absent authorization handler
+refuses external pushes.
 
 `GitWriter` uses Puffball's canonical `HostActor` and `WorkflowAttestation`.
 Actor writers carry a member, Agent or Team-key identity, an optional
@@ -56,6 +56,42 @@ updates and stable `eventId`; they contain no provider URL or credential.
 Optional `unexplained` entries identify refs whose previous head differs from
 the host journal. Delivery is at least once: the handler records `eventId`
 atomically with its own effects. The parser does not deduplicate App effects.
+
+A handler that returns nothing has taken the push in. When something its result
+was built on has moved, it returns `{ kind: "again", reason }`; the host logs
+the reason and delivers the push again later. A thrown error does the same but
+also replaces the App's running code.
+
+#### Pushes beside other calls
+
+A push runs alone by default: every other call to the App waits until it ends.
+An App may add `fungi.app.runsBeside: ["git.push"]`, and its pushes then run
+beside its reads and beside each other, up to eight calls at a time. A write
+method does the same with `runsBeside: true` in its `defineAppMethod`. Every
+other write still runs alone. Any App may declare it. No host can check it: it
+is the author's promise about the App's own data, and it asks for four things.
+
+- **One transaction at the end.** Read Git and other sources first. Then, in one
+  storage transaction with no waiting inside, check that nothing the result was
+  built on has moved, and save. If something moved, save nothing, read again a
+  limited number of times, then return `again`.
+- **A repeat counts once.** Save a push's `eventId` in that transaction and
+  answer a known one without doing the work twice. A call can also end without
+  an answer after it has saved; the push then arrives again. A write that loses
+  its answer is not sent again by the host, but a person may repeat it. When it
+  changes something outside the App first, save who is doing that and until
+  when, so that a second caller waits and an abandoned attempt can be taken
+  over.
+- **Every step leaves valid data.** A read can happen between any two steps. A
+  mark such as "being updated" must also end when the push that set it breaks
+  off, for example by letting the next read clear it.
+- **Nothing about one call in a module variable.** Several calls share the
+  module, so a "current caller" or "current push" kept there belongs to
+  whichever call wrote it last. Wait for everything you start before you return.
+
+If the promise is untrue, two calls can overwrite each other's result, or a page
+can show half of one. That affects only this App's data in that Team; the host's
+checks of identity, grants and time limits stay the same.
 
 `@fungi.computer/agar/git-rpc` owns the native Git argument tuples, result
 codecs and frame method descriptors used by hosts. `nativeGitFrameMethods`
@@ -267,6 +303,12 @@ that finds it absent shows no control. A refusal (no credit, a Team limit, a
 taken name) comes back as data with its cause and a plain sentence, never as
 host text. On success the host opens the new Computer in the App's window where
 the App is granted it.
+
+`computer.instrument.control` has two rights. `start` and `stop` come with
+`computer.execute`. `setInternetAccess` and `detachLocal` change what a Computer
+may reach, so they need `computer.manage` ("Manage Computers"). An App that
+calls them without it gets a refusal that says how to allow it. The member must
+also be allowed to manage Computers.
 
 ### Opening other Apps and App roles
 

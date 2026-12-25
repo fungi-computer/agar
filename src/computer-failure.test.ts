@@ -30,7 +30,7 @@ it.each([
   {
     error: "stop_failed",
     code: "COMPUTER_STOP_FAILED",
-    message: "The Computer's runtime could not be stopped. Try Stop again.",
+    message: "The Computer did not stop. Press Stop again.",
   },
 ])(
   "preserves $error before generic host failure decoding",
@@ -48,6 +48,21 @@ it.each([
     expect(describeAppError(crossed).message).toBe(message);
   },
 );
+
+it("says what to do when an App lacks Manage Computers", async () => {
+  const failure = await readComputerFailure(
+    Response.json({ error: "manage_not_allowed" }, { status: 403 }),
+  );
+  const crossed = AppFailureCodec.toAppError(appErrorData(failure));
+  expect(crossed).toMatchObject({
+    code: "COMPUTER_REFUSED",
+    reason: "computer_refused",
+    retryable: false,
+  });
+  expect(describeAppError(crossed).message).toBe(
+    "This App isn't allowed to manage your Computers. Turn on Manage Computers in the App's permissions. If it isn't listed there, update the App first.",
+  );
+});
 
 it("maps only selection_changed to a changed selection", async () => {
   const failure = await readComputerFailure(

@@ -158,6 +158,20 @@ export type GitRepositoryQuestion = z.output<
   typeof gitRepositoryQuestionSchema
 >;
 
+/** What a push handler answers when it could not take the push in just now. */
+export const appGitPushOutcomeSchema = z.lazy(() =>
+  z.union([
+    z.void(),
+    z.strictObject({
+      kind: z.literal("again"),
+      /** Why, in plain words; the host records it with the retry. */
+      reason: z.string().min(1).max(300),
+    }),
+  ]),
+);
+/** Nothing once a push is taken in, or a request to deliver it again. */
+export type AppGitPushOutcome = z.output<typeof appGitPushOutcomeSchema>;
+
 /** App-owned lifecycle handler, separate from its callable method catalog. */
 export type AppGitLifecycle = Readonly<{
   /** Missing handlers refuse repository-scoped keys. */
@@ -166,18 +180,19 @@ export type AppGitLifecycle = Readonly<{
   ) => Promise<boolean>;
   /** An absent authorization handler refuses external pushes. */
   authorizeGitPush?: (question: GitPushQuestion) => Promise<GitPushVerdict>;
-  /** Handle an accepted push; persist eventId with the effects to make retries idempotent. */
-  onGitPush?: (fact: AppGitPushFact) => Promise<void>;
+  /** Handle an accepted push; persist eventId with the effects to make retries idempotent.
+   * Answer `again` when something the result was built on has moved. */
+  onGitPush?: (fact: AppGitPushFact) => Promise<AppGitPushOutcome>;
 }>;
 /** Parse a host-admitted fact and invoke its lifecycle handler, preserving rejection. */
 export async function dispatchAppGitPush(
   lifecycle: AppGitLifecycle,
   raw: unknown,
-): Promise<void> {
+): Promise<AppGitPushOutcome> {
   const fact = appGitPushFactSchema.parse(raw);
   if (lifecycle.onGitPush === undefined)
     throw new Error("App Git push handler unavailable");
-  await lifecycle.onGitPush(fact);
+  return lifecycle.onGitPush(fact);
 }
 
 /** Credential-free repository metadata, with installation-local names. */

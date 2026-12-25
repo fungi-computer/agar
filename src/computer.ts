@@ -1146,6 +1146,13 @@ export const computerTerminalInformationSchema = /* @__PURE__ */ Schema.Struct({
   version: /* @__PURE__ */ Schema.NonEmptyString.pipe(
     /* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(64)),
   ),
+  /**
+   * Present when this is a shell someone had already typed in, returned to
+   * after a reload or in a new window. `running`: a job in it is still going.
+   */
+  resumed: /* @__PURE__ */ Schema.optionalKey(
+    /* @__PURE__ */ Schema.Struct({ running: Schema.Boolean }),
+  ),
 });
 export type ComputerTerminalInformation = Schema.Schema.Type<
   typeof computerTerminalInformationSchema
@@ -1212,6 +1219,25 @@ export const computerTerminal: CapabilityContract<{
   ),
 );
 
+/** The host can end the output with an error too; restore it like a call's. */
+function restoredOutput(
+  output: ReadableStream<Uint8Array>,
+): ReadableStream<Uint8Array> {
+  const reader = output.getReader();
+  return new ReadableStream<Uint8Array>(
+    {
+      pull: async (controller) => {
+        const next = await restoringAppError(() => reader.read());
+        if (next.done) controller.close();
+        else controller.enqueue(next.value);
+      },
+      cancel: (reason) => reader.cancel(reason),
+    },
+    // Read the host only when the page asks, as with the host's own stream.
+    { highWaterMark: 0 },
+  );
+}
+
 /** Open one host-owned terminal and bind its lifetime to the mounted App. */
 export async function openComputerTerminal(
   capabilities: CapabilityDirectory,
@@ -1250,7 +1276,7 @@ export async function openComputerTerminal(
       ]),
     );
     options.signal?.throwIfAborted();
-    const outputStream: ReadableStream<Uint8Array> = output;
+    const outputStream = restoredOutput(output);
     const inputStream: WritableStream<Uint8Array> = input;
     return {
       information: Schema.decodeUnknownSync(computerTerminalInformationSchema)(
@@ -1297,6 +1323,15 @@ export async function createComputerFolder(
   await restoringAppError(() =>
     capabilities.require(computerWriteFile).mkdir(input),
   );
+}
+
+/**
+ * The name an uploaded file is stored under. macOS puts a narrow no-break space
+ * before AM/PM in screenshot names; typed back as an ordinary space, the file is
+ * not found. Every odd space becomes one ordinary space.
+ */
+export function normalizeUploadFilename(name: string): string {
+  return name.replace(/\s+/gu, " ").trim();
 }
 
 /**
@@ -1359,6 +1394,19 @@ const computerRefusalBodySchema = /* @__PURE__ */ Schema.fromJsonString(
 /** The longest stated sentence a failure keeps. */
 const computerDetailMax = 200;
 
+/** Why an App without `computer.manage` was refused, and what to do about it. */
+const manageNotAllowedMessage =
+  "This App isn't allowed to manage your Computers. Turn on Manage Computers in the App's permissions. If it isn't listed there, update the App first.";
+
+/** A refusal whose own sentence is what the person reads. */
+const statedComputerFailure = (detail: string, retryable: boolean) =>
+  new AppError("Computer operation refused", {
+    code: "COMPUTER_REFUSED",
+    reason: "computer_refused",
+    retryable,
+    detail: detail.slice(0, computerDetailMax),
+  });
+
 /**
  * The typed failure for a Computer's own 5xx refusal, carrying the cause it
  * stated, or null for a code that is not a Computer cause. A bare
@@ -1369,13 +1417,7 @@ function computerUnavailableFailure(
   body: Schema.Schema.Type<typeof computerRefusalBodySchema>,
 ): AppError | null {
   const { error, reason, state, position } = body;
-  const stated = (detail: string, retryable: boolean) =>
-    new AppError("Computer operation refused", {
-      code: "COMPUTER_REFUSED",
-      reason: "computer_refused",
-      retryable,
-      detail: detail.slice(0, computerDetailMax),
-    });
+  const stated = statedComputerFailure;
   switch (error) {
     case "boot_failed":
       return stated(
@@ -1497,6 +1539,8 @@ export async function readComputerFailure(
           retryable: false,
         },
       );
+    if (refused.data.error === "manage_not_allowed")
+      return statedComputerFailure(manageNotAllowedMessage, false);
     if (refused.data.error === "billing_denied") code = "BILLING_ACCESS_DENIED";
     if (refused.data.error === "busy") code = "COMPUTER_BUSY";
     if (refused.data.error === "exists") code = "FILE_EXISTS";

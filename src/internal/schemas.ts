@@ -275,6 +275,7 @@ const headerCommandSchema = Schema.Struct({
     Schema.Literals(["neutral", "info", "warning", "success", "error"]),
   ),
   disabled: Schema.optional(Schema.Boolean),
+  expanded: Schema.optional(Schema.Boolean),
   hint: Schema.optional(navigationLabelSchema),
 });
 const commandsSchema = (maximum: number) =>
@@ -649,6 +650,8 @@ function commandOf(command: DecodedCommand): AppHeaderCommand {
     copy = { ...copy, statusTone: command.statusTone };
   if (command.disabled !== undefined)
     copy = { ...copy, disabled: command.disabled };
+  if (command.expanded !== undefined)
+    copy = { ...copy, expanded: command.expanded };
   if (command.hint !== undefined) copy = { ...copy, hint: command.hint };
   return frozen(copy);
 }

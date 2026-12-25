@@ -3,6 +3,8 @@ import { buildAppDeclaration } from "./backend-declaration.js";
 import { defineAppBackend, defineAppMethod } from "./backend-definition.js";
 import * as z from "zod";
 import {
+  appGitPushOutcomeSchema,
+  dispatchAppGitPush,
   repositoryRefSchema,
   gitPushQuestionSchema,
   gitWriterSchema,
@@ -87,6 +89,46 @@ test("Git push reception requires its capability and unique known event names", 
       }),
     ).toThrow();
   }
+});
+
+test("running beside other calls is declared only for what an App receives", () => {
+  const backend = defineAppBackend({ methods: {} });
+  const declare = (receives: string[], runsBeside: string[]) =>
+    buildAppDeclaration(backend, {
+      capabilities: ["git.repository"],
+      handlers: [],
+      roles: [],
+      receives,
+      runsBeside,
+    });
+  expect(declare(["git.push"], ["git.push"])).toMatchObject({
+    runsBeside: ["git.push"],
+  });
+  expect(() => declare([], ["git.push"])).toThrow();
+  expect(() => declare(["git.push"], ["git.push", "git.push"])).toThrow();
+  expect(() => declare(["git.push"], ["save"])).toThrow();
+});
+
+test("a push handler's answer reaches the host, and nothing else counts as one", async () => {
+  const fact = {
+    repository: "garden",
+    writer: { kind: "actor", actor: { kind: "member", memberId: "owner" } },
+    updates: [
+      { ref: "refs/heads/main", before: "0".repeat(40), after: "a".repeat(40) },
+    ],
+    eventId: "push_one",
+  };
+  const again = {
+    kind: "again" as const,
+    reason: "Another push landed first.",
+  };
+  await expect(
+    dispatchAppGitPush({ onGitPush: () => Promise.resolve(again) }, fact),
+  ).resolves.toEqual(again);
+  expect(appGitPushOutcomeSchema.parse(undefined)).toBe(undefined);
+  expect(appGitPushOutcomeSchema.parse(again)).toEqual(again);
+  for (const answer of [null, true, { kind: "again" }, { kind: "later" }])
+    expect(appGitPushOutcomeSchema.safeParse(answer).success).toBe(false);
 });
 
 test.each(["onGitPush", "authorizeGitPush", "authorizeGitRepository"])(

@@ -127,7 +127,7 @@ it("reports a local tagged failure once and preserves its ref across the next ow
     "synthetic private provider marker",
   );
   expect(decodeFailure(sealed).message).toBe(
-    "This host does not provide COMPUTER.gitChanges.",
+    "This App needs a connection that isn't available here.",
   );
 });
 
@@ -209,7 +209,7 @@ it("uses owner copy instead of a remote HTTP error sentence", async () => {
     ),
   );
   expect(decodeFailure(received).message).toBe(
-    "This host does not provide COMPUTER.gitChanges.",
+    "This App needs a connection that isn't available here.",
   );
   expect(JSON.stringify(received)).not.toContain(
     "synthetic remote provider diagnostic",

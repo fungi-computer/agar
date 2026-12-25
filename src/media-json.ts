@@ -286,11 +286,9 @@ export class MediaGenerationAttempt
         return decodeJson(mediaGenerationJsonReplySchema, reply);
       };
       let response = await post();
-      if (response.kind === "pending") onStarted?.();
-      const deadline = Date.now() + backgroundGenerationMs;
-      while (response.kind === "pending" && Date.now() < deadline) {
-        await abortableDelay(response.retryAfterMs, signal);
-        response = await post();
+      if (response.kind === "pending") {
+        onStarted?.();
+        response = await pollGeneration(post, response, signal);
       }
       if (response.kind === "pending")
         return {
@@ -313,6 +311,69 @@ export class MediaGenerationAttempt
 
 /** How long the browser keeps checking one background (video) generation. */
 const backgroundGenerationMs = 25 * 60_000;
+/** The longest wait between two checks while the host is not answering. */
+const unansweredDelayCeilingMs = 30_000;
+/** A laptop that slept past the deadline still gets this many checks on waking. */
+const lastChecks = 3;
+
+/**
+ * Check on work the host already took until it says how it ended. A check that
+ * got no answer says nothing about the work, so it is asked again, more slowly
+ * each time, until the deadline; a refusal that cannot change ends at once.
+ */
+async function pollGeneration(
+  post: () => Promise<MediaGenerationJsonReply>,
+  first: Pending,
+  signal: AbortSignal,
+): Promise<MediaGenerationJsonReply> {
+  const deadline = Date.now() + backgroundGenerationMs;
+  let interval = first.retryAfterMs;
+  let delay = interval;
+  let unanswered = 0;
+  for (;;) {
+    await abortableDelay(delay, signal);
+    let reply: MediaGenerationJsonReply | undefined;
+    let thrown: unknown;
+    try {
+      reply = await post();
+    } catch (cause) {
+      signal.throwIfAborted();
+      if (cause instanceof AppError && !cause.retryable) throw cause;
+      thrown = cause;
+    }
+    if (reply !== undefined && !noAnswer(reply)) {
+      if (reply.kind !== "pending") return reply;
+      unanswered = 0;
+      interval = reply.retryAfterMs;
+      delay = interval;
+    } else {
+      unanswered += 1;
+      delay = Math.min(interval * 2 ** unanswered, unansweredDelayCeilingMs);
+    }
+    if (
+      Date.now() >= deadline &&
+      (unanswered === 0 || unanswered >= lastChecks)
+    ) {
+      if (reply !== undefined) return reply;
+      throw thrown;
+    }
+  }
+}
+
+/**
+ * A failure that says nothing about the work itself: a gateway error, a Hub
+ * restart, a result that could not be saved yet. Only the provider's own
+ * failure, an interrupted run or a refusal that cannot change ends the work.
+ */
+function noAnswer(reply: MediaGenerationJsonReply) {
+  return (
+    reply.kind === "failed" &&
+    reply.failure.retryable &&
+    reply.failure.reason !== "media_interrupted" &&
+    reply.failure.stage !== "provider" &&
+    reply.failure.stage !== "normalization"
+  );
+}
 function abortableDelay(milliseconds: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     signal.throwIfAborted();

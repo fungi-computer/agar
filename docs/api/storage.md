@@ -13,7 +13,8 @@
 ### AppStorageError
 
 Thrown by the storage client when a read, write, reset, or watch is rejected by
-the host; `code` identifies why.
+the host; `code` identifies why. When the host said more, such as the size of a
+full store, `message` is that sentence for a person.
 
 #### Extends
 
@@ -31,8 +32,8 @@ new AppStorageError(code, options?): AppStorageError;
 
 | Parameter  | Type                                                                                                                                                           |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code`     | \| `"unavailable"` \| `"conflict"` \| `"too_large"` \| `"invalid"` \| `"owner_required"` \| `"undeclared_key"` \| `"scope_not_declared"` \| `"quota_exceeded"` |
-| `options?` | `ErrorOptions`                                                                                                                                                 |
+| `code`     | \| `"unavailable"` \| `"conflict"` \| `"invalid"` \| `"too_large"` \| `"owner_required"` \| `"undeclared_key"` \| `"scope_not_declared"` \| `"quota_exceeded"` |
+| `options?` | `ErrorOptions` & `Readonly`\<\{ `message?`: `string`; \}\>                                                                                                     |
 
 ###### Returns
 
@@ -52,13 +53,34 @@ Error.constructor;
 readonly code:
   | "unavailable"
   | "conflict"
-  | "too_large"
   | "invalid"
+  | "too_large"
   | "owner_required"
   | "undeclared_key"
   | "scope_not_declared"
   | "quota_exceeded";
 ```
+
+#### Accessors
+
+##### rejection
+
+###### Get Signature
+
+```ts
+get rejection(): Readonly<{
+  kind: "rejected";
+  code: AppStorageError["code"];
+  message?: string;
+}>;
+```
+
+This refusal as a host sends it, with its sentence when it has one.
+
+###### Returns
+
+`Readonly`\<\{ `kind`: `"rejected"`; `code`:
+[`AppStorageError`](#appstorageerror)\[`"code"`\]; `message?`: `string`; \}\>
 
 ## Type Aliases
 
@@ -133,10 +155,7 @@ type AppStorageResult<A> =
       kind: "accepted";
       value: A;
     }>
-  | Readonly<{
-      kind: "rejected";
-      code: AppStorageError["code"];
-    }>;
+  | AppStorageError["rejection"];
 ```
 
 The wire-level outcome of a storage operation: either an accepted value or a
@@ -282,13 +301,15 @@ rejection code.
 
 ###### Parameters
 
-| Parameter       | Type                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------- |
-| `input`         | \{ `key`: `string`; `scope`: `"member"` \| `"team"`; `basedOn`: `number` \| `null`; `value`: `Json`; \} |
-| `input.key`     | `string`                                                                                                |
-| `input.scope`   | `"member"` \| `"team"`                                                                                  |
-| `input.basedOn` | `number` \| `null`                                                                                      |
-| `input.value`   | `Json`                                                                                                  |
+| Parameter        | Type                                                                                                                                                | Description                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `input`          | \{ `key`: `string`; `scope`: `"member"` \| `"team"`; `basedOn`: `number` \| `null`; `value`: `Json`; `writeId?`: `string`; `follows?`: `string`; \} | -                                                                   |
+| `input.key`      | `string`                                                                                                                                            | -                                                                   |
+| `input.scope`    | `"member"` \| `"team"`                                                                                                                              | -                                                                   |
+| `input.basedOn`  | `number` \| `null`                                                                                                                                  | -                                                                   |
+| `input.value`    | `Json`                                                                                                                                              | -                                                                   |
+| `input.writeId?` | `string`                                                                                                                                            | The writer's own unguessable name for this write.                   |
+| `input.follows?` | `string`                                                                                                                                            | The `writeId` of the writer's earlier write that this one replaces. |
 
 ###### Returns
 
@@ -446,11 +467,18 @@ const appStorageWriteSchema: Struct<{
   scope: Literals<readonly ["team", "member"]>;
   basedOn: NullOr<Int>;
   value: Codec<Json, Json, never, never>;
+  writeId: optionalKey<String>;
+  follows: optionalKey<String>;
 }>;
 ```
 
 Validates a write request: the key, scope, value to store, and the expected
 revision of that layer (`null` requires the layer to be absent).
+
+A writer that sends again before an earlier write was answered cannot know that
+write's revision. It names the earlier write instead: `follows` also accepts the
+write while the layer still holds what the same member's `writeId` of that name
+stored.
 
 ---
 
@@ -567,6 +595,7 @@ const appStorageReadResultSchema: Union<
           "unavailable",
         ]
       >;
+      message: optionalKey<String>;
     }>,
   ]
 >;
@@ -602,6 +631,7 @@ const appStorageMutationResultSchema: Union<
           "unavailable",
         ]
       >;
+      message: optionalKey<String>;
     }>,
   ]
 >;
@@ -639,6 +669,7 @@ const appStorageClaimResultSchema: Union<
           "unavailable",
         ]
       >;
+      message: optionalKey<String>;
     }>,
   ]
 >;
@@ -670,6 +701,7 @@ const appStorageBrokerReadResultSchema: Union<readonly [Union<readonly [Struct<{
 }>, Struct<{
   kind: Literal<"rejected">;
   code: Literals<readonly ["invalid", "undeclared_key", "scope_not_declared", "owner_required", "too_large", "quota_exceeded", "conflict", "unavailable"]>;
+  message: optionalKey<String>;
 }>]>, Struct<{
   error: String;
 }>]>;
@@ -707,6 +739,7 @@ const appStorageBrokerMutationResultSchema: Union<
               "unavailable",
             ]
           >;
+          message: optionalKey<String>;
         }>,
       ]
     >,

@@ -11,6 +11,7 @@
 | Module                                        | Description |
 | --------------------------------------------- | ----------- |
 | [app-build-contract](app-build-contract.md)   | -           |
+| [app-fork](app-fork.md)                       | -           |
 | [app-open-commands](app-open-commands.md)     | -           |
 | [approvals](approvals.md)                     | -           |
 | [apps](apps.md)                               | -           |

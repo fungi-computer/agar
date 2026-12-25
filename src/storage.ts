@@ -127,7 +127,8 @@ const rawSchema: z.ZodType<AppStorageWire> = rpcHandleSchema({
   openEvents: rpcMethod(rpcFetchHandleSchema),
 });
 const unwrap = <A>(result: AppStorageResult<A>): A => {
-  if (result.kind === "rejected") throw new AppStorageError(result.code);
+  if (result.kind === "rejected")
+    throw new AppStorageError(result.code, result);
   return result.value;
 };
 const parseInput = <A>(schema: Schema.Codec<A, unknown>, value: A): A => {

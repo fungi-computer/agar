@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { AppBackendHost, AppMethodsHost } from "../src/app-host.js";
 import { AppFailureCodec } from "../src/failure.js";
+import { describeAppError } from "../src/errors.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -182,3 +183,33 @@ it("an aborted App-call handle never resolves or sends another request", async (
   ).rejects.toMatchObject({ name: "AbortError" });
   expect(resolve).not.toHaveBeenCalled();
 });
+
+it.each([
+  [400, "invalid"],
+  [403, "forbidden"],
+  [404, "not_found"],
+  [409, "conflict"],
+  [503, "unavailable"],
+] as const)(
+  "gives the App the sentence a method refused with (%s)",
+  async (status, code) => {
+    const message = "This project has no package.json in its main folder.";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof globalThis.fetch>(() =>
+        Promise.resolve(Response.json({ error: code, message }, { status })),
+      ),
+    );
+    const host = new AppMethodsHost({
+      resolve: () => ({ url: "https://host.test/methods/apps.register" }),
+    });
+    const refused = await host
+      .call("apps.register", "{}")
+      .catch((cause: unknown) => cause);
+    expect(refused).toMatchObject({
+      code: "METHOD_REFUSED",
+      retryable: code === "unavailable",
+    });
+    expect(describeAppError(refused).message).toBe(message);
+  },
+);

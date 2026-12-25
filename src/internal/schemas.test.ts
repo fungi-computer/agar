@@ -437,7 +437,12 @@ it("preserves bounded icon commands and bead statuses across the navigation wire
         disabled: true,
         statusTone: "warning",
       },
-      { id: "collections", label: "Collections", icon: "folder" },
+      {
+        id: "collections",
+        label: "Collections",
+        icon: "folder",
+        expanded: true,
+      },
     ],
     status: [{ id: "saved", label: "Saved", presentation: "bead" }],
   };

@@ -4,7 +4,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
 import { AppError } from "./errors.js";
-import { useHostNavigation } from "./react.js";
+import { useHostNavigation, useUnsavedPageGuard } from "./react.js";
 import type {
   AppBackHandler,
   AppForwardHandler,
@@ -236,4 +236,29 @@ it("declines an activation when the App has no handler for it", () => {
   });
   expect(host.activate({ kind: "action", actionId: "run" })).toBe(false);
   expect(host.reports).toEqual([{ canGoBack: false, canGoForward: false }]);
+});
+
+it("asks before the page goes only while something is unsaved", () => {
+  const root = createRoot(document.createElement("div"));
+  roots.push(root);
+  function Guard({ unsaved }: { unsaved: boolean }) {
+    useUnsavedPageGuard(unsaved);
+    return null;
+  }
+  const asked = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const show = (unsaved: boolean) => {
+    act(() => {
+      root.render(createElement(Guard, { unsaved }));
+    });
+  };
+  show(false);
+  expect(asked()).toBe(false);
+  show(true);
+  expect(asked()).toBe(true);
+  show(false);
+  expect(asked()).toBe(false);
 });

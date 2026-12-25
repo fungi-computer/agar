@@ -101,13 +101,23 @@ Reach question for a scoped key, independent of whole-push permission.
 
 ---
 
+### AppGitPushOutcome
+
+```ts
+type AppGitPushOutcome = z.output<typeof appGitPushOutcomeSchema>;
+```
+
+Nothing once a push is taken in, or a request to deliver it again.
+
+---
+
 ### AppGitLifecycle
 
 ```ts
 type AppGitLifecycle = Readonly<{
   authorizeGitRepository?: (question) => Promise<boolean>;
   authorizeGitPush?: (question) => Promise<GitPushVerdict>;
-  onGitPush?: (fact) => Promise<void>;
+  onGitPush?: (fact) => Promise<AppGitPushOutcome>;
 }>;
 ```
 
@@ -519,6 +529,29 @@ const gitRepositoryQuestionSchema: ZodObject<
 
 Host-attested repository ceiling; the App supplies canonical/fork ownership.
 
+---
+
+### appGitPushOutcomeSchema
+
+```ts
+const appGitPushOutcomeSchema: ZodLazy<
+  ZodUnion<
+    readonly [
+      ZodVoid,
+      ZodObject<
+        {
+          kind: ZodLiteral<"again">;
+          reason: ZodString;
+        },
+        $strict
+      >,
+    ]
+  >
+>;
+```
+
+What a push handler answers when it could not take the push in just now.
+
 ## Functions
 
 ### repositoryRefKey()
@@ -566,7 +599,13 @@ property order.
 ### dispatchAppGitPush()
 
 ```ts
-function dispatchAppGitPush(lifecycle, raw): Promise<void>;
+function dispatchAppGitPush(
+  lifecycle,
+  raw,
+): Promise<void | {
+  kind: "again";
+  reason: string;
+}>;
 ```
 
 Parse a host-admitted fact and invoke its lifecycle handler, preserving
@@ -581,4 +620,4 @@ rejection.
 
 #### Returns
 
-`Promise`\<`void`\>
+`Promise`\< \| `void` \| \{ `kind`: `"again"`; `reason`: `string`; \}\>

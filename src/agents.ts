@@ -11,6 +11,7 @@ export {
   messageAuthor,
   messageDisplayAuthor,
   messageNotice,
+  messageWriter,
   messageDelegationReply,
   authorMeta,
   authorKey,
@@ -161,6 +162,8 @@ export const appAgentSchema = Schema.Struct({
   sessionOperations: Schema.Array(sessionOperationSchema),
   /** Chats this person may not delete, when the host says so; its refusal decides. */
   undeletableSessionIds: Schema.optionalKey(Schema.Array(boundedIdentity)),
+  /** The host lets this person archive this Agent, and restore it again. */
+  mayArchive: Schema.optionalKey(Schema.Boolean),
 });
 
 /**
@@ -220,6 +223,45 @@ export type AppAgentAttachComputerInput = Schema.Schema.Type<
   typeof appAgentAttachComputerInputSchema
 >;
 
+/** Validates which Agent to archive or restore. */
+export const appAgentArchiveInputSchema = Schema.Struct({
+  agentId: boundedIdentity,
+});
+/** The Agent to archive or restore. */
+export type AppAgentArchiveInput = Readonly<
+  Schema.Schema.Type<typeof appAgentArchiveInputSchema>
+>;
+/**
+ * What an archive or restore did. It took effect, where `settled` is false
+ * while the host still brings its Agent lists and the Agent's schedules up to
+ * date; or it was refused and changed nothing, for the reason it names: the
+ * Agent is `working`, `waiting` for work it gave another Agent, `gone`, already
+ * `archived`, asking about itself (`self`), or could not be checked
+ * (`unreadable`); this person is `not_allowed` or `signed_out`; the App is not
+ * approved for it (`app_not_approved`); or the Team is suspended.
+ */
+export const appAgentArchiveResultSchema = Schema.Union([
+  Schema.Struct({ settled: Schema.Boolean }),
+  Schema.Struct({
+    refused: Schema.Literals([
+      "working",
+      "waiting",
+      "not_allowed",
+      "gone",
+      "self",
+      "unreadable",
+      "archived",
+      "app_not_approved",
+      "signed_out",
+      "team_suspended",
+    ]),
+  }),
+]);
+/** What an archive or restore did, or why it changed nothing. */
+export type AppAgentArchiveResult = Schema.Schema.Type<
+  typeof appAgentArchiveResultSchema
+>;
+
 /** Validates Agent creation input: a name, a caller-chosen request id, an
  * optional Computer provisioning choice and an optional chosen avatar. */
 export const appAgentCreateInputSchema = Schema.Struct({
@@ -266,6 +308,14 @@ const laterAgentSchema = appAgentSchema
 const decodeAgents = Schema.decodeUnknownSync(Schema.Array(laterAgentSchema));
 const decodeAgent = Schema.decodeUnknownSync(laterAgentSchema);
 const decodeAgentId = Schema.decodeUnknownSync(boundedIdentity);
+const decodeArchiveInput = Schema.decodeUnknownSync(appAgentArchiveInputSchema);
+const archiveResult = z
+  .unknown()
+  .transform((value) =>
+    value === null
+      ? null
+      : Schema.decodeUnknownSync(appAgentArchiveResultSchema)(value),
+  );
 const decodeResponse = Schema.decodeUnknownSync(Schema.instanceOf(Response));
 
 /** Live object-capability shape received from Cap'n Web. */
@@ -282,6 +332,8 @@ export type AppAgentTransportHandle = {
 export type AppAgentListHandle = {
   /** List the Agents visible to this App in the directory. */
   list(): Promise<readonly AppAgent[]>;
+  /** The archived Agents; null from a host released without them. */
+  archived?(): Promise<readonly AppAgent[] | null>;
 };
 /** Capability handle for creating and managing Agents in a directory. */
 export type AppAgentCreateHandle = {
@@ -293,6 +345,10 @@ export type AppAgentCreateHandle = {
   attachComputer(
     input: AppAgentAttachComputerInput,
   ): Promise<AppAgentComputerChoice>;
+  /** Archive an idle Agent; null from a host released without it. */
+  archive?(input: AppAgentArchiveInput): Promise<AppAgentArchiveResult | null>;
+  /** Restore an archived Agent; null from a host released without it. */
+  restore?(input: AppAgentArchiveInput): Promise<AppAgentArchiveResult | null>;
 };
 /**
  * Live capability handle for listing and creating Agents in a Team or
@@ -312,43 +368,64 @@ export const agentList: CapabilityContract<AppAgentListHandle> =
     "agent.list",
     1,
     z.lazy(() =>
-      rpcHandleSchema({
-        list: rpcMethod(
-          rpcDataSchema(z.unknown().transform((value) => decodeAgents(value))),
-        ),
-      }),
+      rpcHandleSchema(
+        {
+          list: rpcMethod(
+            rpcDataSchema(
+              z.unknown().transform((value) => decodeAgents(value)),
+            ),
+          ),
+          archived: rpcMethod(
+            rpcDataSchema(
+              z
+                .unknown()
+                .transform((value) =>
+                  value === null ? null : decodeAgents(value),
+                ),
+            ),
+          ).optional(),
+        },
+        // Released hosts predate it.
+        ["archived"],
+      ),
     ),
   );
-/** Capability to create Agents, attach Computers and open transports to them. */
+/** Capability to create and archive Agents, attach Computers and open transports. */
 export const agentManage: CapabilityContract<
   Pick<
     AppAgentDirectoryHandle,
-    "create" | "computers" | "attachComputer" | "open"
+    "create" | "computers" | "attachComputer" | "open" | "archive" | "restore"
   >
 > = defineCapability(
   "agent.manage",
   2,
   z.lazy(() =>
-    rpcHandleSchema({
-      open: rpcMethod(rpcFetchHandleSchema),
-      attachComputer: rpcMethod(
-        rpcDataSchema(
-          z
-            .unknown()
-            .transform((value) =>
-              Schema.decodeUnknownSync(appAgentComputerChoiceSchema)(value),
-            ),
+    rpcHandleSchema(
+      {
+        open: rpcMethod(rpcFetchHandleSchema),
+        attachComputer: rpcMethod(
+          rpcDataSchema(
+            z
+              .unknown()
+              .transform((value) =>
+                Schema.decodeUnknownSync(appAgentComputerChoiceSchema)(value),
+              ),
+          ),
         ),
-      ),
-      computers: rpcMethod(
-        rpcDataSchema(
-          z.unknown().transform((value) => decodeComputerChoices(value)),
+        computers: rpcMethod(
+          rpcDataSchema(
+            z.unknown().transform((value) => decodeComputerChoices(value)),
+          ),
         ),
-      ),
-      create: rpcMethod(
-        rpcDataSchema(z.unknown().transform((value) => decodeAgent(value))),
-      ),
-    }),
+        create: rpcMethod(
+          rpcDataSchema(z.unknown().transform((value) => decodeAgent(value))),
+        ),
+        archive: rpcMethod(rpcDataSchema(archiveResult)).optional(),
+        restore: rpcMethod(rpcDataSchema(archiveResult)).optional(),
+      },
+      // Released hosts predate them.
+      ["archive", "restore"],
+    ),
   ),
 );
 /** Validates Agent rename input: the target Agent and its new display name. */
@@ -838,6 +915,52 @@ export async function attachAppAgentComputer(
       capabilities.require(agentManage).attachComputer(request),
     ),
   );
+}
+
+/** What an App hears from a host that was released before archiving. */
+const archiveUnavailable = () =>
+  new AppError("Archiving Agents is not available on this host.", {
+    code: "CAPABILITY_DENIED",
+    retryable: false,
+  });
+
+/** Archive an idle Agent. Its chats and files stay; its schedules pause. */
+export async function archiveAppAgent(
+  capabilities: CapabilityDirectory,
+  input: AppAgentArchiveInput,
+): Promise<AppAgentArchiveResult> {
+  const request = decodeArchiveInput(input);
+  const result = await restoringAppError(
+    async () =>
+      (await capabilities.require(agentManage).archive?.(request)) ?? null,
+  );
+  if (result === null) throw archiveUnavailable();
+  return result;
+}
+
+/** Restore an archived Agent and the schedules that archiving paused. */
+export async function restoreAppAgent(
+  capabilities: CapabilityDirectory,
+  input: AppAgentArchiveInput,
+): Promise<AppAgentArchiveResult> {
+  const request = decodeArchiveInput(input);
+  const result = await restoringAppError(
+    async () =>
+      (await capabilities.require(agentManage).restore?.(request)) ?? null,
+  );
+  if (result === null) throw archiveUnavailable();
+  return result;
+}
+
+/** The archived Agents this App may see; other lists leave them out. */
+export async function listArchivedAppAgents(
+  capabilities: CapabilityDirectory,
+): Promise<readonly AppAgent[]> {
+  const agents = await restoringAppError(
+    async () => (await capabilities.require(agentList).archived?.()) ?? null,
+  );
+  if (agents === null) throw archiveUnavailable();
+  return agents;
 }
 
 /**

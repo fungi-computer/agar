@@ -258,9 +258,9 @@ const nativeGitMethodNameSchema: ZodEnum<{
   create: "create";
   info: "info";
   log: "log";
+  fork: "fork";
   exchange: "exchange";
   delete: "delete";
-  fork: "fork";
   cloneUrl: "cloneUrl";
   readCommit: "readCommit";
   readTree: "readTree";

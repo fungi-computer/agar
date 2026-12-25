@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { newMessagePortRpcSession, RpcTarget } from "@fungi.computer/capnweb";
+import { AppMethodsHost } from "./app-host.js";
 import { appMethods } from "./backend.js";
 import { AppError, describeAppError } from "./errors.js";
 
@@ -68,3 +69,38 @@ it("words an AppError's stated cause after Cap'n Web drops its class and name", 
     port2.close();
   }
 });
+
+// The words cross two hops: the Hub to the host page, then into the App's frame.
+for (const [status, code] of [
+  [400, "invalid"],
+  [403, "forbidden"],
+] as const)
+  it(`gives the App's frame a method's ${code} refusal in its own words`, async () => {
+    const message = "This project has no package.json in its main folder.";
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(Response.json({ error: code, message }, { status })),
+    );
+    const { port1, port2 } = new MessageChannel();
+    newMessagePortRpcSession(
+      port1,
+      new AppMethodsHost({
+        resolve: () => ({ url: "https://host.test/methods/apps.register" }),
+      }),
+    );
+    const stub = newMessagePortRpcSession<AppMethodsHost>(port2);
+    try {
+      const failure = await appMethods.schema
+        .parse(stub)
+        .call("apps.register", "{}")
+        .catch((cause: unknown) => cause);
+      expect(failure).toMatchObject({
+        code: "METHOD_REFUSED",
+        retryable: false,
+      });
+      expect(describeAppError(failure).message).toBe(message);
+    } finally {
+      port1.close();
+      port2.close();
+      vi.unstubAllGlobals();
+    }
+  });
