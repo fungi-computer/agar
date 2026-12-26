@@ -45,6 +45,31 @@ The App-facing request; callers cannot assign host provenance.
 
 ---
 
+### AppOpenAsker
+
+```ts
+type AppOpenAsker = "person" | "agent";
+```
+
+Who asked for an open. Only a person's own may come in front.
+
+---
+
+### AttributedAppOpen
+
+```ts
+type AttributedAppOpen = AppOpenPresentation &
+  Readonly<{
+    askedBy: AppOpenAsker;
+  }>;
+```
+
+A presentation as the shell receives it: its host always says who asked.
+`askedBy` is its own field so a shell built before it keeps working: that shell
+copies `origin` into the launch, where only "agent" is accepted.
+
+---
+
 ### AppOpenPresentation
 
 ```ts
@@ -80,6 +105,19 @@ type AppOpenCapability = Readonly<{
 ```
 
 The opening capability exposed to an App; no host provenance is accepted.
+
+---
+
+### AppOpenDestination
+
+```ts
+type AppOpenDestination = Readonly<{
+  open: Promise<void>;
+  role: AppOpenCapability["role"];
+}>;
+```
+
+The shell a host delivers attributed presentations to.
 
 ---
 

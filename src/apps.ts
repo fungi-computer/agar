@@ -94,6 +94,15 @@ export const appOpenInputSchema = Schema.Union(
 );
 /** The App-facing request; callers cannot assign host provenance. */
 export type AppOpenInput = Schema.Schema.Type<typeof appOpenInputSchema>;
+/** Who asked for an open. Only a person's own may come in front. */
+export type AppOpenAsker = "person" | "agent";
+/**
+ * A presentation as the shell receives it: its host always says who asked.
+ * `askedBy` is its own field so a shell built before it keeps working: that
+ * shell copies `origin` into the launch, where only "agent" is accepted.
+ */
+export type AttributedAppOpen = AppOpenPresentation &
+  Readonly<{ askedBy: AppOpenAsker }>;
 /** Host-only presentation metadata, assigned by native command execution. */
 export type AppOpenPresentation = AppOpenInput & Readonly<{ origin?: "agent" }>;
 
@@ -110,6 +119,14 @@ export type AppOpenCapability = Readonly<{
   open(input: AppOpenInput): Promise<void>;
   /** Resolve the shell's current role choice without opening it. */
   role(role: string): Promise<AppRoleChoice>;
+}>;
+
+/** The shell a host delivers attributed presentations to. */
+export type AppOpenDestination = Readonly<{
+  /** Receive the bounded presentation with who it is for. */
+  open(input: AttributedAppOpen): Promise<void>;
+  /** Resolve the shell's current installed role choice. */
+  role: AppOpenCapability["role"];
 }>;
 
 /** The host-only shell port; never expose it as an App RPC capability. */

@@ -8,6 +8,7 @@ import {
   appRoleNameSchema,
   type AppOpenInput,
   type AppOpenCapability,
+  type AppOpenDestination,
   type AppOpenPresentation,
   type AppOpenRouting,
   type AppRoleChoice,
@@ -42,10 +43,10 @@ const presentationSchema = appOpenInputSchema.mapMembers(
 
 /** Host-only routing and the common mount/admission fence; never grant this to an App. */
 export class AppOpenController implements AppOpenRouting {
-  readonly #routing: AppOpenRouting;
+  readonly #routing: AppOpenDestination;
   readonly #signal: AbortSignal;
   readonly #admit: AppOpenHostOptions["admit"];
-  constructor(routing: AppOpenRouting, options: AppOpenHostOptions = {}) {
+  constructor(routing: AppOpenDestination, options: AppOpenHostOptions = {}) {
     this.#routing = routing;
     this.#signal = options.signal ?? new AbortController().signal;
     this.#admit = options.admit;
@@ -58,7 +59,8 @@ export class AppOpenController implements AppOpenRouting {
   async open(value: AppOpenPresentation): Promise<void> {
     const input = decode(presentationSchema, value);
     await this.#admitted();
-    await this.#routing.open(input);
+    // Only an Agent's command marks its request; the rest are the person's.
+    await this.#routing.open({ ...input, askedBy: input.origin ?? "person" });
     this.#signal.throwIfAborted();
   }
   async role(value: string): Promise<AppRoleChoice> {
@@ -73,7 +75,7 @@ export class AppOpenController implements AppOpenRouting {
 /** App RPC door: strict App input is decoded before reaching host-only routing. */
 export class AppOpenHost extends RpcTarget implements AppOpenCapability {
   readonly #controller: AppOpenController;
-  constructor(routing: AppOpenRouting, options: AppOpenHostOptions = {}) {
+  constructor(routing: AppOpenDestination, options: AppOpenHostOptions = {}) {
     super();
     this.#controller = new AppOpenController(routing, options);
   }

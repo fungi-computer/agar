@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.54.1
+
+### Patch Changes
+
+- Changes since 0.54.0:
+
+  - fix(nacre): keep older shells opening Apps under the new host
+  - fix(nacre): say who every App open is for
+
 ## 0.54.0
 
 ### Minor Changes

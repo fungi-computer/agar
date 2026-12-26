@@ -40,11 +40,13 @@ it("Agent commands present an App or the files role without exposing an arbitrar
       {
         appId: "inkcap",
         origin: "agent",
+        askedBy: "agent",
         intent: { kind: "navigate", params: [] },
       },
       {
         role: "files",
         origin: "agent",
+        askedBy: "agent",
         intent: {
           kind: "navigate",
           params: [
