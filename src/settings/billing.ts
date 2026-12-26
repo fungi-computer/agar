@@ -225,6 +225,25 @@ export const billingActions = {
     noInput,
     z.object({ subscribed: z.boolean() }),
   ),
+  /**
+   * What the asking person's token holding is doing, in the host's words. Null
+   * where the host has nothing to say about holdings.
+   */
+  holderStatus: settingsRead(
+    "billing.holder-status",
+    noInput,
+    z
+      .discriminatedUnion("linked", [
+        /** No wallet yet: the offer, beside the question `linkWallet`. */
+        z.object({ linked: z.literal(false), text: z.string() }),
+        z.object({
+          linked: z.literal(true),
+          text: z.string(),
+          tone: z.enum(["neutral", "info", "success", "warning"]),
+        }),
+      ])
+      .nullable(),
+  ),
   /** The holder credit this Team received from the person asking. */
   holderCredit: settingsRead(
     "billing.holder-credit",
@@ -316,6 +335,8 @@ export const billingActions = {
     "billing.buy-site-pack",
     z.strictObject({ offerId: z.string().min(1).max(64) }),
   ),
+  /** Opens the host's own window for linking and unlinking wallets. */
+  linkWallet: settingsQuestion("billing.link-wallet", noInput),
   /** Opens the host's own auto-refill form. */
   setUpRefill: settingsQuestion("billing.auto-refill", noInput),
 } as const;

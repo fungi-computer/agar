@@ -1,5 +1,15 @@
 # @fungi.computer/agar
 
+## 0.54.0
+
+### Minor Changes
+
+- Changes since 0.53.0:
+
+  - fix(settings): name no wallet and promise no credit to a paid seat
+  - feat(settings): link wallets from Billing in a Hub window
+  - feat(settings): holder Pro row in Billing
+
 ## 0.53.0
 
 ### Minor Changes
