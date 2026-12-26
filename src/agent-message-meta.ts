@@ -152,6 +152,20 @@ export const FungiWorkOriginSchema = z.discriminatedUnion("kind", [
 export type FungiWorkOrigin = z.infer<typeof FungiWorkOriginSchema>;
 
 /**
+ * A file a host update is about, saved on a Computer. A navigation hint for the
+ * person, never file authority.
+ */
+export const FungiMessageMediaSchema = z.strictObject({
+  computerId: identifier,
+  path: z.string().min(1).max(4_096),
+  format: z.enum(["png", "jpeg", "gif", "webp", "mp3", "mp4"]),
+  /** Present when Prints keeps it, so it can be opened there. */
+  printId: identifier.exactOptional(),
+});
+/** A saved file a host update is about. */
+export type FungiMessageMedia = z.infer<typeof FungiMessageMediaSchema>;
+
+/**
  * The metadata the host attaches to every prompt and operator line it admits.
  * Shiitake stores it opaquely; the host writes it and Apps read it.
  */
@@ -167,6 +181,8 @@ export const FungiMessageMetaSchema = z.strictObject({
    * approved something did not write its outcome. Only the host sets it.
    */
   hostWorded: z.literal(true).exactOptional(),
+  /** The saved file a host update is about. Only the host sets it. */
+  media: FungiMessageMediaSchema.exactOptional(),
   /** The original outside request survives changes of Agent and Session. */
   workOrigin: FungiWorkOriginSchema.exactOptional(),
   /** Original caller identity when the host translates its request into an owner key. */
@@ -280,6 +296,7 @@ export function mergeWorkMetadata(
   if (first === undefined || kind === "steer") {
     delete merged.notice;
     delete merged.hostWorded;
+    delete merged.media;
   }
   if (delegation !== undefined) merged.delegation = delegation;
   if (unknown)
@@ -318,6 +335,14 @@ export function messageNotice(
 ): string | undefined {
   const parsed = FungiMessageMetaSchema.safeParse(meta);
   return parsed.success ? parsed.data.notice : undefined;
+}
+
+/** The saved file a host update is about; none for other lines. */
+export function messageMedia(
+  meta: MessageMetaValue | undefined,
+): FungiMessageMedia | undefined {
+  const parsed = FungiMessageMetaSchema.safeParse(meta);
+  return parsed.success ? parsed.data.media : undefined;
 }
 
 /**

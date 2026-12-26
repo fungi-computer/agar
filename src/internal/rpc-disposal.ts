@@ -1,25 +1,19 @@
 import * as z from "zod";
-import * as Schema from "effect/Schema";
 
-const rpcDisposalSchema = z.unknown().transform((value) => {
-  const result = z.instanceof(Object).safeParse(value);
-  if (!result.success) return undefined;
-  const view: unknown = Object.create(result.data);
-  const fields = Schema.decodeUnknownSync(
-    Schema.Struct({
-      [Symbol.dispose]: Schema.optional(Schema.instanceOf(Function)),
-    }),
-  )(view);
-  return { owner: result.data, dispose: fields[Symbol.dispose] };
-});
+const rpcOwnerSchema = z.custom<Partial<Disposable> & WeakKey>(
+  (value) => value instanceof Object,
+);
+const disposerSchema = z.instanceof(Function).optional();
 
 /** Release an owned Cap’n Web value without letting cleanup failure escape. */
 export function disposeRpcValue(value: unknown): void {
   try {
-    const disposal = rpcDisposalSchema.parse(value);
-    if (disposal === undefined || disposedValues.has(disposal.owner)) return;
-    disposedValues.add(disposal.owner);
-    disposal.dispose?.call(disposal.owner);
+    const owner = rpcOwnerSchema.safeParse(value).data;
+    if (owner === undefined || disposedValues.has(owner)) return;
+    disposedValues.add(owner);
+    // Read the disposer; never ask whether it is there. A native RPC stub may
+    // be a proxy with no `has` trap: it answers "no" and still returns it.
+    disposerSchema.parse(owner[Symbol.dispose])?.call(owner);
   } catch (cause) {
     console.warn("RPC value disposal failed", cause);
   }

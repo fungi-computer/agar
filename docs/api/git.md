@@ -355,7 +355,7 @@ const gitWriterSchema: ZodDiscriminatedUnion<[ZodObject<{
      kind: ZodMiniLiteral<"team-key">;
      keyId: ZodMiniString<string>;
   }, $strict>], "kind">;
-  role: ZodMiniOptional<ZodType<"owner" | "member" | "admin", unknown, $ZodTypeInternals<"owner" | "member" | "admin", unknown>>>;
+  role: ZodMiniOptional<ZodType<"member" | "admin" | "owner", unknown, $ZodTypeInternals<"member" | "admin" | "owner", unknown>>>;
   workflow: ZodOptional<ZodObject<{
      armedBy: ZodDiscriminatedUnion<[ZodObject<{
         kind: ...;
@@ -409,7 +409,7 @@ const gitPushQuestionSchema: ZodLazy<ZodObject<{
         kind: ZodMiniLiteral<"team-key">;
         keyId: ZodMiniString<string>;
      }, $strict>], "kind">;
-     role: ZodMiniOptional<ZodType<"owner" | "member" | "admin", unknown, $ZodTypeInternals<"owner" | "member" | "admin", unknown>>>;
+     role: ZodMiniOptional<ZodType<"member" | "admin" | "owner", unknown, $ZodTypeInternals<"member" | "admin" | "owner", unknown>>>;
      workflow: ZodOptional<ZodObject<{
         armedBy: ZodDiscriminatedUnion<[ZodObject<..., ...>, ZodObject<..., ...>, ZodObject<..., ...>], "kind">;
         branches: ZodArray<ZodString>;
@@ -484,7 +484,7 @@ const appGitPushFactSchema: ZodLazy<ZodObject<{
         kind: ...;
         keyId: ...;
      }, $strict>], "kind">;
-     role: ZodMiniOptional<ZodType<"owner" | "member" | "admin", unknown, $ZodTypeInternals<... | ... | ..., unknown>>>;
+     role: ZodMiniOptional<ZodType<"member" | "admin" | "owner", unknown, $ZodTypeInternals<... | ... | ..., unknown>>>;
      workflow: ZodOptional<ZodObject<{
         armedBy: ZodDiscriminatedUnion<..., ...>;
         branches: ZodArray<...>;

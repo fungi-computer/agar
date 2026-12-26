@@ -11,6 +11,8 @@ export {
   messageAuthor,
   messageDisplayAuthor,
   messageNotice,
+  FungiMessageMediaSchema,
+  messageMedia,
   messageWriter,
   messageDelegationReply,
   authorMeta,
@@ -21,6 +23,7 @@ export {
 export type {
   FungiAuthor,
   FungiDelegationReply,
+  FungiMessageMedia,
   FungiMessageMeta,
   FungiWorkOrigin,
   MessageMetaValue,

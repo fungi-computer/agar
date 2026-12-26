@@ -1,5 +1,22 @@
 # @fungi.computer/agar
 
+## 0.53.0
+
+### Minor Changes
+
+- Changes since 0.52.0:
+
+  - fix(approvals): satisfy lint, types and API docs for waiting work
+  - fix(approvals): keep asking a pending app method until it settles
+  - fix(agar): state the disposal law's stub target and refresh source links
+  - fix(agar): close RPC handles whose stubs have no has trap
+  - feat(grove): open a new team's first conversation with something to make
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/approvals@0.7.3
+
 ## 0.52.0
 
 ### Minor Changes

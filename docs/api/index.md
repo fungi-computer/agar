@@ -3575,6 +3575,19 @@ const FungiMessageMetaSchema: ZodObject<{
   }, $strict>], "kind">>>;
   notice: ZodExactOptional<ZodString>;
   hostWorded: ZodExactOptional<ZodLiteral<true>>;
+  media: ZodExactOptional<ZodObject<{
+     computerId: ZodLazy<ZodString>;
+     path: ZodString;
+     format: ZodEnum<{
+        png: "png";
+        jpeg: "jpeg";
+        gif: "gif";
+        webp: "webp";
+        mp3: "mp3";
+        mp4: "mp4";
+     }>;
+     printId: ZodExactOptional<ZodLazy<ZodString>>;
+  }, $strict>>;
   workOrigin: ZodExactOptional<ZodDiscriminatedUnion<[ZodObject<{
      kind: ZodLiteral<"outside">;
      sources: ZodArray<ZodObject<{

@@ -49,9 +49,9 @@ type Approvals = Readonly<{
         }>>>;
         authorityFence: Schema.String;
         reversibility: Schema.Literals<readonly ["reversible", "irreversible-external"]>;
-        state: Schema.Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
+        state: Schema.Literals<readonly ["requested", "pending", "approved", "claimed", "waiting", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
         by: Schema.NullOr<Schema.Union<readonly [..., ...]>>;
-        reason: Schema.NullOr<Schema.Literals<readonly [..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ...]>>;
+        reason: Schema.NullOr<Schema.Literals<readonly [..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ...]>>;
         withdrawalCause: Schema.optionalKey<Schema.Literals<readonly [..., ...]>>;
         refusalDetail: Schema.optionalKey<Schema.String>;
         refusalCode: Schema.optionalKey<Schema.Literals<readonly [..., ...]>>;
@@ -160,9 +160,9 @@ const approvalPageSchema: Struct<{
         }>>>;
         authorityFence: String;
         reversibility: Literals<readonly ["reversible", "irreversible-external"]>;
-        state: Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
+        state: Literals<readonly ["requested", "pending", "approved", "claimed", "waiting", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
         by: NullOr<Union<readonly [Struct<...>, Struct<...>]>>;
-        reason: NullOr<Literals<readonly ["not-found", "not-eligible", "already-answered", "stale-revision", "expired", "declined", "fenced", "not-granted", "read-only", "not-executed", "pending", "in-flight", "outcome-unknown", "identity-conflict"]>>;
+        reason: NullOr<Literals<readonly ["not-found", "not-eligible", "already-answered", "stale-revision", "expired", "declined", "fenced", "not-granted", "read-only", "not-executed", "unfinished", "pending", "in-flight", "outcome-unknown", "identity-conflict"]>>;
         withdrawalCause: optionalKey<Literals<readonly ["restarted", "call-ended"]>>;
         refusalDetail: optionalKey<String>;
         refusalCode: optionalKey<Literals<readonly ["too_large", "channel_approval_limit"]>>;
@@ -218,9 +218,9 @@ const approvalAnswerResultSchema: Union<readonly [Struct<{
         evidence: optionalKey<$Array<Struct<...>>>;
         authorityFence: String;
         reversibility: Literals<readonly ["reversible", "irreversible-external"]>;
-        state: Literals<readonly ["requested", "pending", "approved", "claimed", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
+        state: Literals<readonly ["requested", "pending", "approved", "claimed", "waiting", "applied", "denied", "withdrawn", "expired", "outcome_unknown"]>;
         by: NullOr<Union<readonly [..., ...]>>;
-        reason: NullOr<Literals<readonly [..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ...]>>;
+        reason: NullOr<Literals<readonly [..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ...]>>;
         withdrawalCause: optionalKey<Literals<readonly [..., ...]>>;
         refusalDetail: optionalKey<String>;
         refusalCode: optionalKey<Literals<readonly [..., ...]>>;
@@ -237,7 +237,7 @@ const approvalAnswerResultSchema: Union<readonly [Struct<{
   }>;
 }>, Struct<{
   kind: Literal<"refused">;
-  reason: Literals<readonly ["not-found", "not-eligible", "already-answered", "stale-revision", "expired", "declined", "fenced", "not-granted", "read-only", "not-executed", "pending", "in-flight", "outcome-unknown", "identity-conflict"]>;
+  reason: Literals<readonly ["not-found", "not-eligible", "already-answered", "stale-revision", "expired", "declined", "fenced", "not-granted", "read-only", "not-executed", "unfinished", "pending", "in-flight", "outcome-unknown", "identity-conflict"]>;
   denialNote: optionalKey<String>;
   refusalDetail: optionalKey<String>;
   refusalCode: optionalKey<Literals<readonly ["too_large", "channel_approval_limit"]>>;
@@ -281,6 +281,7 @@ const approvalPolicyResultSchema: Union<
           "not-granted",
           "read-only",
           "not-executed",
+          "unfinished",
           "pending",
           "in-flight",
           "outcome-unknown",
@@ -324,7 +325,7 @@ const fullAccessResultSchema: Union<readonly [Struct<{
   }>;
 }>, Struct<{
   kind: Literal<"refused">;
-  reason: Literals<readonly ["not-found", "not-eligible", "already-answered", "stale-revision", "expired", "declined", "fenced", "not-granted", "read-only", "not-executed", "pending", "in-flight", "outcome-unknown", "identity-conflict"]>;
+  reason: Literals<readonly ["not-found", "not-eligible", "already-answered", "stale-revision", "expired", "declined", "fenced", "not-granted", "read-only", "not-executed", "unfinished", "pending", "in-flight", "outcome-unknown", "identity-conflict"]>;
   denialNote: optionalKey<String>;
   refusalDetail: optionalKey<String>;
   refusalCode: optionalKey<Literals<readonly ["too_large", "channel_approval_limit"]>>;

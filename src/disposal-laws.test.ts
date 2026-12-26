@@ -62,6 +62,21 @@ describe("app SDK disposal laws", () => {
     expect(dispose).toHaveBeenCalledOnce();
   });
 
+  it("LAW: a native stub with no `has` trap is still disposed", () => {
+    const dispose = vi.fn();
+    disposeRpcValue(stubWithoutHasTrap(dispose));
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it("LAW: a result with no `has` trap is released after decoding", async () => {
+    const dispose = vi.fn();
+    const result = stubWithoutHasTrap(dispose);
+    await expect(
+      callRpc(Promise.resolve(result), () => rpcSuccess(7)),
+    ).resolves.toBe(7);
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
   it("LAW: one typed owner releases a result once after copying its data", () => {
     const dispose = vi.fn();
     {
@@ -80,6 +95,16 @@ describe("app SDK disposal laws", () => {
     }
   });
 });
+
+/** The shape of a celld stub: a callable proxy whose `get` alone knows its
+ * disposer, so `Symbol.dispose in stub` answers false. */
+function stubWithoutHasTrap(dispose: () => void) {
+  const callable = () => undefined;
+  return new Proxy(callable, {
+    get: (_target, property) =>
+      property === Symbol.dispose ? dispose : undefined,
+  });
+}
 
 function disposableResult(dispose: () => void) {
   return { ok: true, [Symbol.dispose]: dispose, value: undefined };
