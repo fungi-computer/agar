@@ -165,6 +165,8 @@ output, so a handler cannot return data its schema rejects. Other options:
 - `pending: true` lets a long-running method return `pending(5000)` from
   `@fungi.computer/agar/backend-definition` while it works, so a host polls it
   with the same idempotency key. The delay is 1,000 to 60,000 ms.
+- `precheck` on a write names the hidden read that describes it on an approval
+  card; see [below](#say-what-an-approval-card-shows).
 - `events` on `defineAppBackend` names the events the App emits through
   `EVENTS.emit`, each with a `description` and a Zod schema of the whole
   `{ type, timestamp, data }` payload.
@@ -174,6 +176,47 @@ Export the backend's Durable Object facet class through
 Hand-written or undeclared methods are refused. Keep `cloudflare:workers`, Node
 built-ins and network calls at evaluation time out of the definition module;
 network work belongs inside handlers.
+
+### Say what an approval card shows
+
+When an Agent calls a `write` method, a person may be asked to approve it first.
+Without help, their card lists the input's plain fields. To say it in your own
+words, give the write a `precheck`: a `hidden` read of the same App, with the
+same input, that answers with `appApproval(sentence, facts)`.
+
+```ts
+checkDelete: defineAppMethod({
+  description: "Say what a delete removes, before anyone is asked.",
+  effect: "read",
+  hidden: true,
+  requires: [],
+  input: z.strictObject({ noteId: z.string() }),
+  output: appPrecheckResultSchema,
+  handler: ({ noteId }) =>
+    appApproval("Deletes one note. This can't be undone.", [
+      { label: "Note", value: titleOf(noteId) },
+    ]),
+}),
+delete: defineAppMethod({
+  // ...the write, with the same input
+  precheck: "checkDelete",
+}),
+```
+
+- The sentence has at most 200 characters. At most four facts, each with a label
+  of up to 32 characters and a value of up to 160. `appApproval` makes longer or
+  multi-line text fit. More than four combining marks on one letter is refused.
+- Write plain everyday words. Say what will happen, and what it costs if your
+  App knows. Name things as a person knows them, not by id.
+- The card shows your sentence and facts together as your App's
+  (`The App <name> says: …`), as plain text. Under them it shows the first four
+  plain fields of the real input, one group of fields down, in the order your
+  input schema declares them, and the complete input under Details, so your
+  words cannot replace what is being approved.
+- The same method can refuse a call that cannot work, with
+  `{ ok: false, reason }`. A precheck that fails, takes more than 3 seconds or
+  answers out of bounds never blocks the call: the card is shown without words.
+- A host from before this feature ignores the words.
 
 ## Observe a run
 

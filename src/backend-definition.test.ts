@@ -26,6 +26,9 @@ import {
 } from "@fungi.computer/puffball/app";
 import { parseArtifactRef, parseSha256Digest } from "@fungi.computer/puffball";
 import {
+  appApproval,
+  appApprovalSummarySchema,
+  appPrecheckResultSchema,
   defineAppBackend,
   defineAppMethod,
   appEventEmitResultSchema,
@@ -1755,6 +1758,45 @@ describe("a write's precheck", () => {
   });
 });
 
+describe("a write's words for its approval card", () => {
+  test("makes long and multi-line values one bounded line, keeping both ends", () => {
+    const answer = appApproval("Makes\na picture.", [
+      { label: "Prompt", value: `start\n${"x".repeat(400)}\u0007end` },
+      { label: "Model", value: undefined },
+      { label: "A", value: "1" },
+      { label: "B", value: "2" },
+      { label: "C", value: "3" },
+      { label: "D", value: "4" },
+    ]);
+    expect(appPrecheckResultSchema.parse(answer)).toEqual(answer);
+    expect(answer.approval?.summary).toBe("Makes a picture.");
+    expect(answer.approval?.facts.map(({ label }) => label)).toEqual([
+      "Prompt",
+      "A",
+      "B",
+      "C",
+    ]);
+    const prompt = answer.approval?.facts[0]?.value ?? "";
+    expect(prompt).toHaveLength(160);
+    expect(prompt).toMatch(/^start x+…x+ end$/u);
+    expect(appApproval(" \u200b ")).toEqual({ ok: true });
+  });
+
+  test.each(["", " ", "a\nb", "a\u2028b", "a\u202eb", "a\u200bb", "a\u0000"])(
+    "refuses %j as a sentence, label or value",
+    (text) => {
+      for (const approval of [
+        { summary: text, facts: [] },
+        { summary: "ok", facts: [{ label: text, value: "ok" }] },
+        { summary: "ok", facts: [{ label: "ok", value: text }] },
+      ])
+        expect(appApprovalSummarySchema.safeParse(approval).success).toBe(
+          false,
+        );
+    },
+  );
+});
+
 describe("a write's approval label", () => {
   const write = (label: string) =>
     defineAppMethod({
@@ -1845,4 +1887,21 @@ describe("a first read", () => {
       method({ input: z.strictObject({ id: z.string().optional() }) }),
     ).toThrow(/takes no input/u);
   });
+});
+
+test("refuses marks stacked over other lines, and thins them in fitted words", () => {
+  const stacked = `Safe${"\u0301".repeat(30)}.`;
+  expect(
+    appApprovalSummarySchema.safeParse({ summary: stacked, facts: [] }).success,
+  ).toBe(false);
+  // Vietnamese written decomposed stacks two.
+  expect(
+    appApprovalSummarySchema.safeParse({
+      summary: "Tie\u0302\u0301ng.",
+      facts: [],
+    }).success,
+  ).toBe(true);
+  expect(appApproval(stacked).approval?.summary).toBe(
+    `Safe${"\u0301".repeat(4)}.`,
+  );
 });

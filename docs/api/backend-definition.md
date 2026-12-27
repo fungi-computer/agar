@@ -48,6 +48,26 @@ A declined Session send, with how long to wait before retrying.
 
 ---
 
+### AppApprovalSummary
+
+```ts
+type AppApprovalSummary = z.output<typeof appApprovalSummarySchema>;
+```
+
+An App's words for one approval card.
+
+---
+
+### AppPrecheckResult
+
+```ts
+type AppPrecheckResult = z.output<typeof appPrecheckResultSchema>;
+```
+
+What a write's precheck answers.
+
+---
+
 ### MethodPolicy
 
 ```ts
@@ -263,6 +283,54 @@ a prompt.
 
 ---
 
+### appApprovalSummarySchema
+
+```ts
+const appApprovalSummarySchema: ZodLazy<
+  ZodObject<
+    {
+      summary: ZodString;
+      facts: ZodArray<
+        ZodObject<
+          {
+            label: ZodString;
+            value: ZodString;
+          },
+          $strict
+        >
+      >;
+    },
+    $strict
+  >
+>;
+```
+
+The App's own words on an approval card: one sentence saying what will happen,
+and at most four labelled facts. A host shows them as the App's, as plain text,
+and keeps the complete input under Details.
+
+---
+
+### appPrecheckResultSchema
+
+```ts
+const appPrecheckResultSchema: ZodLazy<ZodUnion<readonly [ZodObject<{
+  ok: ZodLiteral<true>;
+  approval: ZodOptional<ZodLazy<ZodObject<{
+     summary: ZodString;
+     facts: ZodArray<ZodObject<..., ...>>;
+  }, $strict>>>;
+}, $strict>, ZodObject<{
+  ok: ZodLiteral<false>;
+  reason: ZodString;
+}, $strict>]>>;
+```
+
+What a write's precheck answers: the write can work, with the words for its card
+when the App has them, or why it cannot. Use it as the precheck's `output`.
+
+---
+
 ### presentMethodName
 
 ```ts
@@ -287,6 +355,38 @@ const agentExtensionMethodNames: Readonly<{
 App method names a hosted extension's backend serves.
 
 ## Functions
+
+### appApproval()
+
+```ts
+function appApproval(summary, facts?): object;
+```
+
+The precheck answer that puts words on the approval card. Values that are long
+or have several lines are made one line and shortened in the middle, so a file
+name or a prompt never costs the whole summary; the person still has the
+complete input under Details. A fact with no value is left out, and only the
+first four are kept.
+
+#### Parameters
+
+| Parameter | Type                                                                                | Default value |
+| --------- | ----------------------------------------------------------------------------------- | ------------- |
+| `summary` | `string`                                                                            | `undefined`   |
+| `facts`   | readonly `Readonly`\<\{ `label`: `string`; `value`: `string` \| `undefined`; \}\>[] | `[]`          |
+
+#### Returns
+
+`object`
+
+| Name               | Type       |
+| ------------------ | ---------- |
+| `ok`               | `true`     |
+| `approval?`        | `object`   |
+| `approval.summary` | `string`   |
+| `approval.facts`   | `object`[] |
+
+---
 
 ### defineAppMethod()
 

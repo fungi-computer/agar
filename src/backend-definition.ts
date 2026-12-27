@@ -64,6 +64,113 @@ export type AppSendBudgetRefusal = z.output<typeof appSendBudgetRefusalSchema>;
 export const approvalLabelLimit = 48;
 const approvalLabelPattern = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}.!?]{1,48}$/u;
 
+/** Characters that hide text, reorder it or start a new line. */
+const hiddenInLine =
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu;
+
+/** More marks than this on one letter is no language, only a way over other lines. */
+const stackedMarks = /\p{M}{5,}/u;
+
+const summaryLimit = 200;
+const factLabelLimit = 32;
+const factValueLimit = 160;
+const factLimit = 4;
+
+/** One line of plain text a person reads; refined here so JSON Schema stays portable. */
+const plainLine = (limit: number) =>
+  z
+    .string()
+    .min(1)
+    .max(limit)
+    .refine(
+      (text) =>
+        text.search(hiddenInLine) === -1 &&
+        text.search(stackedMarks) === -1 &&
+        text.trim() !== "",
+      "One line of plain text",
+    );
+
+/**
+ * The App's own words on an approval card: one sentence saying what will
+ * happen, and at most four labelled facts. A host shows them as the App's,
+ * as plain text, and keeps the complete input under Details.
+ */
+export const appApprovalSummarySchema = /* @__PURE__ */ z.lazy(() =>
+  z.strictObject({
+    summary: plainLine(summaryLimit),
+    facts: z
+      .array(
+        z.strictObject({
+          label: plainLine(factLabelLimit),
+          value: plainLine(factValueLimit),
+        }),
+      )
+      .max(factLimit),
+  }),
+);
+/** An App's words for one approval card. */
+export type AppApprovalSummary = z.output<typeof appApprovalSummarySchema>;
+
+/**
+ * What a write's precheck answers: the write can work, with the words for its
+ * card when the App has them, or why it cannot. Use it as the precheck's
+ * `output`.
+ */
+export const appPrecheckResultSchema = /* @__PURE__ */ z.lazy(() =>
+  z.union([
+    z.strictObject({
+      ok: z.literal(true),
+      approval: appApprovalSummarySchema.optional(),
+    }),
+    z.strictObject({
+      ok: z.literal(false),
+      reason: z.string().min(1).max(300),
+    }),
+  ]),
+);
+/** What a write's precheck answers. */
+export type AppPrecheckResult = z.output<typeof appPrecheckResultSchema>;
+
+/** One line within its bound; a long value keeps its beginning and its end. */
+function fittedLine(text: string, limit: number): string {
+  const line = text
+    .replace(hiddenInLine, " ")
+    .replace(/(\p{M}{4})\p{M}+/gu, "$1")
+    .replace(/\s+/gu, " ")
+    .trim();
+  if (line.length <= limit) return line;
+  const head = Math.ceil((limit - 1) / 2);
+  return `${line.slice(0, head).toWellFormed()}…${line.slice(head + 1 - limit).toWellFormed()}`;
+}
+
+/**
+ * The precheck answer that puts words on the approval card. Values that are
+ * long or have several lines are made one line and shortened in the middle, so
+ * a file name or a prompt never costs the whole summary; the person still has
+ * the complete input under Details. A fact with no value is left out, and only
+ * the first four are kept.
+ */
+export function appApproval(
+  summary: string,
+  facts: readonly Readonly<{ label: string; value: string | undefined }>[] = [],
+): Extract<AppPrecheckResult, { ok: true }> {
+  const sentence = fittedLine(summary, summaryLimit);
+  if (sentence === "") return { ok: true };
+  return {
+    ok: true,
+    approval: {
+      summary: sentence,
+      facts: facts
+        .map(({ label, value }) => ({
+          label: fittedLine(label, factLabelLimit),
+          value: fittedLine(value ?? "", factValueLimit),
+        }))
+        .filter(({ label, value }) => label !== "" && value !== "")
+        .slice(0, factLimit),
+    },
+  };
+}
+
 /** A method's schemas own both its TypeScript contract and JSON boundary. */
 export type MethodPolicy = Readonly<{
   description: string;
@@ -74,7 +181,9 @@ export type MethodPolicy = Readonly<{
   /**
    * A write names a hidden read method of this App. The Hub calls it with the
    * write's input before staging an approval, so a call that cannot succeed is
-   * refused in plain words instead of being put in front of a person.
+   * refused in plain words instead of being put in front of a person. Its
+   * answer may also say, in the App's words, what the card shows: see
+   * {@link appPrecheckResultSchema} and {@link appApproval}.
    */
   precheck?: string;
   /**

@@ -1,5 +1,21 @@
 # @fungi.computer/agar
 
+## 0.57.0
+
+### Minor Changes
+
+- Changes since 0.56.0:
+
+  - fix(approvals): show an app's grouped input on its card, in an order we set
+  - fix(approvals): keep the real input on an app's card beside the app's words
+  - feat(approvals): let an app say in plain words what its approval card asks
+  - fix(hub): keep setup refusals and account ids away from people
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/approvals@0.8.0
+
 ## 0.56.0
 
 ### Minor Changes
