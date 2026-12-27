@@ -1,5 +1,20 @@
 # @fungi.computer/agar
 
+## 0.56.0
+
+### Minor Changes
+
+- Changes since 0.55.0:
+
+  - fix(hub): never let an App nobody chose take a job another App asks for
+  - fix(hub): give a job one holder that settings and calls agree on
+  - feat(apps): ask for the job an App does, not for our App by name
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.30.0
+
 ## 0.55.0
 
 ### Minor Changes

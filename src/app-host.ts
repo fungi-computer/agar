@@ -1,5 +1,5 @@
+import { appCallTargetSchema } from "@fungi.computer/puffball/effect";
 import { appCallInputMaxBytes, type appsCall } from "./apps.js";
-import { appIdSchema } from "@fungi.computer/puffball/effect";
 import type { appBackend, appMethods } from "./backend.js";
 import { RpcTarget } from "@fungi.computer/capnweb";
 import * as Schema from "effect/Schema";
@@ -181,7 +181,7 @@ export class AppCallsHost
     input: string,
   ): Promise<WhistleJsonValue> {
     this.#signal.throwIfAborted();
-    const target = Schema.decodeUnknownSync(appIdSchema)(appId);
+    const target = Schema.decodeUnknownSync(appCallTargetSchema)(appId);
     const name = Schema.decodeUnknownSync(appApiMethodNameSchema)(method);
     const body = Schema.decodeUnknownSync(Schema.String)(input);
     if (new TextEncoder().encode(body).byteLength > appCallInputMaxBytes)

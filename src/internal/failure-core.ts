@@ -308,6 +308,8 @@ export const appFailureReasons = [
   "app_rail_unconfigured",
   "app_call_target_unavailable",
   "app_call_target_ambiguous",
+  "app_repositories_unfilled",
+  "app_store_unfilled",
   "app_hand_off_refused",
   "host_unsupported",
   "app_configuration_failed",
@@ -1127,6 +1129,8 @@ const additionalReasonCodes = {
   app_rail_unconfigured: "SETUP_REQUIRED",
   app_call_target_unavailable: "HOST_UNSUPPORTED",
   app_call_target_ambiguous: "CONFLICT",
+  app_repositories_unfilled: "SETUP_REQUIRED",
+  app_store_unfilled: "SETUP_REQUIRED",
   app_hand_off_refused: "CONFLICT",
   approval_required: "CAPABILITY_DENIED",
   binding_not_granted: "CAPABILITY_DENIED",
@@ -1499,6 +1503,16 @@ const specificCopy = {
     title: "An App is missing",
     message:
       "This needs an App that isn't installed or enabled. Ask a Team owner.",
+  },
+  app_repositories_unfilled: {
+    title: "No App for repositories",
+    message:
+      "No App is chosen for repositories. A Team owner or admin chooses one in Settings, Default Apps. On your own Oyster, the built-in Bonsai has this job: keep it enabled.",
+  },
+  app_store_unfilled: {
+    title: "No App for the store",
+    message:
+      "No App is chosen for the store. A Team owner or admin chooses one in Settings, Default Apps. On your own Oyster, the built-in Bazaar has this job: keep it enabled.",
   },
   app_call_target_ambiguous: {
     title: "More than one App",

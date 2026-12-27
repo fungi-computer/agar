@@ -19,7 +19,12 @@ export const defaultAppRoles = [
   "pages",
   "settings",
 ] as const;
-const role = z.enum(defaultAppRoles);
+/**
+ * Jobs added later. They travel beside the first record, which a Settings
+ * built before them reads exactly.
+ */
+export const addedAppRoles = ["repositories", "store"] as const;
+const role = z.enum([...defaultAppRoles, ...addedAppRoles]);
 /** One job an App can have. */
 export type DefaultAppRole = z.output<typeof role>;
 
@@ -46,7 +51,9 @@ export const defaultsActions = {
         }),
       ),
       /** The App that has each job now; null when none can do it. */
-      chosen: z.record(role, surfaceId.nullable()),
+      chosen: z.record(z.enum(defaultAppRoles), surfaceId.nullable()),
+      /** The same for the later jobs; absent from a host without them. */
+      added: z.record(z.enum(addedAppRoles), surfaceId.nullable()).optional(),
       desktop: z.object({
         /** The App that draws the desktop now; null for the host's own. */
         current: surfaceId.nullable(),

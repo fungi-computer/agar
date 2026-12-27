@@ -52,6 +52,8 @@ const failureStatuses = {
   suspended: 403,
   app_rail_unconfigured: 503,
   app_call_target_unavailable: 409,
+  app_repositories_unfilled: 409,
+  app_store_unfilled: 409,
   app_call_target_ambiguous: 409,
   app_hand_off_refused: 409,
   app_configuration_failed: 503,
