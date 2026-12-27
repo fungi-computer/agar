@@ -9,6 +9,28 @@ import * as Schema from "effect/Schema";
 
 import type { CapabilityContract } from "./capabilities.js";
 
+const httpsImage = z
+  .string()
+  .max(2_048)
+  .refine((value) => {
+    if (!URL.canParse(value)) return false;
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" && url.username === "" && url.password === ""
+    );
+  }, "Images must be public https URLs");
+
+// Inline images are displayed with <img>, which never executes SVG script.
+const inlineImage = z
+  .string()
+  .max(400_000)
+  .regex(
+    /^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/u,
+  );
+
+/** A listing picture: a public https URL, or a small inline image. */
+export const marketplaceImageSchema = z.union([httpsImage, inlineImage]);
+
 /** Gallery shelves, in display order. */
 export const marketplaceCategories = [
   "agents",

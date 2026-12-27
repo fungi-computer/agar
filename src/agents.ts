@@ -9,6 +9,8 @@ export {
   mayReceiveMemberGuidance,
   mergeWorkMetadata,
   messageAuthor,
+  agentLineMeta,
+  isAgentLine,
   messageDisplayAuthor,
   messageNotice,
   FungiMessageMediaSchema,

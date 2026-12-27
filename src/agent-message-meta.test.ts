@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  agentLineMeta,
   authorKey,
   authorMemberId,
   authorMeta,
+  isAgentLine,
   isChannelParty,
   type FungiAuthor,
   FungiMessageMetaSchema,
   messageAuthor,
+  messageDisplayAuthor,
   messageWorkOrigin,
   mayReceiveMemberGuidance,
   mergeWorkMetadata,
@@ -245,6 +248,34 @@ describe("unknown work origin", () => {
       kind: "unknown",
     });
     expect(messageWorkOrigin(member)).toBeUndefined();
+  });
+});
+
+describe("a line the host words as the Agent", () => {
+  const shiitake = { id: "agent_one", name: "Shiitake" };
+  const line = agentLineMeta(shiitake);
+
+  it("is the Agent's own only in that Agent's chat", () => {
+    expect(FungiMessageMetaSchema.parse(line)).toEqual(line);
+    expect(isAgentLine(line, "agent_one")).toBe(true);
+    expect(isAgentLine(line, "agent_two")).toBe(false);
+    expect(isAgentLine(line, undefined)).toBe(false);
+    expect(
+      isAgentLine(
+        authorMeta({ kind: "member", id: "agent_one", name: "Ada" }),
+        "agent_one",
+      ),
+    ).toBe(false);
+    expect(isAgentLine(undefined, "agent_one")).toBe(false);
+  });
+
+  it("names nobody over it and counts nobody as its writer", () => {
+    expect(messageDisplayAuthor(line)).toBeUndefined();
+    expect(messageWriter(line)).toBeNull();
+    // Another Agent's message to this one still says who sent it.
+    expect(
+      messageDisplayAuthor(authorMeta({ kind: "agent", ...shiitake })),
+    ).toMatchObject({ name: "Shiitake", kind: "agent" });
   });
 });
 

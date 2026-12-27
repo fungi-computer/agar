@@ -1,5 +1,23 @@
 # @fungi.computer/agar
 
+## 0.55.0
+
+### Minor Changes
+
+- Changes since 0.54.2:
+
+  - fix(hub): let only admins decide which code does a job for the Team
+  - fix(apps): keep private code out of an App copy
+  - feat(hub): open a new Team's first chat with one question
+  - feat(shiitake): let a host open a conversation as the Agent
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/gills@0.4.3
+  - @fungi.computer/puffball@0.29.1
+
 ## 0.54.2
 
 ### Patch Changes

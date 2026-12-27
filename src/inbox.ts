@@ -36,13 +36,6 @@ import { AppError } from "./errors.js";
  * polls.
  */
 
-/**
- * What a new Team's first conversation says for the person: its first bubble
- * and its Inbox title. Grove sends it, and a host knows that conversation by
- * it. The starter Agent's setup-fungi skill holds what follows.
- */
-export const setupPromptText = "What can we make?";
-
 const time = Schema.Number.pipe(
   Schema.check(Schema.isInt()),
   Schema.check(Schema.isGreaterThanOrEqualTo(0)),

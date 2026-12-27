@@ -214,6 +214,12 @@ export const teamActions = {
             kind: z.literal("app-permissions"),
             appId: z.string(),
             appName: z.string().nullable(),
+            /**
+             * Set when what changed is which code runs, or which App does a
+             * job, and not the permissions. A shell that predates this shows
+             * the row as a permission change.
+             */
+            change: z.enum(["version", "role"]).optional(),
           }),
           z.object({
             kind: z.enum([

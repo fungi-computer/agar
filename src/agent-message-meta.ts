@@ -329,6 +329,31 @@ export function messageWriter(
   return parsed.data.hostWorded === true ? null : authorKey(parsed.data.author);
 }
 
+function hostWorded(meta: MessageMetaValue | undefined): boolean {
+  const parsed = FungiMessageMetaSchema.safeParse(meta);
+  return parsed.success && parsed.data.hostWorded === true;
+}
+
+/**
+ * The metadata of a line the host words in an Agent's own name, in that
+ * Agent's own chat.
+ */
+export function agentLineMeta(agent: Readonly<{ id: string; name: string }>) {
+  return {
+    author: { kind: "agent", id: agent.id, name: agent.name },
+    hostWorded: true,
+  } satisfies { author: FungiAuthor; hostWorded: true };
+}
+
+/** Whether this Agent itself is the author of a line in its own chat. */
+export function isAgentLine(
+  meta: MessageMetaValue | undefined,
+  agentId: string | undefined,
+): boolean {
+  const author = messageAuthor(meta);
+  return author?.kind === "agent" && author.id === agentId;
+}
+
 /** What people read in place of a host update's text; none for other lines. */
 export function messageNotice(
   meta: MessageMetaValue | undefined,
@@ -353,7 +378,9 @@ export function messageDisplayAuthor(
   meta: MessageMetaValue | undefined,
 ): Readonly<{ id: string; name: string; kind?: "agent" }> | undefined {
   const author = messageAuthor(meta);
-  if (author === undefined) return undefined;
+  // An Agent's own line, worded by its host, reads like any of its replies.
+  if (author === undefined || (author.kind === "agent" && hostWorded(meta)))
+    return undefined;
   const shown = { id: authorKey(author), name: author.name };
   return author.kind === "agent" ? { ...shown, kind: "agent" } : shown;
 }
