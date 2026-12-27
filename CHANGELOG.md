@@ -1,5 +1,12 @@
 # @fungi.computer/agar
 
+## 0.54.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/whistle@0.8.0
+
 ## 0.54.1
 
 ### Patch Changes
