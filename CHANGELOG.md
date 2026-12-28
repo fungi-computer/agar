@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.58.0
+
+### Minor Changes
+
+- Changes since 0.57.2:
+
+  - fix(billing): keep the released plan field and price every step per tile
+  - feat(billing): raise the AI markup to 1.20 and publish actual prices
+
 ## 0.57.2
 
 ### Patch Changes

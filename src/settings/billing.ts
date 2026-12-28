@@ -59,6 +59,8 @@ const plan = z.object({
     seatUsd: usd,
     includedPerSeatUsd: usd,
     minimumTopUpUsd: usd,
+    /** No page shows it. Released Settings 0.3.2 requires it, so the Hub
+     * sends it until one release after Settings stops reading it. */
     usageMarkupPercent: count,
     freeMembers: z.number().int().positive(),
     /** Sites that Pro includes, and that a Team without it has. */
