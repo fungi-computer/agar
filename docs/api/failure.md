@@ -925,10 +925,10 @@ Safe Home-file copy shared by native hosts; never pass backend prose here.
 
 #### Parameters
 
-| Parameter   | Type                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `operation` | `"read"` \| `"save"`                                                                                                                              |
-| `cause`     | \| `"unavailable"` \| `"timed_out"` \| `"read_only"` \| `"capacity"` \| `"not_ready"` \| `"starting_timeout"` \| `"storage_full"` \| `"unsynced"` |
+| Parameter   | Type                                                                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `operation` | `"read"` \| `"save"`                                                                                                                                                             |
+| `cause`     | \| `"unavailable"` \| `"timed_out"` \| `"read_only"` \| `"capacity"` \| `"suspended"` \| `"not_ready"` \| `"starting_timeout"` \| `"storage_full"` \| `"unsynced"` \| `"denied"` |
 
 #### Returns
 

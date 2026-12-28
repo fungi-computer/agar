@@ -58,8 +58,13 @@ export function homeInstructionsFailure(
     | "capacity"
     | "read_only"
     | "storage_full"
-    | "unsynced",
+    | "unsynced"
+    | "denied"
+    | "suspended",
 ): AppFailureWire {
+  if (cause === "denied")
+    return { reason: "actor_not_allowed", retryable: false };
+  if (cause === "suspended") return { reason: "suspended", retryable: false };
   if (cause === "storage_full")
     return { reason: "computer_storage_full", retryable: false };
   if (cause === "unsynced")

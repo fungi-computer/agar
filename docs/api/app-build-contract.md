@@ -16,8 +16,8 @@
 const teamAppBuildFailureCodeSchema: ZodEnum<{
   unavailable: "unavailable";
   conflict: "conflict";
-  invalid: "invalid";
   denied: "denied";
+  invalid: "invalid";
   owner_required: "owner_required";
   shell_not_approved: "shell_not_approved";
   build_failed: "build_failed";
@@ -56,8 +56,8 @@ const appBuildReplySchema: ZodUnion<
         error: ZodEnum<{
           unavailable: "unavailable";
           conflict: "conflict";
-          invalid: "invalid";
           denied: "denied";
+          invalid: "invalid";
           owner_required: "owner_required";
           shell_not_approved: "shell_not_approved";
           build_failed: "build_failed";
@@ -104,8 +104,8 @@ const appBuildBrokerResultSchema: ZodUnion<
             error: ZodEnum<{
               unavailable: "unavailable";
               conflict: "conflict";
-              invalid: "invalid";
               denied: "denied";
+              invalid: "invalid";
               owner_required: "owner_required";
               shell_not_approved: "shell_not_approved";
               build_failed: "build_failed";

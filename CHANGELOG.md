@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.57.1
+
+### Patch Changes
+
+- Changes since 0.57.0:
+
+  - fix(hub): name a visitor leaving and a failed instructions read
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.30.1
+
 ## 0.57.0
 
 ### Minor Changes
