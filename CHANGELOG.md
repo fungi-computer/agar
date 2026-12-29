@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.59.4
+
+### Patch Changes
+
+- Changes since 0.59.3:
+
+  - fix(hub): wait out the whole move, and say it once
+
 ## 0.59.3
 
 ### Patch Changes

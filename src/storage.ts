@@ -2,6 +2,7 @@ import { restoringAppError } from "./internal/app-error-restore.js";
 import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 import * as Schema from "effect/Schema";
 import * as z from "zod";
+import { AppError } from "./errors.js";
 import { EventSource } from "eventsource";
 import { defineCapability, type CapabilityContract } from "./capabilities.js";
 import {
@@ -126,6 +127,9 @@ const rawSchema: z.ZodType<AppStorageWire> = rpcHandleSchema({
   claim: rpcMethod(data(appStorageClaimResultSchema)),
   openEvents: rpcMethod(rpcFetchHandleSchema),
 });
+const isSelectionRefusal = Schema.is(
+  Schema.Struct({ reason: Schema.Literal("selection_changed") }),
+);
 const unwrap = <A>(result: AppStorageResult<A>): A => {
   if (result.kind === "rejected")
     throw new AppStorageError(result.code, result);
@@ -198,13 +202,22 @@ function client(raw: AppStorageWire): AppStorage {
           fetch: async (url, init) => {
             const response = await handle.fetch(new Request(url, init));
             if (!response.ok) {
+              const body: unknown = await response.json();
               const parsed = Schema.decodeUnknownResult(
                 appStorageReadResultSchema,
-              )(await response.json());
+              )(body);
               const failure = new AppStorageError(
                 parsed._tag === "Success" && parsed.success.kind === "rejected"
                   ? parsed.success.code
                   : "unavailable",
+                response.status === 409 && isSelectionRefusal(body)
+                  ? {
+                      cause: new AppError("The App selection changed", {
+                        code: "SELECTION_CHANGED",
+                        retryable: false,
+                      }),
+                    }
+                  : undefined,
               );
               fail(failure);
               throw failure;

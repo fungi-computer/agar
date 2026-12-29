@@ -1,3 +1,4 @@
+import { AppStorageHost } from "./app-storage-host.js";
 import * as Schema from "effect/Schema";
 import { afterEach, expect, it, vi } from "vitest";
 import {
@@ -424,4 +425,15 @@ it("rejects with its code, printing nothing, when the event stream never comes b
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("names a refusal from a host page that is behind its Team", async () => {
+  const host = new AppStorageHost(() =>
+    Promise.resolve(
+      Response.json({ reason: "selection_changed" }, { status: 409 }),
+    ),
+  );
+  await expect(host.read("note")).rejects.toMatchObject({
+    code: "SELECTION_CHANGED",
+  });
 });

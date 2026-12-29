@@ -41,6 +41,9 @@ export type AppStorageRequestPort = (
 const unavailable = { kind: "rejected", code: "unavailable" } as const;
 const invalid = { kind: "rejected", code: "invalid" } as const;
 const strict = { onExcessProperty: "error" } as const;
+const isSelectionRefusal = Schema.is(
+  Schema.Struct({ reason: Schema.Literal("selection_changed") }),
+);
 // A read carries the resolved value plus both 64 KiB layers. Allow four
 // maximum-sized values and metadata; this is a private response safety ceiling.
 const maximumResponseBytes = 4 * 65_536 + 4096;
@@ -135,6 +138,12 @@ export class AppStorageHost
       );
       const value: unknown = await new Response(body ?? null).json();
       current(signal);
+      // The host's page is behind its Team: the App can tell this from a fault.
+      if (response.status === 409 && isSelectionRefusal(value))
+        throw new AppError("The App selection changed", {
+          code: "SELECTION_CHANGED",
+          retryable: false,
+        });
       const decoded = Schema.decodeUnknownSync(schema, strict)(value);
       if (!response.ok && decoded.kind !== "rejected")
         throw new AppError("The storage host returned an invalid refusal", {
