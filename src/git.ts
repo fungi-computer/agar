@@ -246,6 +246,8 @@ export type GitExchangeRequest = Readonly<{
   body: Uint8Array | null;
   /** Protocol headers; the host never trusts incoming authorization headers. */
   headers: Readonly<Record<string, string>>;
+  /** A host's deadline for its own provider call; it never crosses RPC. */
+  signal?: AbortSignal;
 }>;
 /** Credential-free RPC response; host adapters own stream conversion and byte bounds. */
 export type GitExchangeResponse = Readonly<{

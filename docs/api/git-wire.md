@@ -41,6 +41,10 @@ type ReceivePack =
   | Readonly<{
       kind: "invalid";
       reason: "unparsable" | "push-cert" | "too-many";
+      head?: Readonly<{
+        updates: readonly GitRefUpdate[];
+        capabilities: readonly string[];
+      }>;
     }>;
 ```
 

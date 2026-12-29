@@ -1,5 +1,23 @@
 # @fungi.computer/agar
 
+## 0.60.0
+
+### Minor Changes
+
+- Changes since 0.59.5:
+
+  - fix(hub): bound a Workflow push by length, Team and provider time
+  - fix(hub): bound what parallel Workflow pushes hold
+  - fix(hub): close the gaps in Workflow pushes to Bonsai
+  - feat(hub): let your own workflows push to Bonsai repositories
+  - fix(connections): close the security review's gaps before Agents use them
+  - feat(hub): let agents only read through a team's connections
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.30.5
+
 ## 0.59.5
 
 ### Patch Changes

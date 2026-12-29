@@ -17,6 +17,13 @@ const access = z.union([
 ]);
 const agents = z.array(z.object({ agentId: id, name: z.string() }));
 
+const toolReviewSchema = z.object({
+  name: z.string().min(1),
+  /** The service's own word for it. */
+  suggested: z.enum(["read", "write"]),
+  confirmed: z.boolean(),
+});
+
 /** One remote service, and which Agents may use it. */
 export const connectionSchema = z.object({
   connectionId: id,
@@ -174,6 +181,9 @@ const tracker = z.object({
     .nullable(),
 });
 
+/** What Agents may do with a connection; absent on a host that sets no limit. */
+const agentUse = z.enum(["off", "read-only"]).optional();
+
 /** What the Connections page asks its host for. No secret ever comes back. */
 export const connectionsActions = {
   /** Every remote service, and which Agents may use it. */
@@ -182,6 +192,7 @@ export const connectionsActions = {
     noInput,
     z.object({
       callbackUrl: z.string().min(1).nullable(),
+      agentUse,
       agents,
       connections: z.array(connectionSchema),
     }),
@@ -191,6 +202,21 @@ export const connectionsActions = {
     "connections.tools",
     z.strictObject({ connectionId: id }),
     z.object({ tools: z.array(z.string().min(1)) }),
+  ),
+  /** Each tool, what the service says of it, and whether it counts as reading. */
+  reads: settingsRead(
+    "connections.reads",
+    z.strictObject({ connectionId: id }),
+    z.object({ tools: z.array(toolReviewSchema) }),
+  ),
+  /** The tools that count as reading, replacing what was confirmed before. */
+  confirmReads: settingsChange(
+    "connections.confirm-reads",
+    z.strictObject({
+      connectionId: id,
+      names: z.array(z.string().min(1)).max(1_024),
+    }),
+    done,
   ),
   /** What one Agent may do with a service; null takes it away. */
   changeAccess: settingsChange(
@@ -216,6 +242,7 @@ export const connectionsActions = {
     "connections.connectors",
     noInput,
     z.object({
+      agentUse,
       connectors: z.array(connectorSchema),
       agents,
       computers: z.array(z.object({ computerId: id, name: z.string() })),

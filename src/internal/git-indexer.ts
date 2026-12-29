@@ -20,7 +20,7 @@ export async function indexInMemory(
   pack: Uint8Array,
   limits: GitPackLimits,
   guard: (fs: MemoryFs, paths: IndexedPaths) => MemoryFs = (fs) => fs,
-): Promise<void> {
+): Promise<Readonly<{ fs: MemoryFs; dir: string }>> {
   const { memoryFs } = await import("./memory-fs.js");
   const raw = memoryFs();
   const dir = "/quota";
@@ -33,6 +33,7 @@ export async function indexInMemory(
   };
   await raw.promises.writeFile(paths.pack, pack);
   await indexer.indexPack({ fs: guard(raw, paths), dir, filepath, limits });
+  return { fs: raw, dir };
 }
 
 /**

@@ -188,6 +188,7 @@ type GitExchangeRequest = Readonly<{
   phase: "advertise" | "exchange";
   body: Uint8Array | null;
   headers: Readonly<Record<string, string>>;
+  signal?: AbortSignal;
 }>;
 ```
 

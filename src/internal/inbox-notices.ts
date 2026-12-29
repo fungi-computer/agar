@@ -1,6 +1,7 @@
 import { pushWaitingNoticeSchema } from "@fungi.computer/puffball/push-waiting-notice";
 import { buildOnMergeNoticeSchema } from "@fungi.computer/puffball/build-on-merge-notice";
 import { sellerClosureNoticeSchema } from "@fungi.computer/puffball/seller-closure-notice";
+import { workflowChainNoticeSchema } from "@fungi.computer/puffball/workflow-chain-notice";
 import { artifactDispositionNoticeSchema } from "@fungi.computer/puffball/artifact-dispositions";
 import * as Schema from "effect/Schema";
 import type { AppAgentTransport } from "../agents.js";
@@ -13,6 +14,7 @@ const knownKinds = new Set<string>([
   sellerClosureNoticeSchema.fields.kind.literal,
   pushWaitingNoticeSchema.fields.kind.literal,
   buildOnMergeNoticeSchema.fields.kind.literal,
+  workflowChainNoticeSchema.fields.kind.literal,
 ]);
 const teamNoticeSchema = Schema.Union([
   Schema.Struct({
@@ -26,6 +28,7 @@ const teamNoticeSchema = Schema.Union([
   Schema.Struct({ ...sellerClosureNoticeSchema.fields, createdAt: time }),
   Schema.Struct({ ...pushWaitingNoticeSchema.fields, createdAt: time }),
   Schema.Struct({ ...buildOnMergeNoticeSchema.fields, createdAt: time }),
+  Schema.Struct({ ...workflowChainNoticeSchema.fields, createdAt: time }),
 ]);
 const isTeamNotice = Schema.is(Schema.toType(teamNoticeSchema));
 const decodeTeamNotices = Schema.decodeUnknownSync(

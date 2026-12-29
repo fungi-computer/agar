@@ -18,6 +18,16 @@ class InvalidPushRequest extends Error {
   }
 }
 
+/** A push that names HEAD: decoded whole, so a host can refuse it in words. */
+class PushedHead extends InvalidPushRequest {
+  constructor(
+    readonly updates: readonly GitRefUpdate[],
+    readonly capabilities: readonly string[],
+  ) {
+    super("Git push names HEAD, not a branch");
+  }
+}
+
 /** Strict command and report headers must be hexadecimal. */
 function packetHeader(
   bytes: Uint8Array,
@@ -112,7 +122,7 @@ export function pktLine(text: string): string {
   return (encoder.encode(text).length + 4).toString(16).padStart(4, "0") + text;
 }
 
-const COMMAND = /^([0-9a-f]{40}) ([0-9a-f]{40}) (refs\/[^\s\0]+)$/iu;
+const COMMAND = /^([0-9a-f]{40}) ([0-9a-f]{40}) (HEAD|refs\/[^\s\0]+)$/iu;
 /** A shallow client's graft boundary, sent before its commands
  * (pack-protocol `update-request = *shallow command-list`). */
 const SHALLOW = /^shallow [0-9a-f]{40}\n?$/iu;
@@ -195,6 +205,8 @@ function pushRequest(body: Uint8Array): PushRequest {
   }
   if (commands.length === 0)
     throw new InvalidPushRequest("Empty Git push command section");
+  if (commands.some(({ ref }) => ref === "HEAD"))
+    throw new PushedHead(commands, capabilities);
   return { commands, capabilities, pack };
 }
 
@@ -332,6 +344,11 @@ export type ReceivePack =
   | Readonly<{
       kind: "invalid";
       reason: "unparsable" | "push-cert" | "too-many";
+      /** Set when the push named HEAD: what it asked, for a refusal report. */
+      head?: Readonly<{
+        updates: readonly GitRefUpdate[];
+        capabilities: readonly string[];
+      }>;
     }>;
 /** Fail closed on any command the maintained Git wire contract does not support. */
 export function parseReceivePack(body: Uint8Array): ReceivePack {
@@ -347,6 +364,14 @@ export function parseReceivePack(body: Uint8Array): ReceivePack {
     };
   } catch (cause) {
     if (!(cause instanceof InvalidPushRequest)) throw cause;
+    if (cause instanceof PushedHead) {
+      const { updates, capabilities } = cause;
+      return {
+        kind: "invalid",
+        reason: cause.reason,
+        head: { updates, capabilities },
+      };
+    }
     return { kind: "invalid", reason: cause.reason };
   }
 }
