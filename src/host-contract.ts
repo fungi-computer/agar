@@ -37,6 +37,7 @@ export {
   parseContext,
   parseAppSetup,
   parseFact,
+  parseAgentActivity,
   parseAgentSessionSelection,
   parseIdentity,
   parseLifecycle,

@@ -14,6 +14,7 @@ import type {
 import type {
   AppFileSave,
   AppBrowserActionOutcome,
+  AgentActivity,
   AgentSessionSelection,
   AppPermissionOutcome,
   AppPermissionRequest,
@@ -146,6 +147,8 @@ export type AppHostRpc = {
   reportNavigation(state: NavigationStateWire): Promise<RpcResult<void>>;
   /** Publish the App’s current status items to host chrome. */
   reportStatus(items: readonly AppStatusItem[]): Promise<RpcResult<void>>;
+  /** Say what the open conversation is doing, or clear it. Newer hosts only. */
+  reportAgentActivity(activity: AgentActivity | null): Promise<RpcResult<void>>;
   /** Report the selected Agent and Session, or clear the selection. */
   reportAgentSessionSelection(
     selection: AgentSessionSelection | null,

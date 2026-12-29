@@ -50,6 +50,7 @@ import type {
 import type {
   AppFileSave,
   AppBrowserActionOutcome,
+  AgentActivity,
   AgentSessionSelection,
   AppPermissionOutcome,
   AppPermissionRequest,
@@ -100,6 +101,7 @@ import {
   parseConnectRequest,
   parseContextFact,
   parseFocus,
+  parseAgentActivity,
   parseAgentSessionSelection,
   parseLocalHostBootstrap,
   parseHostLifecycleFact,
@@ -191,6 +193,8 @@ export type AppHostHandlers = {
   readonly reportNavigation?: (input: AppNavigationState) => Promise<void>;
   /** The App's latest status readouts; hosts without a status bar omit it. */
   readonly reportStatus?: (items: readonly AppStatusItem[]) => Promise<void>;
+  /** The App's open conversation phase; hosts that do not show it omit it. */
+  readonly reportAgentActivity?: (input: AgentActivity | null) => Promise<void>;
   readonly reportAgentSessionSelection: (
     input: AgentSessionSelection | null,
   ) => Promise<void>;
@@ -465,6 +469,15 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     return this.#call(() => {
       const items = parseStatusItems(value);
       return this.#handlers.reportStatus?.(items) ?? Promise.resolve();
+    });
+  }
+
+  async reportAgentActivity(value: AgentActivity | null) {
+    return this.#call(() => {
+      const activity = parseAgentActivity(value);
+      return (
+        this.#handlers.reportAgentActivity?.(activity) ?? Promise.resolve()
+      );
     });
   }
 

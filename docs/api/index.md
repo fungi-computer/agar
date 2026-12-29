@@ -2619,6 +2619,27 @@ empty list clears them.
 
 `Promise`\<`void`\>
 
+##### reportAgentActivity()?
+
+```ts
+optional reportAgentActivity(activity): Promise<void>;
+```
+
+Say what this window's open conversation is doing, so the host can show it, or
+null when none is open. Send it on a change of phase only. It carries no text. A
+host that does not know it is left alone. Optional: an App built on an earlier
+SDK has no such method.
+
+###### Parameters
+
+| Parameter  | Type                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activity` | \| `Readonly`\<\{ `agentId`: `string`; `sessionId`: `string`; `phase`: [`AgentActivityPhase`](#agentactivityphase); `chosen`: `boolean`; \}\> \| `null` |
+
+###### Returns
+
+`Promise`\<`void`\>
+
 ##### onStatusAction()
 
 ```ts
@@ -2930,6 +2951,43 @@ type AgentSessionSelection = Readonly<{
 ```
 
 Exact Agent conversation selected by an App for the authenticated shell.
+
+---
+
+### AgentActivityPhase
+
+```ts
+type AgentActivityPhase =
+  | "idle"
+  | "typing"
+  | "sending"
+  | "queued"
+  | "thinking"
+  | "compacting"
+  | "tool"
+  | "responding"
+  | "waiting"
+  | "retrying"
+  | "done"
+  | "failed";
+```
+
+What an Agent conversation is doing right now, as the person sees it.
+
+---
+
+### AgentActivity
+
+```ts
+type AgentActivity = Readonly<{
+  agentId: string;
+  sessionId: string;
+  phase: AgentActivityPhase;
+  chosen: boolean;
+}>;
+```
+
+One App window's open conversation and its phase.
 
 ---
 
@@ -4565,6 +4623,32 @@ const APP_CONNECT_TYPE: "fungi.app.connect";
 ```
 
 Message type the host posts to hand the App its RPC MessagePort.
+
+---
+
+### parseAppAgentActivity
+
+```ts
+const parseAppAgentActivity: (...a) => Readonly<{
+  agentId: string;
+  sessionId: string;
+  phase: AgentActivityPhase;
+  chosen: boolean;
+}> | null;
+```
+
+Decode what an App says its open conversation is doing.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+\| `Readonly`\<\{ `agentId`: `string`; `sessionId`: `string`; `phase`:
+[`AgentActivityPhase`](#agentactivityphase); `chosen`: `boolean`; \}\> \| `null`
 
 ---
 

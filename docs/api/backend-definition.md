@@ -320,6 +320,7 @@ const appPrecheckResultSchema: ZodLazy<ZodUnion<readonly [ZodObject<{
      summary: ZodString;
      facts: ZodArray<ZodObject<..., ...>>;
   }, $strict>>>;
+  priceMilliunits: ZodOptional<ZodNumber>;
 }, $strict>, ZodObject<{
   ok: ZodLiteral<false>;
   reason: ZodString;
@@ -327,7 +328,8 @@ const appPrecheckResultSchema: ZodLazy<ZodUnion<readonly [ZodObject<{
 ```
 
 What a write's precheck answers: the write can work, with the words for its card
-when the App has them, or why it cannot. Use it as the precheck's `output`.
+and its price when the App has them, or why it cannot. Use it as the precheck's
+`output`.
 
 ---
 
@@ -377,14 +379,13 @@ first four are kept.
 
 #### Returns
 
-`object`
-
-| Name               | Type       |
-| ------------------ | ---------- |
-| `ok`               | `true`     |
-| `approval?`        | `object`   |
-| `approval.summary` | `string`   |
-| `approval.facts`   | `object`[] |
+| Name               | Type       | Description                                                   |
+| ------------------ | ---------- | ------------------------------------------------------------- |
+| `ok`               | `true`     | -                                                             |
+| `approval?`        | `object`   | -                                                             |
+| `approval.summary` | `string`   | -                                                             |
+| `approval.facts`   | `object`[] | -                                                             |
+| `priceMilliunits?` | `number`   | What the write will cost the Team, when the App can price it. |
 
 ---
 

@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 
 import {
   watchMemberInbox,
+  watchSessionWork,
   laterMemberInboxPageSchema,
   memberInboxPageSchema,
   inboxVisitResultSchema,
@@ -659,6 +660,83 @@ it("backs off instead of reconnecting in a loop when a delta cannot be decoded",
     feed.close();
   } finally {
     log.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
+it("tells a conversation's run state only when one changes", async () => {
+  const streams: FakeEvents[] = [];
+  const told: unknown[] = [];
+  const stop = watchSessionWork(
+    {
+      baseUrl: "/team",
+      fetch: () =>
+        Promise.resolve(
+          Response.json({
+            items: [row("one", "running", 2)],
+            next: null,
+            cursor: 1,
+          }),
+        ),
+      openEvents: (url) => {
+        const events = new FakeEvents(url);
+        streams.push(events);
+        return events;
+      },
+    },
+    (sessions) => told.push(sessions),
+  );
+  await flush();
+  const change = (from: number, state: "running" | "done") => {
+    streams[0]?.emit("rows", {
+      kind: "rows",
+      from,
+      to: from + 1,
+      items: [row("one", state, from + 2)],
+      more: false,
+    });
+  };
+  change(1, "running");
+  change(2, "done");
+  const one = { agentId: "agent-a", sessionId: "one" };
+  expect(told).toEqual([
+    [{ ...one, state: "running" }],
+    [{ ...one, state: "done" }],
+  ]);
+  stop();
+  expect(streams[0]?.closed).toBe(true);
+});
+
+it("reads a failed first inbox again, after a pause", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(globalThis.console, "error").mockImplementation(() => undefined);
+  let reads = 0;
+  const told: unknown[] = [];
+  const stop = watchSessionWork(
+    {
+      baseUrl: "/team",
+      fetch: () => {
+        reads += 1;
+        return Promise.resolve(
+          reads === 1
+            ? new Response(null, { status: 503 })
+            : Response.json({
+                items: [row("one", "running", 2)],
+                next: null,
+                cursor: 1,
+              }),
+        );
+      },
+      openEvents: (url) => new FakeEvents(url),
+    },
+    (sessions) => told.push(sessions),
+  );
+  try {
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(reads).toBe(2);
+    expect(told).toHaveLength(1);
+  } finally {
+    stop();
     vi.useRealTimers();
   }
 });

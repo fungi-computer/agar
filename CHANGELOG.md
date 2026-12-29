@@ -1,5 +1,23 @@
 # @fungi.computer/agar
 
+## 0.59.0
+
+### Minor Changes
+
+- Changes since 0.58.0:
+
+  - fix(tourtois): follow Agent work only when seen, and keep the open chat
+  - fix(approvals): show the exact price on a paid card and hold approve to it
+  - fix(grove): keep the top bar on the chat the person opened, and show its
+    state
+  - feat(tourtois): wear the last opened chat's Agent in the top bar
+  - feat(tourtois): move the top bar avatar with the open chat
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/approvals@0.8.2
+
 ## 0.58.0
 
 ### Minor Changes

@@ -426,3 +426,90 @@ export function watchMemberInbox(
     },
   });
 }
+
+/** One conversation's stored run state, as the member inbox tells it. */
+export type SessionWork = Readonly<{
+  agentId: string;
+  sessionId: string;
+  state: "needs_you" | "running" | "errored" | "done";
+}>;
+
+function sessionWork(
+  items: readonly LaterMemberInboxItem[],
+): readonly SessionWork[] {
+  return items
+    .flatMap((item) =>
+      "kind" in item || item.state === "unavailable" || item.state === "unknown"
+        ? []
+        : [
+            {
+              agentId: item.agentId,
+              sessionId: item.sessionId,
+              state: item.state,
+            },
+          ],
+    )
+    .sort((a, b) => a.sessionId.localeCompare(b.sessionId));
+}
+
+/**
+ * One read of the run state of the member's conversations, for a host that
+ * learns of changes its own way.
+ */
+export async function readSessionWork(
+  options: Pick<Parameters<typeof watchMemberInbox>[0], "baseUrl" | "fetch">,
+): Promise<readonly SessionWork[]> {
+  const response = await options.fetch(`${options.baseUrl}/inbox`, {
+    cache: "no-store",
+  });
+  if (!response.ok)
+    throw inboxFailure(
+      `The inbox answered with status ${String(response.status)}`,
+      "HOST_FAILURE",
+    );
+  return sessionWork(decodePage(await response.json()).items);
+}
+
+/**
+ * Hear the run state of the member's conversations from the inbox feed, only
+ * when one changes. It never polls, and it tries a failed read again after a
+ * growing pause; call the returned function to stop.
+ */
+export function watchSessionWork(
+  options: Pick<
+    Parameters<typeof watchMemberInbox>[0],
+    "baseUrl" | "fetch" | "openEvents"
+  >,
+  onChange: (sessions: readonly SessionWork[]) => void,
+): () => void {
+  let told: string | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let retryMs = 1_000;
+  const feed = watchMemberInbox({
+    ...options,
+    onChange: (snapshot) => {
+      // A dropped stream reconnects by itself; a failed read does not.
+      if (
+        snapshot.status === "error" &&
+        snapshot.error.code !== "DISCONNECTED"
+      ) {
+        retry ??= setTimeout(() => {
+          retry = undefined;
+          void feed.refresh();
+        }, retryMs);
+        retryMs = Math.min(retryMs * 2, 60_000);
+      }
+      if (snapshot.status !== "live") return;
+      retryMs = 1_000;
+      const sessions = sessionWork(snapshot.items);
+      const next = JSON.stringify(sessions);
+      if (next === told) return;
+      told = next;
+      onChange(sessions);
+    },
+  });
+  return () => {
+    clearTimeout(retry);
+    feed.close();
+  };
+}

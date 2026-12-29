@@ -30,6 +30,7 @@ import type {
   AppFileSave,
   AppBrowserActionRefusal,
   AppBrowserActionOutcome,
+  AgentActivity,
   AgentSessionSelection,
   AppPermissionOutcome,
   AppRight,
@@ -390,6 +391,27 @@ const agentSessionSelectionSchema = Schema.NullOr(
     sessionId: boundedText(256),
   }),
 );
+const agentActivitySchema = Schema.NullOr(
+  Schema.Struct({
+    agentId: boundedText(256),
+    sessionId: boundedText(256),
+    phase: Schema.Literals([
+      "idle",
+      "typing",
+      "sending",
+      "queued",
+      "thinking",
+      "compacting",
+      "tool",
+      "responding",
+      "waiting",
+      "retrying",
+      "done",
+      "failed",
+    ]),
+    chosen: Schema.Boolean,
+  }),
+);
 const operationList = <const Operations extends readonly [string, ...string[]]>(
   operations: Operations,
 ) =>
@@ -732,6 +754,13 @@ export const parseNavigationActivation = decoder(
 export const parseAgentSessionSelection = decoder(
   agentSessionSelectionSchema,
   (value): AgentSessionSelection | null =>
+    value === null ? null : frozen({ ...value }),
+  "INVALID_ARGUMENT",
+);
+/** Decode what an App says its open conversation is doing. */
+export const parseAgentActivity = decoder(
+  agentActivitySchema,
+  (value): AgentActivity | null =>
     value === null ? null : frozen({ ...value }),
   "INVALID_ARGUMENT",
 );

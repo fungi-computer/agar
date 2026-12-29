@@ -25,6 +25,13 @@ export type HostUi = {
    */
   reportStatus(items: readonly AppStatusItem[]): Promise<void>;
   /**
+   * Say what this window's open conversation is doing, so the host can show it,
+   * or null when none is open. Send it on a change of phase only. It carries no
+   * text. A host that does not know it is left alone. Optional: an App built
+   * on an earlier SDK has no such method.
+   */
+  reportAgentActivity?(activity: AgentActivity | null): Promise<void>;
+  /**
    * Hear the person use one of this window's declared status items. One
    * owner at a time; the host never renders App UI in its chrome.
    */
@@ -190,6 +197,29 @@ export type AppStatusActionHandler = (
 export type AgentSessionSelection = Readonly<{
   agentId: string;
   sessionId: string;
+}>;
+/** What an Agent conversation is doing right now, as the person sees it. */
+export type AgentActivityPhase =
+  | "idle"
+  | "typing"
+  | "sending"
+  | "queued"
+  | "thinking"
+  | "compacting"
+  | "tool"
+  | "responding"
+  | "waiting"
+  | "retrying"
+  | "done"
+  | "failed";
+
+/** One App window's open conversation and its phase. */
+export type AgentActivity = Readonly<{
+  agentId: string;
+  sessionId: string;
+  phase: AgentActivityPhase;
+  /** False while the App opened this chat by itself and it is untouched. */
+  chosen: boolean;
 }>;
 /** A presentation-neutral request to open an already admitted Computer file. */
 export type FileNavigationInput = {

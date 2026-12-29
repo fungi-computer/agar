@@ -113,7 +113,7 @@ export type AppApprovalSummary = z.output<typeof appApprovalSummarySchema>;
 
 /**
  * What a write's precheck answers: the write can work, with the words for its
- * card when the App has them, or why it cannot. Use it as the precheck's
+ * card and its price when the App has them, or why it cannot. Use it as the precheck's
  * `output`.
  */
 export const appPrecheckResultSchema = /* @__PURE__ */ z.lazy(() =>
@@ -121,6 +121,8 @@ export const appPrecheckResultSchema = /* @__PURE__ */ z.lazy(() =>
     z.strictObject({
       ok: z.literal(true),
       approval: appApprovalSummarySchema.optional(),
+      /** What the write will cost the Team, when the App can price it. */
+      priceMilliunits: z.number().int().nonnegative().optional(),
     }),
     z.strictObject({
       ok: z.literal(false),

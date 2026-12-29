@@ -486,6 +486,24 @@ Publish the App’s current status items to host chrome.
 
 `Promise`\<[`RpcResult`](#rpcresult)\<`void`\>\>
 
+##### reportAgentActivity()
+
+```ts
+reportAgentActivity(activity): Promise<RpcResult<void>>;
+```
+
+Say what the open conversation is doing, or clear it. Newer hosts only.
+
+###### Parameters
+
+| Parameter  | Type                                                                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activity` | \| `Readonly`\<\{ `agentId`: `string`; `sessionId`: `string`; `phase`: [`AgentActivityPhase`](index.md#agentactivityphase); `chosen`: `boolean`; \}\> \| `null` |
+
+###### Returns
+
+`Promise`\<[`RpcResult`](#rpcresult)\<`void`\>\>
+
 ##### reportAgentSessionSelection()
 
 ```ts
@@ -2039,6 +2057,12 @@ Re-exports [AppConnectMessage](index.md#appconnectmessage)
 ### AppReadyMessage
 
 Re-exports [AppReadyMessage](index.md#appreadymessage)
+
+---
+
+### parseAgentActivity
+
+Renames and re-exports [parseAppAgentActivity](index.md#parseappagentactivity)
 
 ---
 

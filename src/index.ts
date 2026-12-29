@@ -178,6 +178,7 @@ export {
   APP_STATUS_OPTIONS_MAX,
   APP_STATUS_TEXT_MAX,
 } from "./ui.js";
+export { parseAgentActivity as parseAppAgentActivity } from "./internal/schemas.js";
 export {
   parseStatusAction as parseAppStatusAction,
   parseStatusItems as parseAppStatusItems,
@@ -196,7 +197,11 @@ export type {
   SetupState,
 } from "./lifecycle.js";
 export type { AppRoot } from "./root.js";
-export type { AgentSessionSelection } from "./ui.js";
+export type {
+  AgentActivity,
+  AgentActivityPhase,
+  AgentSessionSelection,
+} from "./ui.js";
 export type {
   NoticeAction,
   NoticeActivation,
