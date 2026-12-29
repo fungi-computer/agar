@@ -1,5 +1,17 @@
 # @fungi.computer/agar
 
+## 0.59.1
+
+### Patch Changes
+
+- Changes since 0.59.0:
+
+  - fix(agar): keep the last release's header buttons, and move Bonsai's first
+    run
+  - fix(caps): keep title bar text and targets full size, and mark the main
+    command
+  - fix(caps): draw window title bar tabs and commands quiet
+
 ## 0.59.0
 
 ### Minor Changes

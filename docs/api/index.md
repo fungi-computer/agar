@@ -3320,7 +3320,7 @@ type AppHeaderCommand = Readonly<{
   id: string;
   label: string;
   icon?: "play" | "folder";
-  variant?: "primary" | "outline" | "ghost";
+  variant?: "primary";
   statusTone?: "neutral" | "info" | "warning" | "success" | "error";
   tone?: "destructive";
   disabled?: boolean;

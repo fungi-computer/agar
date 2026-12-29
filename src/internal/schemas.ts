@@ -269,6 +269,8 @@ const headerCommandSchema = Schema.Struct({
   id: navigationIdSchema,
   label: navigationLabelSchema,
   icon: Schema.optional(Schema.Literals(["play", "folder"])),
+  // The last published App release also sends "outline" and "ghost", which are
+  // how every command but the main one now looks: `commandOf` leaves them out.
   variant: Schema.optional(Schema.Literals(["primary", "outline", "ghost"])),
   tone: Schema.optional(Schema.Literal("destructive")),
   statusTone: Schema.optional(
@@ -664,7 +666,7 @@ function crumbOf(crumb: DecodedCrumb): AppCrumb {
 function commandOf(command: DecodedCommand): AppHeaderCommand {
   let copy: AppHeaderCommand = { id: command.id, label: command.label };
   if (command.icon !== undefined) copy = { ...copy, icon: command.icon };
-  if (command.variant !== undefined)
+  if (command.variant === "primary")
     copy = { ...copy, variant: command.variant };
   if (command.tone !== undefined) copy = { ...copy, tone: command.tone };
   if (command.statusTone !== undefined)
