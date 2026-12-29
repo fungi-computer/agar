@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.59.2
+
+### Patch Changes
+
+- Changes since 0.59.1:
+
+  - fix(agar): regenerate the api page the abort fix reordered
+  - fix(agar): keep a caller's abort reaching its live stream after gc
+
 ## 0.59.1
 
 ### Patch Changes

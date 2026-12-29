@@ -105,28 +105,32 @@ export function createAppInferenceTransport(capabilities: CapabilityDirectory) {
         return response;
       }
       const reader = response.body.getReader();
-      const body = new ReadableStream<Uint8Array>(
-        {
-          async pull(controller) {
-            try {
-              const next = await Promise.race([reader.read(), aborted]);
-              if (next.done) {
-                controller.close();
-                await close();
-              } else controller.enqueue(next.value);
-            } catch (error) {
-              controller.error(
-                request.signal.aborted ? request.signal.reason : error,
-              );
+      // Node's Request follows its source signal only while the Request itself
+      // is alive. The stream keeps its source until it ends, so the caller's
+      // signal still reaches `request` through `followed`.
+      const source: UnderlyingDefaultSource<Uint8Array> & {
+        followed: readonly unknown[];
+      } = {
+        followed: [input, init],
+        async pull(controller) {
+          try {
+            const next = await Promise.race([reader.read(), aborted]);
+            if (next.done) {
+              controller.close();
               await close();
-            }
-          },
-          async cancel(reason) {
-            await Promise.all([reader.cancel(reason), close()]);
-          },
+            } else controller.enqueue(next.value);
+          } catch (error) {
+            controller.error(
+              request.signal.aborted ? request.signal.reason : error,
+            );
+            await close();
+          }
         },
-        { highWaterMark: 0 },
-      );
+        async cancel(reason) {
+          await Promise.all([reader.cancel(reason), close()]);
+        },
+      };
+      const body = new ReadableStream(source, { highWaterMark: 0 });
       return new Response(body, {
         status: response.status,
         statusText: response.statusText,

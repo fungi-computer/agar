@@ -981,10 +981,14 @@ export type AppAgentTransport = Readonly<{
   close: () => Promise<void>;
 }>;
 
-/** Keep read and write handles separate while owning their shared connection lifetime. */
+/**
+ * Keep read and write handles separate while owning their shared connection
+ * lifetime. `address` admits a caller's target and names the host route.
+ */
 async function openOperationHandles(
   openRead: () => Promise<AppAgentTransportHandle>,
   openWrite: () => Promise<AppAgentTransportHandle>,
+  address: (target: URL) => URL,
 ) {
   const read = await openRead();
   let write: Promise<AppAgentTransportHandle> | undefined;
@@ -1010,7 +1014,12 @@ async function openOperationHandles(
     if (opened.status === "fulfilled") await closeHandle(opened.value);
   };
   return {
-    fetch: async (request: Request): Promise<Response> => {
+    fetch: async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const called = new Request(input, init);
+      const request = new Request(address(new URL(called.url)), called);
       ensureOpen();
       request.signal.throwIfAborted();
       const handle =
@@ -1025,13 +1034,22 @@ async function openOperationHandles(
       if (response.body === null) return response;
       // Request signals do not cross Cap'n Web. Cancelling the local response
       // pipeline cancels its remote body, including EventSource's locked reader.
+      // Node's Request follows its source signal only while the Request itself
+      // is alive. The stream keeps its transformer until it ends, so hold there
+      // every link from the caller's signal to the one the pipe listens to.
+      const relay = {
+        followed: [input, init, called, request],
+        transform(
+          chunk: Uint8Array,
+          controller: TransformStreamDefaultController<Uint8Array>,
+        ) {
+          controller.enqueue(chunk);
+        },
+      };
       return new Response(
-        response.body.pipeThrough(
-          new TransformStream<Uint8Array, Uint8Array>(),
-          {
-            signal: request.signal,
-          },
-        ),
+        response.body.pipeThrough(new TransformStream(relay), {
+          signal: request.signal,
+        }),
         response,
       );
     },
@@ -1077,11 +1095,7 @@ export async function openAppAgent(
           : capabilities.require(agentManage)
         ).open({ agentId })
     : openRead;
-  const handles = await openOperationHandles(openRead, openWrite);
-
-  const fetch: typeof globalThis.fetch = async (requestInput, init) => {
-    const request = new Request(requestInput, init);
-    const target = new URL(request.url);
+  const handles = await openOperationHandles(openRead, openWrite, (target) => {
     if (
       target.origin !== transportBaseUrl ||
       !target.pathname.startsWith(`${agentPath}/`)
@@ -1093,10 +1107,10 @@ export async function openAppAgent(
     // The capability already owns Agent selection. Preserve its ordinary
     // /sessions and /acp routes while removing the local identity prefix.
     target.pathname = target.pathname.slice(agentPath.length);
-    return handles.fetch(new Request(target, request));
-  };
+    return target;
+  });
 
-  return Object.freeze({ baseUrl, fetch, close: handles.close });
+  return Object.freeze({ baseUrl, fetch: handles.fetch, close: handles.close });
 }
 
 const inboxBaseUrl = `${transportBaseUrl}/member`;
@@ -1115,10 +1129,7 @@ export async function openAppInbox(
   const openWrite = capabilities.has(agentSessionRead)
     ? () => capabilities.require(agentSessionWrite).openInbox()
     : openRead;
-  const handles = await openOperationHandles(openRead, openWrite);
-  const fetch: typeof globalThis.fetch = async (requestInput, init) => {
-    const request = new Request(requestInput, init);
-    const target = new URL(request.url);
+  const handles = await openOperationHandles(openRead, openWrite, (target) => {
     if (
       target.origin !== transportBaseUrl ||
       !target.pathname.startsWith("/member/inbox")
@@ -1128,7 +1139,11 @@ export async function openAppInbox(
         retryable: false,
       });
     target.pathname = target.pathname.slice("/member".length);
-    return handles.fetch(new Request(target, request));
-  };
-  return Object.freeze({ baseUrl: inboxBaseUrl, fetch, close: handles.close });
+    return target;
+  });
+  return Object.freeze({
+    baseUrl: inboxBaseUrl,
+    fetch: handles.fetch,
+    close: handles.close,
+  });
 }
