@@ -39,6 +39,14 @@ import {
 
 export { mediaProviderDetailMax, appMediaProviderDiagnosticSchema };
 
+export {
+  boundedAgentRequest,
+  appBodyLimitHeader,
+  appBodyLimitHeaders,
+  appBodySizeMessage,
+  maxAgentRequestBytes,
+  type AppBodySize,
+} from "./internal/app-body-limit.js";
 /** Why a provider call failed, in the closed set Prints can explain. */
 export type MediaProviderReason =
   | "credits_exhausted"

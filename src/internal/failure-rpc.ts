@@ -2,6 +2,7 @@ import * as z from "zod";
 import {
   AppError,
   appErrorCodes,
+  appBodySizeSchema,
   appFailureReasons,
   appFailureWireSchema,
   appErrorData,
@@ -10,6 +11,7 @@ import {
   refusalWordsSchema,
   type AppFailureWire,
 } from "./failure-core.js";
+import { requestTooLarge } from "./request-too-large.js";
 
 const prefix = "app-failure:";
 const rpcSchema = () =>
@@ -70,6 +72,7 @@ function nativeAppErrorSchema() {
     where: fields.where,
     need: fields.need,
     detail: fields.detail,
+    size: appBodySizeSchema.optional().catch(undefined),
   });
 }
 /** Restore native RPC metadata only at an owned App binding, never from guest text. */
@@ -90,6 +93,9 @@ export function restoreAppError(cause: unknown): AppError | undefined {
         retryable: parsed.data.retryable,
       });
   }
+  // The failure record carries no sizes; keep them beside the words.
+  if (parsed.data.reason === "request_too_large" && parsed.data.size)
+    return requestTooLarge(parsed.data.code, parsed.data.size);
   const value = new AppError("Owned App failure", parsed.data);
   return toAppError(appErrorData(value));
 }

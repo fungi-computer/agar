@@ -2,6 +2,10 @@ import { RpcTarget } from "@fungi.computer/capnweb";
 import * as Schema from "effect/Schema";
 import * as z from "zod";
 import { AppError, readAppFailure } from "./errors.js";
+import {
+  agentRequestTooLarge,
+  maxAgentRequestBytes,
+} from "./internal/app-body-limit.js";
 import { isCreditCause } from "./internal/failure-core.js";
 import {
   agentList,
@@ -401,7 +405,10 @@ export class AgentPageTransport
     };
     if (request.method !== "GET" && request.method !== "HEAD") {
       const bytes = await request.arrayBuffer();
-      if (bytes.byteLength > 512 * 1024) throw invalid();
+      // Answer in the session's own failure shape: a throw here reads to the
+      // App as a lost connection, and the host never saw the request.
+      if (bytes.byteLength > maxAgentRequestBytes)
+        return agentRequestTooLarge(bytes.byteLength);
       init.body = bytes;
     }
     signal.throwIfAborted();

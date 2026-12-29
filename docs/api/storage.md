@@ -32,7 +32,7 @@ new AppStorageError(code, options?): AppStorageError;
 
 | Parameter  | Type                                                                                                                                                           |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code`     | \| `"unavailable"` \| `"conflict"` \| `"invalid"` \| `"too_large"` \| `"owner_required"` \| `"undeclared_key"` \| `"scope_not_declared"` \| `"quota_exceeded"` |
+| `code`     | \| `"unavailable"` \| `"conflict"` \| `"invalid"` \| `"too_large"` \| `"undeclared_key"` \| `"scope_not_declared"` \| `"owner_required"` \| `"quota_exceeded"` |
 | `options?` | `ErrorOptions` & `Readonly`\<\{ `message?`: `string`; \}\>                                                                                                     |
 
 ###### Returns
@@ -55,9 +55,9 @@ readonly code:
   | "conflict"
   | "invalid"
   | "too_large"
-  | "owner_required"
   | "undeclared_key"
   | "scope_not_declared"
+  | "owner_required"
   | "quota_exceeded";
 ```
 

@@ -226,7 +226,26 @@ export const computersActions = {
       name: program,
       change: z.enum(["stop", "start", "restart", "remove"]),
     }),
-    done,
+    z.object({
+      /**
+       * A removal the running Computer could not apply: the program is off the
+       * list, but its running copy may keep running, or restart, until that
+       * Computer next restarts.
+       */
+      stillRunning: z
+        .object({
+          reason: z.enum([
+            "unreachable",
+            "refused",
+            "missing",
+            "timeout",
+            "stuck",
+            "other",
+          ]),
+          ref: z.string().optional(),
+        })
+        .optional(),
+    }),
   ),
   commandAccess: settingsRead("computers.command-access", one, access),
   /** Allow or stop one member or Agent running commands on it. */

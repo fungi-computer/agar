@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { appBodyLimitHeaders } from "./app-body-limit.js";
 import { encodeRpcFailure, decodeRpcFailure } from "./failure-rpc.js";
 import {
   appFailureWireSchema,
@@ -166,7 +167,12 @@ export const AppFailureCodec = {
     const body = stage == null || ref === undefined ? shown : { ...shown, ref };
     return Response.json(
       { ...body, error: describeFailure(body).message },
-      { status: failureStatuses[publicFailure.reason] },
+      {
+        status: failureStatuses[publicFailure.reason],
+        ...(publicFailure.reason === "request_too_large" && {
+          headers: appBodyLimitHeaders(),
+        }),
+      },
     );
   },
   /** Decode an HTTP failure, sealing malformed replies as internal failures. */

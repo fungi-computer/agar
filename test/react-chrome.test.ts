@@ -122,3 +122,46 @@ it("publishes one owner's views, routes selection, and withdraws views on unmoun
   expect(published.views).toBeUndefined();
   expect(published.view).toBeUndefined();
 });
+
+it("after a refused report, still says the most urgent state", async () => {
+  const sent: AppNavigationState[] = [];
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const navigation: HostNavigation = {
+    publish: (state) => {
+      sent.push(state);
+      return state.status !== undefined && state.status.length > 1
+        ? Promise.reject(new Error("refused"))
+        : Promise.resolve();
+    },
+    onBack: () => () => undefined,
+    onForward: () => () => undefined,
+    onActivate: () => () => undefined,
+  };
+  function Part() {
+    useChrome("root", {
+      status: [
+        { id: "version", label: "Draft" },
+        { id: "saved", label: "Not saved", tone: "error" },
+      ],
+    });
+    return null;
+  }
+  await act(async () => {
+    root.render(
+      createElement(ChromeProvider, {
+        root: "root",
+        navigation,
+        children: createElement(Part),
+      }),
+    );
+    await Promise.resolve();
+  });
+  expect(sent.at(-1)?.status).toEqual([
+    { id: "saved", label: "Not saved", tone: "error" },
+  ]);
+  expect(warn).toHaveBeenCalledWith(
+    "app_navigation_refused",
+    expect.any(Error),
+  );
+  warn.mockRestore();
+});

@@ -114,6 +114,7 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 
 ```ts
 readonly reason:
+  | "request_too_large"
   | "unavailable"
   | "command_access"
   | "authority_error"
@@ -133,7 +134,6 @@ readonly reason:
   | "permissions_updating"
   | "git_unavailable"
   | "database_unavailable"
-  | "request_too_large"
   | "not_offered"
   | "internal"
   | "invalid_principal"
@@ -277,6 +277,19 @@ readonly gitStorage:
 ```
 
 The Git storage measurements behind a refused push, when the host said.
+
+##### size
+
+```ts
+readonly size:
+  | Readonly<{
+  bytes: number;
+  limit?: number;
+}>
+  | undefined;
+```
+
+The sizes behind a refused body, when known.
 
 ## Type Aliases
 
@@ -1690,6 +1703,14 @@ readonly optional gitStorage?: AppGitStorageUsage;
 ```
 
 For a Git `free_storage_full`: the canonical byte measurements.
+
+##### size?
+
+```ts
+readonly optional size?: AppBodySize;
+```
+
+For `request_too_large`: what was sent and the most the host takes.
 
 ---
 
@@ -4959,6 +4980,7 @@ const mediaGenerationFailureSchema: ZodObject<{
   retryable: ZodBoolean;
   need: ZodOptional<ZodString>;
   reason: ZodOptional<ZodType<
+     | "request_too_large"
      | "unavailable"
      | "command_access"
      | "authority_error"
@@ -4979,7 +5001,6 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "permissions_updating"
      | "git_unavailable"
      | "database_unavailable"
-     | "request_too_large"
      | "not_offered"
      | "internal"
      | "invalid_principal"
@@ -5062,6 +5083,7 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "media_operation_unresolved"
      | "media_in_progress"
      | "media_interrupted", unknown, $ZodTypeInternals<
+     | "request_too_large"
      | "unavailable"
      | "command_access"
      | "authority_error"
@@ -5082,7 +5104,6 @@ const mediaGenerationFailureSchema: ZodObject<{
      | "permissions_updating"
      | "git_unavailable"
      | "database_unavailable"
-     | "request_too_large"
      | "not_offered"
      | "internal"
      | "invalid_principal"

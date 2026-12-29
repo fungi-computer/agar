@@ -142,6 +142,7 @@ it("does not replay after the window closes during selection refresh", async () 
 
 it("App calls validate the declared target grammar and bounded JSON before resolving their host", async () => {
   const { AppCallsHost } = await import("../src/app-host.js");
+  const { appCallInputMaxBytes } = await import("../src/apps.js");
   const resolve = vi.fn(
     () => "https://host.test/apps/inkcap/calls/app_bonsai/files.read",
   );
@@ -154,7 +155,11 @@ it("App calls validate the declared target grammar and bounded JSON before resol
     ["../another-app", "files.read", "{}"],
     ["app_bonsai", "../methods", "{}"],
     ["app_bonsai", "files.read", "not JSON"],
-    ["app_bonsai", "files.read", JSON.stringify("x".repeat(64 * 1024))],
+    [
+      "app_bonsai",
+      "files.read",
+      JSON.stringify("x".repeat(appCallInputMaxBytes)),
+    ],
   ];
   for (const [appId, method, input] of invalid)
     await expect(host.call(appId, method, input)).rejects.toBeInstanceOf(Error);

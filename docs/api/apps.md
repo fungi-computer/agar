@@ -284,16 +284,6 @@ can name or hide its entry without hard-coding another App.
 
 ---
 
-### appCallInputMaxBytes
-
-```ts
-const appCallInputMaxBytes: number;
-```
-
-The UTF-8 byte limit of one declared cross-App method input.
-
----
-
 ### appsCall
 
 ```ts
@@ -304,6 +294,18 @@ const appsCall: CapabilityContract<{
 
 Call a declared method of another App as the signed-in member. Caller grants
 never travel.
+
+---
+
+### appCallInputMaxBytes
+
+```ts
+const appCallInputMaxBytes: number;
+```
+
+The largest body of a signed-in member's App call, on every host. It fits every
+later hop: a hosted shard reads a saved file back as Base64 in a 256 KiB reply,
+about 192 KiB of bytes. Agents, keys and visitors have less.
 
 ---
 

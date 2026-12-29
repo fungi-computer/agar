@@ -2,6 +2,7 @@ import * as z from "zod";
 import {
   AppError,
   appApprovalRequiredSchema,
+  appBodySizeSchema,
   appErrorCodes,
   appFailureReasons,
   appFailureWhereSchema,
@@ -45,6 +46,7 @@ const crossedAppErrorSchema = /* @__PURE__ */ z.lazy(() => {
     where: appFailureWhereSchema.optional().catch(undefined),
     approval: appApprovalRequiredSchema.optional().catch(undefined),
     gitStorage: appGitStorageUsageSchema.optional().catch(undefined),
+    size: appBodySizeSchema.optional().catch(undefined),
   });
 });
 

@@ -150,6 +150,7 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 
 ```ts
 readonly reason:
+  | "request_too_large"
   | "unavailable"
   | "command_access"
   | "authority_error"
@@ -169,7 +170,6 @@ readonly reason:
   | "permissions_updating"
   | "git_unavailable"
   | "database_unavailable"
-  | "request_too_large"
   | "not_offered"
   | "internal"
   | "invalid_principal"
@@ -338,6 +338,23 @@ The Git storage measurements behind a refused push, when the host said.
 
 [`AppError`](index.md#apperror).[`gitStorage`](index.md#gitstorage-1)
 
+##### size
+
+```ts
+readonly size:
+  | Readonly<{
+  bytes: number;
+  limit?: number;
+}>
+  | undefined;
+```
+
+The sizes behind a refused body, when known.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`size`](index.md#size-1)
+
 ---
 
 ### AppGitStorageFullError
@@ -450,6 +467,7 @@ Set only on `SETUP_REQUIRED`: the missing thing, for the copy.
 
 ```ts
 readonly reason:
+  | "request_too_large"
   | "unavailable"
   | "command_access"
   | "authority_error"
@@ -469,7 +487,6 @@ readonly reason:
   | "permissions_updating"
   | "git_unavailable"
   | "database_unavailable"
-  | "request_too_large"
   | "not_offered"
   | "internal"
   | "invalid_principal"
@@ -620,6 +637,23 @@ Which approval is missing, when the host said.
 
 [`AppError`](index.md#apperror).[`approval`](index.md#approval-1)
 
+##### size
+
+```ts
+readonly size:
+  | Readonly<{
+  bytes: number;
+  limit?: number;
+}>
+  | undefined;
+```
+
+The sizes behind a refused body, when known.
+
+###### Inherited from
+
+[`AppError`](index.md#apperror).[`size`](index.md#size-1)
+
 ##### gitStorage
 
 ```ts
@@ -722,6 +756,19 @@ Why the host's own media service failed, in the closed set Prints can explain.
 
 ---
 
+### AppBodySize
+
+```ts
+type AppBodySize = Readonly<{
+  bytes: number;
+  limit?: number;
+}>;
+```
+
+What was sent, and the most the host takes when it said.
+
+---
+
 ### AppDeliveryRefusalReason
 
 ```ts
@@ -781,6 +828,28 @@ const sessionEndedMessage: "Your session has ended. Reload this page and sign in
 ```
 
 An App stays open after its session ends; its next request finds out.
+
+---
+
+### maxAgentRequestBytes
+
+```ts
+const maxAgentRequestBytes: number;
+```
+
+The largest request body an App sends to an Agent, for the page shell that
+carries it and the host that reads it. It is above the largest message
+(session-wire's `maximumPromptBytes`), so the message rule decides.
+
+---
+
+### appBodyLimitHeader
+
+```ts
+const appBodyLimitHeader: "Fungi-Body-Limit" = "Fungi-Body-Limit";
+```
+
+Names the limit on a `request_too_large` answer; older hosts send none.
 
 ---
 
@@ -1089,6 +1158,74 @@ failure.
 #### Returns
 
 `Promise`\<[`AppError`](index.md#apperror)\>
+
+---
+
+### appBodyLimitHeaders()
+
+```ts
+function appBodyLimitHeaders(limit?): object;
+```
+
+The headers every `request_too_large` answer carries.
+
+#### Parameters
+
+| Parameter | Type     | Default value          |
+| --------- | -------- | ---------------------- |
+| `limit`   | `number` | `appCallInputMaxBytes` |
+
+#### Returns
+
+`object`
+
+| Name               | Type     |
+| ------------------ | -------- |
+| `Fungi-Body-Limit` | `string` |
+
+---
+
+### appBodySizeMessage()
+
+```ts
+function appBodySizeMessage(subject, __namedParameters, done?): string;
+```
+
+The one sentence for a body over the limit. The size rounds up and the limit
+down, so one byte over never reads as two equal numbers.
+
+#### Parameters
+
+| Parameter           | Type                          | Default value |
+| ------------------- | ----------------------------- | ------------- |
+| `subject`           | `string`                      | `undefined`   |
+| `__namedParameters` | [`AppBodySize`](#appbodysize) | `undefined`   |
+| `done`              | `"saved"` \| `"sent"`         | `"sent"`      |
+
+#### Returns
+
+`string`
+
+---
+
+### boundedAgentRequest()
+
+```ts
+function boundedAgentRequest(request): Promise<Response | Request>;
+```
+
+The request with its body read under the Agent limit, or the refusal. Both hosts
+call it before anything else reads the body.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `request` | `Request` |
+
+#### Returns
+
+`Promise`\<`Response` \| `Request`\>
 
 ---
 

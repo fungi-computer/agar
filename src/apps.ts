@@ -6,6 +6,7 @@ import type {
   WhistleJsonValue,
 } from "@fungi.computer/whistle";
 import { defineCapability } from "./capabilities.js";
+import { appCallInputMaxBytes } from "./internal/app-body-limit.js";
 import {
   rpcHandleSchema,
   rpcVoid,
@@ -158,7 +159,7 @@ export const openApp = (directory: CapabilityDirectory, input: AppOpenInput) =>
   directory.require(appsOpen).open(input);
 
 /** The UTF-8 byte limit of one declared cross-App method input. */
-export const appCallInputMaxBytes = 64 * 1024;
+export { appCallInputMaxBytes };
 
 /** Call a declared method of another App as the signed-in member. Caller grants never travel. */
 export const appsCall: CapabilityContract<{

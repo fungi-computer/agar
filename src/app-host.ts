@@ -1,5 +1,10 @@
 import { appCallTargetSchema } from "@fungi.computer/puffball/effect";
-import { appCallInputMaxBytes, type appsCall } from "./apps.js";
+import type { appsCall } from "./apps.js";
+import {
+  appBodyLimitHeader,
+  appCallInputMaxBytes,
+} from "./internal/app-body-limit.js";
+import { requestTooLarge } from "./internal/request-too-large.js";
 import type { appBackend, appMethods } from "./backend.js";
 import { RpcTarget } from "@fungi.computer/capnweb";
 import * as Schema from "effect/Schema";
@@ -33,6 +38,20 @@ export type AppMethodsHostOptions = AppInvocationOptions & {
     signal: AbortSignal,
   ) => Promise<AppMethodTarget> | AppMethodTarget;
 };
+
+/** A host refuses a body by reason; the sender alone knows how big it was. */
+function withBodySize(
+  failure: AppError,
+  response: Response,
+  body: string,
+): AppError {
+  if (failure.reason !== "request_too_large") return failure;
+  const stated = Number(response.headers.get(appBodyLimitHeader));
+  return requestTooLarge(failure.code, {
+    bytes: new TextEncoder().encode(body).byteLength,
+    ...(Number.isSafeInteger(stated) && stated > 0 && { limit: stated }),
+  });
+}
 
 async function invoke(
   resolve: () => Promise<AppMethodTarget> | AppMethodTarget,
@@ -74,7 +93,7 @@ async function invoke(
             retryable: false,
           })
         );
-      throw await readAppFailure(response);
+      throw withBodySize(await readAppFailure(response), response, body);
     } catch (cause) {
       if (
         response.status === 409 &&
@@ -184,10 +203,11 @@ export class AppCallsHost
     const target = Schema.decodeUnknownSync(appCallTargetSchema)(appId);
     const name = Schema.decodeUnknownSync(appApiMethodNameSchema)(method);
     const body = Schema.decodeUnknownSync(Schema.String)(input);
-    if (new TextEncoder().encode(body).byteLength > appCallInputMaxBytes)
-      throw new AppError("App method input is too large", {
-        code: "INVALID_ARGUMENT",
-        retryable: false,
+    const bytes = new TextEncoder().encode(body).byteLength;
+    if (bytes > appCallInputMaxBytes)
+      throw requestTooLarge("INVALID_ARGUMENT", {
+        bytes,
+        limit: appCallInputMaxBytes,
       });
     Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(body);
     return invoke(

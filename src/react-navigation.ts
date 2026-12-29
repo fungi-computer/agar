@@ -154,13 +154,34 @@ export function useHostNavigation(
   }, [navigation, canGoBack, canGoForward, title, lists]);
 }
 
-function report(
+/**
+ * A host that refuses a report keeps showing the one before it, so the refusal
+ * is followed by the one state that matters most, which every host has room for.
+ */
+function report(navigation: HostNavigation, state: AppNavigationState): void {
+  send(navigation, state, "app_navigation_refused", () => {
+    const urgent =
+      state.status?.find((item) => item.tone === "error") ?? state.status?.[0];
+    if (urgent === undefined) return;
+    const { canGoBack, canGoForward } = state;
+    send(
+      navigation,
+      { canGoBack, canGoForward, status: [urgent] },
+      "app_navigation_state_refused",
+    );
+  });
+}
+
+function send(
   navigation: HostNavigation,
-  state: Parameters<HostNavigation["publish"]>[0],
+  state: AppNavigationState,
+  event: "app_navigation_refused" | "app_navigation_state_refused",
+  otherwise?: () => void,
 ): void {
   navigation.publish(state).catch((cause: unknown) => {
     // A closing App has no host left to tell; anything else is a real fault.
     if (cause instanceof AppError && cause.code === "DISCONNECTED") return;
-    console.warn("App navigation report failed", cause);
+    console.warn(event, cause);
+    otherwise?.();
   });
 }

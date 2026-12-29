@@ -624,6 +624,7 @@ const mediaGenerationJsonOutcomeSchema: Union<
           retryable: boolean;
           need?: string;
           reason?:
+            | "request_too_large"
             | "unavailable"
             | "command_access"
             | "authority_error"
@@ -644,7 +645,6 @@ const mediaGenerationJsonOutcomeSchema: Union<
             | "permissions_updating"
             | "git_unavailable"
             | "database_unavailable"
-            | "request_too_large"
             | "not_offered"
             | "internal"
             | "invalid_principal"
@@ -804,7 +804,8 @@ const mediaGenerationJsonReplySchema: Union<readonly [Union<readonly [Struct<{
         | "TIMEOUT";
      retryable: boolean;
      need?: string;
-     reason?:   | "unavailable"
+     reason?:   | "request_too_large"
+        | "unavailable"
         | "command_access"
         | "authority_error"
         | "exec_isolation_required"
@@ -824,7 +825,6 @@ const mediaGenerationJsonReplySchema: Union<readonly [Union<readonly [Struct<{
         | "permissions_updating"
         | "git_unavailable"
         | "database_unavailable"
-        | "request_too_large"
         | "not_offered"
         | "internal"
         | "invalid_principal"

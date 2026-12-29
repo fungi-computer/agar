@@ -1,5 +1,26 @@
 # @fungi.computer/agar
 
+## 0.59.5
+
+### Patch Changes
+
+- Changes since 0.59.4:
+
+  - fix(computer): say a removed service's copy may still run, with a closed
+    reason
+  - fix: satisfy package checks for the fitted header
+  - fix: limit every App call by its route and fit the header to the host
+  - fix: decide the App call input limit at dispatch and keep the header in
+    bounds
+  - fix(hub): bound an Agent message while it arrives and name what is too big
+  - fix(hub): keep the large body limit for a signed-in member's own call
+  - fix(agar): send messages with pictures from an App up to the message limit
+  - fix(agar): say a message is too big instead of that the connection was lost
+  - fix(agar): carry app calls up to 240 KiB and name the size when refused
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.30.4
+
 ## 0.59.4
 
 ### Patch Changes

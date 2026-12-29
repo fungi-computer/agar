@@ -1,6 +1,7 @@
 import { correlationKey } from "@fungi.computer/cairn";
 import { localFailure, registerFailure } from "./failure-owned.js";
 import * as z from "zod";
+import { appBodySizeMessage, type AppBodySize } from "./app-body-limit.js";
 import { maxAppMethodRefusalMessage } from "../method-refusal.js";
 import { describeFailureChain } from "@fungi.computer/puffball/failure-facts";
 import { unsyncedMessage } from "../computer-contracts.js";
@@ -86,6 +87,14 @@ export const appGitStorageUsageSchema = /* @__PURE__ */ z.lazy(() =>
 );
 /** Decoded canonical Git byte measurements. */
 export type AppGitStorageUsage = z.output<typeof appGitStorageUsageSchema>;
+
+/** The sizes behind a `request_too_large` refusal, as the caller knows them. */
+export const appBodySizeSchema = /* @__PURE__ */ z.lazy(() =>
+  z.object({
+    bytes: z.number().int().nonnegative(),
+    limit: z.number().int().positive().optional(),
+  }),
+);
 
 /** Host-owned capacity copy, shared with the SDK's error presentation. */
 export const appDeliveryRefusedMessage =
@@ -463,6 +472,7 @@ const describedAppErrorSchema = /* @__PURE__ */ z.lazy(() =>
     where: z.unknown().optional(),
     approval: z.unknown().optional(),
     gitStorage: z.unknown().optional(),
+    size: z.unknown().optional(),
   }),
 );
 
@@ -505,6 +515,8 @@ export type AppErrorOptions = {
   readonly approval?: AppApprovalRequired;
   /** For a Git `free_storage_full`: the canonical byte measurements. */
   readonly gitStorage?: AppGitStorageUsage;
+  /** For `request_too_large`: what was sent and the most the host takes. */
+  readonly size?: AppBodySize;
 };
 
 const freeStorageFullMessage =
@@ -530,6 +542,8 @@ export class AppError extends Error {
   readonly approval: AppApprovalRequired | undefined;
   /** The Git storage measurements behind a refused push, when the host said. */
   readonly gitStorage: AppGitStorageUsage | undefined;
+  /** The sizes behind a refused body, when known. */
+  readonly size: AppBodySize | undefined;
 
   constructor(message: string, options: AppErrorOptions) {
     super(message, { cause: options.cause });
@@ -543,6 +557,7 @@ export class AppError extends Error {
     this.where = options.where;
     this.approval = options.approval;
     this.gitStorage = options.gitStorage;
+    this.size = options.size;
   }
 }
 
@@ -911,6 +926,13 @@ export function describeAppError(
 ): ErrorDescription {
   const error = describedAppError(cause);
   if (error === null) return { ...errorCopy.UNKNOWN, retryable: false };
+  const size = appBodySizeSchema.safeParse(error.size);
+  if (error.reason === "request_too_large" && size.success)
+    return {
+      title: "Request too large",
+      message: appBodySizeMessage("This request", size.data),
+      retryable: false,
+    };
   if (error.reason !== undefined) {
     const where = appFailureWhereSchema.safeParse(error.where);
     const approval = appApprovalRequiredSchema.safeParse(error.approval);

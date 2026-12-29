@@ -6,14 +6,21 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type {
-  AppView,
-  AppCrumb,
-  AppHeaderCommand,
-  AppHeaderStatus,
-  HostNavigation,
+import {
+  APP_NAVIGATION_PRIMARY_MAX,
+  type AppView,
+  type AppCrumb,
+  type AppHeaderCommand,
+  type AppHeaderStatus,
+  type HostNavigation,
 } from "./window.js";
 import { useHostNavigation } from "./react-navigation.js";
+import {
+  fitCommands,
+  fitCrumbs,
+  fitMenu,
+  fitStatus,
+} from "./internal/chrome-fit.js";
 
 /** A path crumb with what choosing it (or one of its siblings) does. */
 export type ChromeCrumb = AppCrumb & {
@@ -77,6 +84,29 @@ function commandData(item: ChromeCommand): AppHeaderCommand {
 }
 
 /**
+ * A host refuses a whole report with more buttons than it takes, so the ones
+ * past its room go to the top of the menu. The root part's go first: what the
+ * other parts offer is about what is on screen.
+ */
+function headerCommands(parts: readonly ChromeParts[]) {
+  const owned = parts.map((part) => part.primary ?? []);
+  const shown = new Set(
+    [...owned.slice(1).flat(), ...owned.slice(0, 1).flat()].slice(
+      0,
+      APP_NAVIGATION_PRIMARY_MAX,
+    ),
+  );
+  const all = parts.flatMap((part) => part.primary ?? []);
+  return {
+    primary: all.filter((item) => shown.has(item)),
+    menu: [
+      ...all.filter((item) => !shown.has(item)),
+      ...parts.flatMap((part) => part.menu ?? []),
+    ],
+  };
+}
+
+/**
  * An App has no chrome of its own: the host draws one header row, and each
  * part of the App adds its crumbs, commands and status to it in the order
  * the parts first appeared.
@@ -108,9 +138,10 @@ export function ChromeProvider({
   const owners = all.filter((part) => part.views !== undefined);
   if (owners.length > 1) throw new Error("Only one Chrome part may own views");
   const views = owners[0]?.views;
-  const crumbs = all.flatMap((part) => part.crumbs ?? []);
-  const primary = all.flatMap((part) => part.primary ?? []);
-  const menu = all.flatMap((part) => part.menu ?? []);
+  const crumbs = fitCrumbs(all.flatMap((part) => part.crumbs ?? []));
+  const commands = headerCommands(all);
+  const primary = fitCommands(commands.primary);
+  const menu = fitMenu(commands.menu, primary);
   const history = all.find((part) => part.history !== undefined)?.history;
   const published = {
     canGoBack: history?.canGoBack === true,
@@ -123,7 +154,7 @@ export function ChromeProvider({
     onAction: (actionId: string) => {
       [...primary, ...menu].find((item) => item.id === actionId)?.run();
     },
-    status: all.flatMap((part) => part.status ?? []),
+    status: fitStatus(all.flatMap((part) => part.status ?? [])),
   };
   useHostNavigation(navigation, {
     ...published,
