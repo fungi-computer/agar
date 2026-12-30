@@ -2,6 +2,35 @@ import { ComputerReadFileHost } from "../src/computer-read-file-host.js";
 import { expect, it, vi } from "vitest";
 import { createCapabilityRegistry } from "../src/capabilities.js";
 import { computerReadFile, readComputerFile } from "../src/computer.js";
+import { computerSavedCopyHeader } from "../src/computer-contracts.js";
+
+it("carries explicit display purpose through the native host and original fallback", async () => {
+  const queries: URLSearchParams[] = [];
+  const host = new ComputerReadFileHost((query) => {
+    queries.push(query);
+    return Promise.resolve(
+      queries.length === 1
+        ? new Response(null, { status: 503 })
+        : new Response("saved picture", {
+            headers: { [computerSavedCopyHeader]: "1" },
+          }),
+    );
+  });
+  const capabilities = createCapabilityRegistry();
+  capabilities.provide(computerReadFile, host);
+  const saved = vi.fn();
+  const file = await readComputerFile(
+    capabilities,
+    { path: "/photo.png", purpose: "display" },
+    { resize: { width: 512 }, onSavedCopy: saved },
+  );
+  expect(await file.text()).toBe("saved picture");
+  expect(queries.map((query) => query.get("purpose"))).toEqual([
+    "display",
+    "display",
+  ]);
+  expect(saved).toHaveBeenCalledOnce();
+});
 
 function reader(response: () => Promise<Response>) {
   const capabilities = createCapabilityRegistry();
@@ -178,4 +207,35 @@ it("the shared host preserves native cache and content headers on refused reads"
   } finally {
     await read.close();
   }
+});
+
+it("tells a showing read the Computer\u2019s own reason, after the original fallback", async () => {
+  const reason = "Couldn\u2019t reach your Computer. Try again.";
+  const fixture = reader(() =>
+    Promise.resolve(
+      Response.json({ error: "unavailable", reason }, { status: 503 }),
+    ),
+  );
+  await expect(
+    readComputerFile(
+      fixture.capabilities,
+      { path: "/photo.png", purpose: "display" },
+      { resize: { width: 512 } },
+    ),
+  ).rejects.toMatchObject({ code: "COMPUTER_REFUSED", detail: reason });
+  expect(fixture.open).toHaveBeenCalledTimes(2);
+});
+
+it("leaves an ordinary read\u2019s failure as it was", async () => {
+  const fixture = reader(() =>
+    Promise.resolve(
+      Response.json({ error: "unavailable", reason: "x" }, { status: 503 }),
+    ),
+  );
+  await expect(
+    readComputerFile(fixture.capabilities, { path: "/notes.txt" }, {}),
+  ).rejects.toMatchObject({
+    code: "HOST_FAILURE",
+    message: "App file unavailable (503)",
+  });
 });

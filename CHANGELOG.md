@@ -1,5 +1,21 @@
 # @fungi.computer/agar
 
+## 0.61.2
+
+### Patch Changes
+
+- Changes since 0.61.1:
+
+  - fix(prints): close refused reads, never reuse an ended pull, and offer Retry
+    on a saved picture
+  - fix(link): refuse a letter a linked computer can never accept
+  - fix(prints): end reads in time and leave ordinary reads as they were
+  - fix(link): tell the sender once when held work is refused
+  - fix(prints): let only showing reads take an early saved copy
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.30.7
+
 ## 0.61.1
 
 ### Patch Changes

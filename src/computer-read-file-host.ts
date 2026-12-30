@@ -1,7 +1,7 @@
 import { RpcTarget } from "@fungi.computer/capnweb";
 import type { AppFileRead } from "./files.js";
-import * as z from "zod";
-import { computerReadFile, computerImageResizeSchema } from "./computer.js";
+import type * as z from "zod";
+import { computerReadFile, computerReadFileInputSchema } from "./computer.js";
 
 /** A host's admitted native file request; preview failures remain raw Responses. */
 export type ComputerReadFilePort = (
@@ -21,13 +21,9 @@ export class ComputerReadFileHost
     super();
   }
   open(raw: unknown): Promise<AppFileRead> {
-    const input = z
-      .object({
-        path: z.string(),
-        resize: computerImageResizeSchema.optional(),
-      })
-      .parse(raw);
+    const input = computerReadFileInputSchema.parse(raw);
     const query = new URLSearchParams({ path: input.path });
+    if (input.purpose !== undefined) query.set("purpose", input.purpose);
     if (input.resize !== undefined) {
       for (const name of ["width", "quality", "format"] as const) {
         const value = input.resize[name];

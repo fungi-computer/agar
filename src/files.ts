@@ -24,6 +24,10 @@ export async function readAppFile(
     signal?: AbortSignal;
     /** Told when the Computer could not be asked and these bytes are its last saved copy. */
     onSavedCopy?: () => void;
+    /** Told when the host has answered, before the bytes are received. */
+    onAnswer?: () => void;
+    /** Reads the cause a 503 states; without it the failure names no cause. */
+    refusal?: (response: Response) => Promise<AppError>;
   },
 ): Promise<File> {
   let closing: Promise<void> | undefined;
@@ -38,6 +42,7 @@ export async function readAppFile(
   try {
     options.signal?.throwIfAborted();
     const result = await read.response();
+    options.onAnswer?.();
     try {
       const response = Schema.decodeUnknownSync(Schema.instanceOf(Response))(
         result,
@@ -54,6 +59,8 @@ export async function readAppFile(
           retryable: false,
         });
       }
+      if (response.status === 503 && options.refusal !== undefined)
+        throw await options.refusal(response);
       if (response.status === 503 || response.status === 429)
         throw new AppError(
           `App file unavailable (${String(response.status)})`,

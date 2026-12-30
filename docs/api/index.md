@@ -3611,36 +3611,32 @@ text to learn what kind of sender it is.
 ### FungiDelegationReplySchema
 
 ```ts
-const FungiDelegationReplySchema: ZodLazy<
-  ZodObject<
-    {
-      agentId: ZodLazy<ZodString>;
-      sessionId: ZodLazy<ZodString>;
-      commandId: ZodLazy<ZodString>;
-      outcome: ZodEnum<{
-        cancelled: "cancelled";
-        failed: "failed";
-        interrupted: "interrupted";
-        completed: "completed";
-        outcome_unknown: "outcome_unknown";
-      }>;
-      diagnostic: ZodExactOptional<ZodString>;
-      waitingOnYou: ZodExactOptional<
-        ZodArray<
-          ZodObject<
-            {
-              itemId: ZodLazy<ZodString>;
-              kind: ZodString;
-              summary: ZodString;
-            },
-            $strict
-          >
-        >
-      >;
-    },
-    $strict
-  >
->;
+const FungiDelegationReplySchema: ZodLazy<ZodDiscriminatedUnion<[ZodLazy<ZodObject<{
+  agentId: ZodLazy<ZodString>;
+  sessionId: ZodLazy<ZodString>;
+  commandId: ZodLazy<ZodString>;
+  outcome: ZodEnum<{
+     cancelled: "cancelled";
+     failed: "failed";
+     interrupted: "interrupted";
+     completed: "completed";
+     outcome_unknown: "outcome_unknown";
+  }>;
+  diagnostic: ZodExactOptional<ZodString>;
+  waitingOnYou: ZodExactOptional<ZodArray<ZodObject<{
+     itemId: ZodLazy<...>;
+     kind: ZodString;
+     summary: ZodString;
+  }, $strict>>>;
+}, $strict>>, ZodLazy<ZodObject<{
+  agentId: ZodLazy<ZodString>;
+  sessionId: ZodExactOptional<ZodLazy<ZodString>>;
+  outcome: ZodLiteral<"undeliverable">;
+  reason: ZodEnum<{
+     recipient_offline: "recipient_offline";
+     recipient_left: "recipient_left";
+  }>;
+}, $strict>>], "outcome">>;
 ```
 
 A delegated Agent's reply as the admitting host authenticated it against the
@@ -3721,20 +3717,7 @@ const FungiMessageMetaSchema: ZodObject<{
      maxDepth: ZodNumber;
      steer: ZodExactOptional<ZodLiteral<true>>;
      goal: ZodExactOptional<ZodUnion<readonly [ZodString, ZodLiteral<false>]>>;
-     reply: ZodExactOptional<ZodLazy<ZodObject<{
-        agentId: ZodLazy<ZodString>;
-        sessionId: ZodLazy<ZodString>;
-        commandId: ZodLazy<ZodString>;
-        outcome: ZodEnum<{
-           cancelled: ...;
-           failed: ...;
-           interrupted: ...;
-           completed: ...;
-           outcome_unknown: ...;
-        }>;
-        diagnostic: ZodExactOptional<ZodString>;
-        waitingOnYou: ZodExactOptional<ZodArray<...>>;
-     }, $strict>>>;
+     reply: ZodExactOptional<ZodLazy<ZodDiscriminatedUnion<[ZodLazy<ZodObject<..., ...>>, ZodLazy<ZodObject<..., ...>>], "outcome">>>;
   }, $strict>>;
 }, $strict>;
 ```
@@ -5701,6 +5684,12 @@ function messageDelegationReply(meta):
       diagnostic?: string;
       waitingOnYou?: object[];
     }
+  | {
+      agentId: string;
+      sessionId?: string;
+      outcome: "undeliverable";
+      reason: "recipient_offline" | "recipient_left";
+    }
   | undefined;
 ```
 
@@ -5736,6 +5725,26 @@ other line, including text that merely looks like a reply.
 | `outcome`       | `"cancelled"` \| `"failed"` \| `"interrupted"` \| `"completed"` \| `"outcome_unknown"` | -             | The exact settlement outcome; failures are never collapsed.              |
 | `diagnostic?`   | `string`                                                                               | -             | Bounded, single-line terminal diagnostic for work that did not complete. |
 | `waitingOnYou?` | `object`[]                                                                             | -             | Open items of the replying Session that now wait on the recipient.       |
+
+---
+
+##### Type Literal
+
+```ts
+{
+  agentId: string;
+  sessionId?: string;
+  outcome: "undeliverable";
+  reason: "recipient_offline" | "recipient_left";
+}
+```
+
+| Name         | Type                                        | Default value | Description                                                     |
+| ------------ | ------------------------------------------- | ------------- | --------------------------------------------------------------- |
+| `agentId`    | `string`                                    | `identifier`  | -                                                               |
+| `sessionId?` | `string`                                    | -             | Absent when the work was to open the recipient's first Session. |
+| `outcome`    | `"undeliverable"`                           | -             | -                                                               |
+| `reason`     | `"recipient_offline"` \| `"recipient_left"` | -             | -                                                               |
 
 ---
 

@@ -979,11 +979,21 @@ export const computerImageResizeSchema = /* @__PURE__ */ z.lazy(() =>
 /** Requested raster preview dimensions and encoding. */
 export type ComputerImageResize = z.infer<typeof computerImageResizeSchema>;
 
+/**
+ * A showing read of a picture permits a marked saved version; omission waits.
+ * Display bytes are for showing only: never write them back, marked or not.
+ */
+export const computerReadFileInputSchema = /* @__PURE__ */ z.lazy(() =>
+  z.object({
+    path: z.string(),
+    resize: computerImageResizeSchema.optional(),
+    purpose: z.literal("display").optional(),
+  }),
+);
+export type ComputerReadFileInput = z.infer<typeof computerReadFileInputSchema>;
+
 export const computerReadFile: CapabilityContract<{
-  open(input: {
-    path: string;
-    resize?: ComputerImageResize;
-  }): Promise<AppFileRead>;
+  open(input: ComputerReadFileInput): Promise<AppFileRead>;
 }> = /* @__PURE__ */ defineCapability(
   "computer.readFile",
   1,
@@ -1002,12 +1012,14 @@ export const computerReadFile: CapabilityContract<{
 /** Read native file bytes. Oversized, busy or timed-out previews fall back once to the bounded original. */
 export async function readComputerFile(
   capabilities: CapabilityDirectory,
-  input: { path: string },
+  input: Pick<ComputerReadFileInput, "path" | "purpose">,
   options: {
     signal?: AbortSignal;
     resize?: ComputerImageResize;
     /** Told when the Computer could not be asked and these bytes are its last saved copy. */
     onSavedCopy?: () => void;
+    /** Told when the host has answered, before the bytes are received. */
+    onAnswer?: () => void;
   },
 ): Promise<File> {
   const read = async (resize: ComputerImageResize | undefined) =>
@@ -1017,7 +1029,15 @@ export async function readComputerFile(
           .require(computerReadFile)
           .open(resize === undefined ? input : { ...input, resize }),
       ),
-      { ...options, name: input.path.split("/").at(-1) ?? "file" },
+      {
+        ...options,
+        name: input.path.split("/").at(-1) ?? "file",
+        // A showing read tells the person why; other callers are unchanged.
+        ...(input.purpose === "display" && {
+          refusal: (response: Response) =>
+            readComputerFailure(response, "file"),
+        }),
+      },
     );
   try {
     return await read(options.resize);
@@ -1028,6 +1048,7 @@ export async function readComputerFile(
         (cause instanceof AppError &&
           (cause.code === "FILE_TOO_LARGE" ||
             cause.code === "COMPUTER_BUSY" ||
+            cause.code === "COMPUTER_REFUSED" ||
             cause.code === "HOST_FAILURE")) ||
         (cause instanceof DOMException && cause.name === "TimeoutError")
       )

@@ -54,13 +54,15 @@ Native Response crosses RPC; File is constructed only in the receiving App.
 
 #### Parameters
 
-| Parameter              | Type                                                                            | Description                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `read`                 | [`AppFileRead`](#appfileread)                                                   | -                                                                                  |
-| `options`              | \{ `name`: `string`; `signal?`: `AbortSignal`; `onSavedCopy?`: () => `void`; \} | -                                                                                  |
-| `options.name`         | `string`                                                                        | -                                                                                  |
-| `options.signal?`      | `AbortSignal`                                                                   | -                                                                                  |
-| `options.onSavedCopy?` | () => `void`                                                                    | Told when the Computer could not be asked and these bytes are its last saved copy. |
+| Parameter              | Type                                                                                                                                                                                 | Description                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `read`                 | [`AppFileRead`](#appfileread)                                                                                                                                                        | -                                                                                  |
+| `options`              | \{ `name`: `string`; `signal?`: `AbortSignal`; `onSavedCopy?`: () => `void`; `onAnswer?`: () => `void`; `refusal?`: (`response`) => `Promise`\<[`AppError`](index.md#apperror)\>; \} | -                                                                                  |
+| `options.name`         | `string`                                                                                                                                                                             | -                                                                                  |
+| `options.signal?`      | `AbortSignal`                                                                                                                                                                        | -                                                                                  |
+| `options.onSavedCopy?` | () => `void`                                                                                                                                                                         | Told when the Computer could not be asked and these bytes are its last saved copy. |
+| `options.onAnswer?`    | () => `void`                                                                                                                                                                         | Told when the host has answered, before the bytes are received.                    |
+| `options.refusal?`     | (`response`) => `Promise`\<[`AppError`](index.md#apperror)\>                                                                                                                         | Reads the cause a 503 states; without it the failure names no cause.               |
 
 #### Returns
 

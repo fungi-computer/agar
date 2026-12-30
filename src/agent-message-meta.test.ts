@@ -14,6 +14,7 @@ import {
   messageWorkOrigin,
   mayReceiveMemberGuidance,
   mergeWorkMetadata,
+  messageDelegationReply,
   messageNotice,
   messageWriter,
   type MessageMetaValue,
@@ -326,4 +327,37 @@ it("keeps member guidance with accepted private member work, never unknown or ou
       },
     }),
   ).toBe(false);
+});
+
+describe("a reply that was never delivered", () => {
+  const delivery = (reply: Record<string, MessageMetaValue>) => ({
+    delegation: { ancestors: [], maxDepth: 1, reply },
+  });
+  const notice = {
+    agentId: "child",
+    outcome: "undeliverable",
+    reason: "recipient_offline",
+  };
+
+  it("is read with its reason, with or without the recipient's conversation", () => {
+    for (const reply of [
+      notice,
+      { ...notice, sessionId: "late" },
+      { ...notice, reason: "recipient_left" },
+    ])
+      expect(messageDelegationReply(delivery(reply))).toEqual(reply);
+  });
+
+  it("names no command and only a known reason", () => {
+    const refused: Record<string, MessageMetaValue>[] = [
+      { ...notice, commandId: "command" },
+      { ...notice, reason: "recipient_busy" },
+      { agentId: "child", outcome: "undeliverable" },
+      { agentId: "child", outcome: "completed", sessionId: "late" },
+    ];
+    for (const reply of refused)
+      expect(FungiMessageMetaSchema.safeParse(delivery(reply)).success).toBe(
+        false,
+      );
+  });
 });

@@ -1,6 +1,7 @@
 import * as z from "zod";
 
-const authorName = z.string().min(1).max(128);
+/** As long as an Agent's own name may be, so naming one never refuses its mail. */
+const authorName = z.string().min(1).max(256);
 const authorId = z.string().min(1).max(256);
 
 /** A signed-in Team member; `id` is their bare member id. */
@@ -92,12 +93,8 @@ export function isChannelParty(
 
 const identifier = z.lazy(() => z.string().min(1).max(256));
 
-/**
- * A delegated Agent's reply as the admitting host authenticated it against the
- * mail it sent. `commandId` is the replying Session's accepted command, the
- * same id as the sender's `agents.send` receipt.
- */
-export const FungiDelegationReplySchema = z.lazy(() =>
+/** Work that ran and ended, named by the replying Session's own command. */
+const settledReplySchema = z.lazy(() =>
   z.strictObject({
     agentId: identifier,
     sessionId: identifier,
@@ -125,6 +122,29 @@ export const FungiDelegationReplySchema = z.lazy(() =>
       .max(8)
       .exactOptional(),
   }),
+);
+
+/** Work that was never delivered: no command ran, so there is none to name. */
+const undeliverableReplySchema = z.lazy(() =>
+  z.strictObject({
+    agentId: identifier,
+    /** Absent when the work was to open the recipient's first Session. */
+    sessionId: identifier.exactOptional(),
+    outcome: z.literal("undeliverable"),
+    reason: z.enum(["recipient_offline", "recipient_left"]),
+  }),
+);
+
+/**
+ * A delegated Agent's reply as the admitting host authenticated it against the
+ * mail it sent. `commandId` is the replying Session's accepted command, the
+ * same id as the sender's `agents.send` receipt.
+ */
+export const FungiDelegationReplySchema = z.lazy(() =>
+  z.discriminatedUnion("outcome", [
+    settledReplySchema,
+    undeliverableReplySchema,
+  ]),
 );
 /** A delegated Agent's reply as the admitting host authenticated it. */
 export type FungiDelegationReply = z.infer<typeof FungiDelegationReplySchema>;
