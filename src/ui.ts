@@ -26,11 +26,17 @@ export type HostUi = {
   reportStatus(items: readonly AppStatusItem[]): Promise<void>;
   /**
    * Say what this window's open conversation is doing, so the host can show it,
-   * or null when none is open. Send it on a change of phase only. It carries no
-   * text. A host that does not know it is left alone. Optional: an App built
+   * or null when none is open. Send it when phase or close-safety changes.
+   * It carries no text. `busy` is a local automatic-close hint, not sent to
+   * the host: use it when the displayed phase masks running work or input.
+   * Without it, every phase except idle/done/failed keeps the window.
+   * The close guard and Computer checks still apply even when `busy` is false.
+   * A host that does not know the report is left alone. Optional: an App built
    * on an earlier SDK has no such method.
    */
-  reportAgentActivity?(activity: AgentActivity | null): Promise<void>;
+  reportAgentActivity?(
+    activity: (AgentActivity & Readonly<{ busy?: boolean }>) | null,
+  ): Promise<void>;
   /**
    * Hear the person use one of this window's declared status items. One
    * owner at a time; the host never renders App UI in its chrome.

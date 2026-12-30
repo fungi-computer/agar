@@ -1,5 +1,26 @@
 # @fungi.computer/agar
 
+## 0.61.1
+
+### Patch Changes
+
+- Changes since 0.61.0:
+
+  - fix(computer): let fungi computer ssh take a hosted Computer's host alias
+  - fix(shed): say only what is true about a file that cannot be saved
+  - fix(shed): say when a file cannot be saved, before it is lost
+  - fix(agar): keep the RPC transport out of the first page download
+  - fix(agar): hold a window only for text no draft owner has stored
+  - fix(hub): preserve unconfirmed App work across updates
+  - fix(windows): preserve automatic recovery and close ownership
+  - fix(desktop): recheck manual page updates behind an input barrier
+  - fix(agar): preserve native selection changes across computer requests
+  - fix(agar): keep busy windows and unsaved work open silently on polls
+  - fix(hub): move open app windows safely across releases
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.30.6
+
 ## 0.61.0
 
 ### Minor Changes

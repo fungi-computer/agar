@@ -1,4 +1,5 @@
 /** Shared host/browser wire decoding and capability lifetime primitives. */
+export { observeHandleCalls } from "./internal/rpc-contract.js";
 export {
   APP_ACTIVATION_TYPE,
   APP_CONNECT_TYPE,

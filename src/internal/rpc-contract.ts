@@ -3,6 +3,34 @@ import { AppError } from "../errors.js";
 import { thrownByHost } from "./app-error-restore.js";
 import { disposeRpcValue, isDisposedRpcValue } from "./rpc-disposal.js";
 
+/** What a Cap'n Web call resolves with, before the method's decoder runs. */
+type RawReply = NonNullable<unknown> | null | undefined;
+
+const callObservers = new WeakMap<
+  WeakKey,
+  {
+    started: () => () => void;
+    isHandle: (
+      reply: NonNullable<unknown> | null | undefined,
+    ) => reply is object;
+    retained?: true;
+    release?: () => void;
+  }
+>();
+
+/**
+ * Observe calls on this window's grant, including calls on retained handles.
+ * The caller says what a returned handle is: this module ships with the first
+ * download of pages that must not carry the RPC transport.
+ */
+export function observeHandleCalls(
+  handle: WeakKey,
+  started: () => () => void,
+  isHandle: (reply: NonNullable<unknown> | null | undefined) => reply is object,
+) {
+  callObservers.set(handle, { started, isHandle });
+}
+
 /** What a call on a released handle says: the grant it came from was replaced. */
 function retiredHandle(cause?: unknown) {
   return new AppError("The app's permissions changed while this was running", {
@@ -15,9 +43,6 @@ function retiredHandle(cause?: unknown) {
 /** An AppError made of what a call rejected with, or null to keep that as it is. */
 type RestoreError = (cause: unknown) => AppError | null;
 
-/** What a Cap'n Web call resolves with, before the method's decoder runs. */
-type RawReply = NonNullable<unknown> | null | undefined;
-
 /**
  * Bind a method to its receiver. When the receiver has been released (a
  * permission change replaces every grant) and the call fails without stating
@@ -29,14 +54,32 @@ function whileCurrent(
   receiver: WeakKey,
   method: (...args: never[]) => PromiseLike<RawReply>,
   restored: RestoreError,
+  name: string,
 ): (...args: never[]) => Promise<RawReply> {
   return async (...args) => {
+    const observer = callObservers.get(receiver);
+    const finish = observer?.started();
     try {
-      return await method.apply(receiver, args);
+      const result = await method.apply(receiver, args);
+      if (name === "close") {
+        observer?.release?.();
+        if (observer) observer.release = undefined;
+      }
+      // The upload's returned writer is a capability too: its write remains
+      // busy until every byte has been acknowledged, not just until open ends.
+      if (observer?.isHandle(result))
+        callObservers.set(result, {
+          started: observer.started,
+          isHandle: observer.isHandle,
+          retained: true,
+        });
+      return result;
     } catch (cause) {
       if (isDisposedRpcValue(receiver) && !statedCause.safeParse(cause).success)
         throw retiredHandle(cause);
       throw restored(cause) ?? cause;
+    } finally {
+      finish?.();
     }
   };
 }
@@ -111,6 +154,11 @@ function boundHandleSchema<S extends z.ZodRawShape>(
     // enumerating, copying or changing that stub. Methods retain its receiver.
     const view: unknown = Object.create(receiver);
     const received = receivedMethodsSchema.parse(view);
+    const observer = callObservers.get(receiver);
+    // The maintained live-handle schema, not a guessed property on wire data,
+    // establishes that this returned resource stays open until close/dispose.
+    if (observer?.retained && "close" in methods)
+      observer.release ??= observer.started();
     // A method the host did not provide stays absent, so a schema that
     // marks it optional accepts the handle and a required one still refuses.
     const boundMethods = Object.fromEntries(
@@ -126,6 +174,7 @@ function boundHandleSchema<S extends z.ZodRawShape>(
                 ? nullWhenMissing(receiver, rawProperty.parse(method), call)
                 : call,
               restored,
+              name,
             ),
           ],
         ];
@@ -135,7 +184,12 @@ function boundHandleSchema<S extends z.ZodRawShape>(
       ...methodsSchema.parse(boundMethods),
       /** Release the underlying RPC stub; call once the handle is done with. */
       [Symbol.dispose]() {
-        disposeRpcValue(value);
+        try {
+          disposeRpcValue(value);
+        } finally {
+          observer?.release?.();
+          if (observer) observer.release = undefined;
+        }
       },
     };
   });

@@ -70,14 +70,23 @@ End the admitted connection, carrying an optional typed terminal cause.
 ##### requestClose()
 
 ```ts
-requestClose(): Promise<RpcResult<boolean>>;
+requestClose(mode?): Promise<RpcResult<boolean | "guarded">>;
 ```
 
-Ask the App whether its current view can close.
+Ask the App whether its current view can close. With a mode, guarded proves
+local safety, false keeps the window (it refuses or has unsaved work), and true,
+never given to automatic, means it cannot be told. Only guarded permits a
+replacement nobody agreed to.
+
+###### Parameters
+
+| Parameter | Type                                      |
+| --------- | ----------------------------------------- |
+| `mode?`   | `"automatic"` \| `"silent"` \| `"update"` |
 
 ###### Returns
 
-`Promise`\<[`RpcResult`](#rpcresult)\<`boolean`\>\>
+`Promise`\<[`RpcResult`](#rpcresult)\<`boolean` \| `"guarded"`\>\>
 
 ##### requestBack()
 
@@ -294,16 +303,24 @@ that goes with it; Apps built before it existed send none.
 ##### connect()
 
 ```ts
-connect(request): Promise<RpcResult<HostBootstrapWire>>;
+connect(
+   request,
+   automaticClose?,
+   silentClose?,
+   closeSafety?
+): Promise<RpcResult<HostBootstrapWire>>;
 ```
 
 Complete the admitted epoch’s handshake and receive its initial live facts.
 
 ###### Parameters
 
-| Parameter | Type                                        |
-| --------- | ------------------------------------------- |
-| `request` | [`ConnectRequestWire`](#connectrequestwire) |
+| Parameter         | Type                                        | Description                                                                 |
+| ----------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
+| `request`         | [`ConnectRequestWire`](#connectrequestwire) | -                                                                           |
+| `automaticClose?` | `true`                                      | Separate from the strict request: earlier hosts ignore extra RPC arguments. |
+| `silentClose?`    | `true`                                      | -                                                                           |
+| `closeSafety?`    | `true`                                      | Combines guards, all draft readers and SDK-observed local work.             |
 
 ###### Returns
 
@@ -1852,6 +1869,30 @@ operation-specific schema. This function only exposes that trusted result.
 #### Returns
 
 `T`
+
+---
+
+### observeHandleCalls()
+
+```ts
+function observeHandleCalls(handle, started, isHandle): void;
+```
+
+Observe calls on this window's grant, including calls on retained handles. The
+caller says what a returned handle is: this module ships with the first download
+of pages that must not carry the RPC transport.
+
+#### Parameters
+
+| Parameter  | Type                           |
+| ---------- | ------------------------------ |
+| `handle`   | `WeakKey`                      |
+| `started`  | () => () => `void`             |
+| `isHandle` | (`reply`) => `reply is object` |
+
+#### Returns
+
+`void`
 
 ---
 

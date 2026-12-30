@@ -262,6 +262,7 @@ export type {
   AppNavigationState,
   AppWindow,
   BeforeAppClose,
+  AppDraft,
   AppUnsavedText,
   UnsavedTextReader,
   HostNavigation,

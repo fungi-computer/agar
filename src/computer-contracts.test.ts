@@ -38,9 +38,14 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "computerSizeOfferSchema",
       "computerSizeOrder",
       "computerSizeResourcesText",
+      "computerSshHostKeyAlias",
+      "computerSshHostKeyAliasSchema",
+      "computerSshIdSchema",
       "computerUnsavedFilesSchema",
       "computerUnsavedFilesText",
       "computerUnsavedSentence",
+      "computerNotePrefix",
+      "computerUnsavedCountSentence",
       "computerReasonWithoutNames",
       "computerIdleSleepAfterText",
       "computerMadeRoomCloseCode",
@@ -219,4 +224,23 @@ it("takes every file name out of a reason, whatever a name says", () => {
   expect(computerReasonWithoutNames("The Computer was killed.")).toBe(
     "The Computer was killed.",
   );
+});
+
+it("gives every admitted Computer id an SSH host alias the client takes", () => {
+  const { computerSshIdSchema, computerSshHostKeyAliasSchema } =
+    computerContracts;
+  for (const id of ["computer_0f3k9q2m7x1c5v8b4n6za", "a", "A.b-c_d"]) {
+    const alias = computerContracts.computerSshHostKeyAlias(
+      computerSshIdSchema.parse(id),
+    );
+    expect(computerSshHostKeyAliasSchema.parse(alias)).toBe(alias);
+  }
+  for (const id of ["", "-oProxyCommand=x", "_a", ".a", "a b", "a\n", "a,b"]) {
+    expect(computerSshIdSchema.safeParse(id).success).toBe(false);
+    expect(
+      computerSshHostKeyAliasSchema.safeParse(
+        computerContracts.computerSshHostKeyAlias(id),
+      ).success,
+    ).toBe(false);
+  }
 });

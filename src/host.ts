@@ -125,7 +125,20 @@ export type AppHost = {
   recoverUnsavedText(): Promise<readonly AppUnsavedText[]>;
   disconnect(error?: AppError): Promise<void>;
   dispose(): void;
-  requestClose(): Promise<boolean>;
+  /** This epoch supports silent, idle-only automatic replacement checks. */
+  readonly automaticClose?: boolean;
+  /** This epoch can silently recheck a person's close without vetoing server work. */
+  readonly silentClose?: boolean;
+  /** Ordinary questions may save or ask. `automatic` also requires idle work.
+   * `silent` only rechecks local close guards, after an ordinary question and
+   * under the caller's input barrier; it never asks or vetoes server activity. */
+  requestClose(mode?: "automatic" | "silent"): Promise<boolean>;
+  /**
+   * A page Update: false means the App keeps its window, undefined that it
+   * cannot establish local safety. `silent` rechecks without asking the person,
+   * and is only for an App that supports it.
+   */
+  requestUpdate(mode?: "silent"): Promise<boolean | undefined>;
   /** Ask the App to go back one step in its own history; `true` when it did. */
   requestBack(): Promise<boolean>;
   /** Ask the App to go forward one step in its own history; `true` when it did. */
@@ -290,6 +303,9 @@ class MountedHost extends RpcTarget implements AppHostRpc {
   #contribution: AppCommandContribution | undefined;
   #sync: Promise<void> = Promise.resolve();
   #connected = false;
+  #automaticClose = false;
+  #silentClose = false;
+  #closeSafety = false;
   #disposed = false;
   readonly #handlers: AppHostHandlers;
   readonly #launch: HostBootstrapWire;
@@ -308,7 +324,12 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     this[observeAgentAuthority](launch.capabilities);
   }
 
-  connect(value: ConnectRequestWire) {
+  connect(
+    value: ConnectRequestWire,
+    automaticClose?: true,
+    silentClose?: true,
+    closeSafety?: true,
+  ) {
     try {
       this.#assertLive();
       const request = parseConnectRequest(value);
@@ -318,6 +339,9 @@ class MountedHost extends RpcTarget implements AppHostRpc {
         );
       if (this.#connected || request.epoch !== this.epoch)
         throw identityError();
+      this.#automaticClose = Schema.is(Schema.Literal(true))(automaticClose);
+      this.#silentClose = Schema.is(Schema.Literal(true))(silentClose);
+      this.#closeSafety = Schema.is(Schema.Literal(true))(closeSafety);
       this.#connected = true;
       this.#onConnected?.();
       return Promise.resolve(
@@ -362,6 +386,18 @@ class MountedHost extends RpcTarget implements AppHostRpc {
 
   isConnected(): boolean {
     return this.#connected;
+  }
+
+  supportsAutomaticClose(): boolean {
+    return this.#automaticClose && this.#closeSafety;
+  }
+
+  supportsSilentClose(): boolean {
+    return this.#silentClose && this.#closeSafety;
+  }
+
+  supportsCloseSafety(): boolean {
+    return this.#closeSafety;
   }
 
   onConnected(callback: () => void): void {
@@ -1155,6 +1191,12 @@ function createHost(options: {
   options.client.onRpcBroken(onBroken);
   const update = createFactUpdater(assertLive);
   return Object.freeze({
+    get automaticClose() {
+      return options.target.supportsAutomaticClose();
+    },
+    get silentClose() {
+      return options.target.supportsSilentClose();
+    },
     disconnect: (error?: AppError) =>
       disconnectHost(error, assertLive, options, dispose),
     dispose: () => {
@@ -1168,12 +1210,35 @@ function createHost(options: {
         dispose();
       }
     },
-    requestClose: async () => {
+    requestClose: async (mode) => {
       assertLive();
-      return await callRpc(
-        options.client.requestClose(),
+      // Older clients ignore unknown arguments and can open an ordinary dialog.
+      if (mode === "automatic" && !options.target.supportsAutomaticClose())
+        return false;
+      if (mode === "silent" && !options.target.supportsSilentClose())
+        return false;
+      const decision = await callRpc(
+        options.client.requestClose(mode),
         parseCloseDecisionResult,
       );
+      // A client that predates guarded replacements answers true even without a guard.
+      return mode === undefined ? decision === true : decision === "guarded";
+    },
+    requestUpdate: async (mode) => {
+      assertLive();
+      // An older client never receives a mode it does not know.
+      if (mode === "silent" && !options.target.supportsSilentClose())
+        return undefined;
+      const decision = await callRpc(
+        options.client.requestClose(
+          options.target.supportsCloseSafety() ? (mode ?? "update") : undefined,
+        ),
+        parseCloseDecisionResult,
+      );
+      if (decision === false) return false;
+      return options.target.supportsCloseSafety() && decision === "guarded"
+        ? true
+        : undefined;
     },
     recoverUnsavedText: async () => {
       assertLive();

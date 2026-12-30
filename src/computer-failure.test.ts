@@ -25,7 +25,7 @@ it.each([
     error: "files_not_saved",
     code: "COMPUTER_REFUSED",
     message:
-      "Some files can't be saved, so this Computer is still running. Stop it on the Computers page, which shows which files.",
+      "Some files can't be saved right now, so this Computer is still running. Stop it on the Computers page, which shows which files.",
   },
   {
     error: "stop_failed",
@@ -64,9 +64,19 @@ it("says what to do when an App lacks Manage Computers", async () => {
   );
 });
 
-it("maps only selection_changed to a changed selection", async () => {
+it("names a native selection_changed refusal", async () => {
   const failure = await readComputerFailure(
     Response.json({ error: "selection_changed" }, { status: 409 }),
+  );
+  expect(failure.code).toBe("SELECTION_CHANGED");
+});
+
+it("names a selection_changed App failure", async () => {
+  const failure = await readComputerFailure(
+    AppFailureCodec.toResponse({
+      reason: "selection_changed",
+      retryable: false,
+    }),
   );
   expect(failure.code).toBe("SELECTION_CHANGED");
 });
@@ -240,4 +250,19 @@ it.each([
     Response.json({ error }, { status }),
   );
   expect(failure.reason).toBe(error);
+});
+
+it("gives self-hosted Oyster's refused Stop the same words, without the names", async () => {
+  const failure = await readComputerFailure(
+    Response.json(
+      {
+        error: "unsaved_files",
+        unsavedFiles: { paths: ["/workspace/secret.db"], total: 1 },
+      },
+      { status: 409 },
+    ),
+  );
+  expect(describeAppError(failure).message).toBe(
+    "Some files can't be saved right now, so this Computer is still running. Stop it on the Computers page, which shows which files.",
+  );
 });

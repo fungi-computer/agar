@@ -22,6 +22,7 @@ import {
 import { restoringAppError } from "./internal/app-error-restore.js";
 import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
 import {
+  appFailureCode,
   appFailureToError,
   isCreditCause,
   reportCatchFailure,
@@ -1402,6 +1403,10 @@ const computerDetailMax = 200;
 const manageNotAllowedMessage =
   "This App isn't allowed to manage your Computers. Turn on Manage Computers in the App's permissions. If it isn't listed there, update the App first.";
 
+/** A Stop an App may not force: only the owner can agree to lose the files. */
+const filesNotSavedMessage =
+  "Some files can't be saved right now, so this Computer is still running. Stop it on the Computers page, which shows which files.";
+
 /** A refusal whose own sentence is what the person reads. */
 const statedComputerFailure = (detail: string, retryable: boolean) =>
   new AppError("Computer operation refused", {
@@ -1449,10 +1454,7 @@ function computerUnavailableFailure(
         retryable: true,
       });
     case "files_not_saved":
-      return stated(
-        "Some files can't be saved, so this Computer is still running. Stop it on the Computers page, which shows which files.",
-        false,
-      );
+      return stated(filesNotSavedMessage, false);
     case "stop_failed":
       return new AppError("Computer Stop did not finish", {
         code: "COMPUTER_STOP_FAILED",
@@ -1478,6 +1480,8 @@ function computerUnavailableFailure(
       return null;
   }
 }
+
+const selectionChangedReason = "selection_changed";
 
 const hostRefusalCodeSchema = z.object({
   error: z.string().regex(/^[a-z][a-z_]{0,63}$/u),
@@ -1515,6 +1519,13 @@ export async function readComputerFailure(
       retryable: false,
     });
   }
+  if (
+    response.status === 409 &&
+    Schema.is(
+      Schema.Struct({ reason: Schema.Literal(selectionChangedReason) }),
+    )(body)
+  )
+    return readAppFailure(response);
   const refused = z
     .object({ error: z.string(), reason: z.string().optional() })
     .safeParse(body);
@@ -1551,6 +1562,9 @@ export async function readComputerFailure(
           retryable: false,
         },
       );
+    // Self-hosted Oyster names the same refused Stop by the question it asks.
+    if (refused.data.error === "unsaved_files")
+      return statedComputerFailure(filesNotSavedMessage, false);
     if (refused.data.error === "manage_not_allowed")
       return statedComputerFailure(manageNotAllowedMessage, false);
     if (refused.data.error === "billing_denied") code = "BILLING_ACCESS_DENIED";
@@ -1562,7 +1576,8 @@ export async function readComputerFailure(
     if (refused.data.error === "storage_full") code = "COMPUTER_STORAGE_FULL";
     if (refused.data.error === "unsynced")
       code = "COMPUTER_MACHINE_UNREACHABLE";
-    if (refused.data.error === "selection_changed") code = "SELECTION_CHANGED";
+    if (refused.data.error === selectionChangedReason)
+      code = appFailureCode(refused.data.error);
     if (
       refused.data.error === "funding_required" ||
       refused.data.error === "unfunded"

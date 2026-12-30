@@ -71,8 +71,15 @@ export type AppClientRpc = {
   recoverUnsavedText(): Promise<RpcResult<readonly AppUnsavedText[]>>;
   /** End the admitted connection, carrying an optional typed terminal cause. */
   disconnect(error?: AppFailureWire): Promise<RpcResult<void>>;
-  /** Ask the App whether its current view can close. */
-  requestClose(): Promise<RpcResult<boolean>>;
+  /**
+   * Ask the App whether its current view can close. With a mode, guarded proves
+   * local safety, false keeps the window (it refuses or has unsaved work), and
+   * true, never given to automatic, means it cannot be told. Only guarded
+   * permits a replacement nobody agreed to.
+   */
+  requestClose(
+    mode?: "automatic" | "silent" | "update",
+  ): Promise<RpcResult<boolean | "guarded">>;
   /** Ask the App to go back one step in its own history; `true` when it did. */
   requestBack(): Promise<RpcResult<boolean>>;
   /** Ask the App to go forward one step in its own history; `true` when it did. */
@@ -121,7 +128,14 @@ export type AppHostRpc = {
     request?: number,
   ): Promise<RpcResult<AppBrowserActionOutcome>>;
   /** Complete the admitted epoch’s handshake and receive its initial live facts. */
-  connect(request: ConnectRequestWire): Promise<RpcResult<HostBootstrapWire>>;
+  connect(
+    request: ConnectRequestWire,
+    /** Separate from the strict request: earlier hosts ignore extra RPC arguments. */
+    automaticClose?: true,
+    silentClose?: true,
+    /** Combines guards, all draft readers and SDK-observed local work. */
+    closeSafety?: true,
+  ): Promise<RpcResult<HostBootstrapWire>>;
   /** Forward a focused host-owned shortcut and its repeat state. */
   invokeReservedChord(id: string, repeat: boolean): Promise<RpcResult<void>>;
   /** Ask the host to open a file navigation target. */

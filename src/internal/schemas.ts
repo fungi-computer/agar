@@ -960,7 +960,10 @@ export const parseSetupOutcomeResult = rpcDecoder(
   decoder(setupOutcomeSchema, (value): SetupOutcome => value),
 );
 export const parseCloseDecisionResult = rpcDecoder(
-  decoder(Schema.Boolean, (value) => value),
+  decoder(
+    Schema.Union([Schema.Boolean, Schema.Literal("guarded")]),
+    (value) => value,
+  ),
 );
 export const parseUnsavedTextResult = rpcDecoder(
   decoder(

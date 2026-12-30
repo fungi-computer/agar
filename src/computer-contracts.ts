@@ -283,6 +283,33 @@ export const computerMadeRoomSessionLine =
 /** The close code that carries it: a client shows the line and does not reconnect. */
 export const computerMadeRoomCloseCode = 4409;
 
+// One grammar for `fungi computer ssh`, so the Hub and the client cannot part:
+// the Hub admits the id and answers the alias, and the client checks the alias
+// before it reaches an ssh argument and a known_hosts line. The id fits the VM
+// host's certificate key id and never starts with `-`, which ssh would read as
+// an option.
+const sshComputerId = "[A-Za-z0-9][A-Za-z0-9_.-]{0,127}";
+const sshAliasDomain = "computer.fungi";
+
+/** The Computer ids SSH is offered for, `computer_` ids among them. */
+export const computerSshIdSchema = /* @__PURE__ */ z
+  .string()
+  .regex(new RegExp(`^${sshComputerId}$`, "u"));
+
+/** The name the client pins this Computer's SSH host key under. */
+export const computerSshHostKeyAlias = (computerId: string) =>
+  `${computerId}.${sshAliasDomain}`;
+
+/** A {@link computerSshHostKeyAlias} of an admitted id, and nothing else. */
+export const computerSshHostKeyAliasSchema = /* @__PURE__ */ z
+  .string()
+  .regex(
+    new RegExp(
+      `^${sshComputerId}\\.${sshAliasDomain.replaceAll(".", "\\.")}$`,
+      "u",
+    ),
+  );
+
 /**
  * What a start queued behind a full host tells its owner, in one plain line:
  * how many starts are ahead. Position 1 is the head of the queue. Every
@@ -398,6 +425,28 @@ export function computerUnsavedSentence(
   files: ComputerUnsavedFiles,
 ): string {
   return `${unsavedSentences[kind].lead}${computerUnsavedFilesText(files)}.`;
+}
+
+/** Opens every line Fungi adds to a command's stderr, so a reader can tell it apart. */
+export const computerNotePrefix = "Note from Fungi";
+
+/**
+ * The same files as a count, where no name goes: a status line, a command's
+ * output. A report says neither why a file was left nor whether an earlier
+ * version is saved, so this claims no cause, no certain loss and no saved copy.
+ * A save that failed keeps the Computer from sleeping, so those go when it ends
+ * instead. `line` suits one row of a page, `short` a narrow window.
+ */
+export function computerUnsavedCountSentence(
+  files: ComputerUnsavedFiles,
+  form: "full" | "line" | "short" = "full",
+): string {
+  const one = files.total === 1;
+  const count = `${String(files.total)} ${one ? "file" : "files"} can't be saved right now`;
+  if (form === "short") return count;
+  const risk = `may be lost when this Computer ${files.failed === undefined ? "sleeps" : "ends"}`;
+  if (form === "line") return `${count} and ${risk}`;
+  return `${count}. ${one ? "It" : "They"} ${risk}; ${one ? "an earlier saved version" : "earlier saved versions"} may come back`;
 }
 
 /**

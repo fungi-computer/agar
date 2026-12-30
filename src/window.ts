@@ -1,15 +1,27 @@
 import type { SigilName } from "@fungi.computer/sigils/names";
 import type { Disposer } from "./store.js";
 
-/** Consulted before the person closes the App's window; return (or
- * resolve) `true` to allow the close. */
-export type BeforeAppClose = () => boolean | Promise<boolean>;
+/** Return true only when closing loses no work. An automatic consultation must
+ * never ask the person: silently save if possible, otherwise return false.
+ * The host also uses that silent consultation behind the input barrier after
+ * a person's ordinary question. */
+export type BeforeAppClose = (mode?: "automatic") => boolean | Promise<boolean>;
 
 /** Personal, unsaved text that can be copied after access to a Team ends. */
 export type AppUnsavedText = Readonly<{ title: string; text: string }>;
+/** What an App's draft reader reports: its text, and whether it is stored. */
+export type AppDraft = AppUnsavedText &
+  Readonly<{
+    /**
+     * Set only while exactly this text is stored: closing loses nothing, and
+     * the text is listed so it can still be copied out. `field` is the control
+     * that shows it, which then does not count as unsaved.
+     */
+    stored?: Readonly<{ field: Element | null }> | undefined;
+  }>;
 /** Read current local edits only: never fetch or save while recovering text. */
 export type UnsavedTextReader = () =>
-  readonly AppUnsavedText[] | Promise<readonly AppUnsavedText[]>;
+  readonly AppDraft[] | Promise<readonly AppDraft[]>;
 
 /**
  * Version of the navigation contract an App publishes. The host rejects any

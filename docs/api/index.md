@@ -2653,15 +2653,18 @@ optional reportAgentActivity(activity): Promise<void>;
 ```
 
 Say what this window's open conversation is doing, so the host can show it, or
-null when none is open. Send it on a change of phase only. It carries no text. A
-host that does not know it is left alone. Optional: an App built on an earlier
-SDK has no such method.
+null when none is open. Send it when phase or close-safety changes. It carries
+no text. `busy` is a local automatic-close hint, not sent to the host: use it
+when the displayed phase masks running work or input. Without it, every phase
+except idle/done/failed keeps the window. The close guard and Computer checks
+still apply even when `busy` is false. A host that does not know the report is
+left alone. Optional: an App built on an earlier SDK has no such method.
 
 ###### Parameters
 
-| Parameter  | Type                                                                                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `activity` | \| `Readonly`\<\{ `agentId`: `string`; `sessionId`: `string`; `phase`: [`AgentActivityPhase`](#agentactivityphase); `chosen`: `boolean`; \}\> \| `null` |
+| Parameter  | Type                                                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activity` | \| `Readonly`\<\{ `agentId`: `string`; `sessionId`: `string`; `phase`: [`AgentActivityPhase`](#agentactivityphase); `chosen`: `boolean`; \}\> & `Readonly`\<\{ `busy?`: `boolean`; \}\> \| `null` |
 
 ###### Returns
 
@@ -3266,11 +3269,19 @@ Saved means a browser download was initiated, not a confirmed disk write.
 ### BeforeAppClose
 
 ```ts
-type BeforeAppClose = () => boolean | Promise<boolean>;
+type BeforeAppClose = (mode?) => boolean | Promise<boolean>;
 ```
 
-Consulted before the person closes the App's window; return (or resolve) `true`
-to allow the close.
+Return true only when closing loses no work. An automatic consultation must
+never ask the person: silently save if possible, otherwise return false. The
+host also uses that silent consultation behind the input barrier after a
+person's ordinary question.
+
+#### Parameters
+
+| Parameter | Type          |
+| --------- | ------------- |
+| `mode?`   | `"automatic"` |
 
 #### Returns
 
@@ -3291,19 +3302,34 @@ Personal, unsaved text that can be copied after access to a Team ends.
 
 ---
 
+### AppDraft
+
+```ts
+type AppDraft = AppUnsavedText &
+  Readonly<{
+    stored?: Readonly<{
+      field: Element | null;
+    }>;
+  }>;
+```
+
+What an App's draft reader reports: its text, and whether it is stored.
+
+---
+
 ### UnsavedTextReader
 
 ```ts
 type UnsavedTextReader = () =>
-  readonly AppUnsavedText[] | Promise<readonly AppUnsavedText[]>;
+  readonly AppDraft[] | Promise<readonly AppDraft[]>;
 ```
 
 Read current local edits only: never fetch or save while recovering text.
 
 #### Returns
 
-\| readonly [`AppUnsavedText`](#appunsavedtext)[] \| `Promise`\<readonly
-[`AppUnsavedText`](#appunsavedtext)[]\>
+\| readonly [`AppDraft`](#appdraft)[] \| `Promise`\<readonly
+[`AppDraft`](#appdraft)[]\>
 
 ---
 
