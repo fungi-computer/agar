@@ -27,6 +27,16 @@ import {
 } from "@fungi.computer/agar/computer";
 import * as Schema from "effect/Schema";
 import { appDeliveryPendingSchema } from "@fungi.computer/agar/delivery-pending";
+import { agentSendInputSchema } from "@fungi.computer/agar/agent-send";
+
+export const sessionlessSendInput: z.input<typeof agentSendInputSchema> = {
+  agentId: "agent_recipient",
+  requestId: "stranger-send",
+  text: "Prepare the work",
+  delivery: "followUp",
+  sessionId: undefined,
+  goal: undefined,
+};
 
 export const deliveryPending: { readonly code: "DELIVERY_PENDING" } =
   Schema.decodeUnknownSync(appDeliveryPendingSchema)({

@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { teamRoleSchema } from "@fungi.computer/cairn/team-role";
 
 /** As long as an Agent's own name may be, so naming one never refuses its mail. */
 const authorName = z.string().min(1).max(256);
@@ -9,6 +10,17 @@ const memberAuthorSchema = z.strictObject({
   kind: z.literal("member"),
   id: authorId,
   name: authorName,
+  /** Rights at the member door's decision, kept on an explicit Resume receipt. */
+  authority: z
+    .union([
+      z.strictObject({ kind: z.literal("team"), role: teamRoleSchema }),
+      z.strictObject({
+        kind: z.literal("local"),
+        /** The host's current permission mode, recorded for audit, not interpreted here. */
+        mode: z.string().min(1).max(64),
+      }),
+    ])
+    .exactOptional(),
 });
 /** A Team key acting for a host; `id` is the key id. */
 const teamKeyAuthorSchema = z.strictObject({
@@ -263,16 +275,34 @@ export function mayReceiveMemberGuidance(
   );
 }
 
-/** Join work inputs without letting a later input erase an outside source. */
+/**
+ * Join work inputs without letting a later input erase an outside source.
+ * `resume` is only for the host-attested member Resume door, never a steer.
+ * It may replace an unknown cause, but never a known outside source.
+ */
 export function mergeWorkMetadata(
   current: MessageMetaValue | undefined,
   incoming: MessageMetaValue | undefined,
-  kind: "steer" | "continuation" | "unknown" = "steer",
+  kind: "steer" | "continuation" | "unknown" | "resume" = "steer",
 ): FungiMessageMeta | undefined {
   const first =
     current === undefined ? undefined : FungiMessageMetaSchema.parse(current);
   const next =
     incoming === undefined ? undefined : FungiMessageMetaSchema.parse(incoming);
+  if (kind === "resume") {
+    if (
+      first?.author?.kind === "member" &&
+      first.author.authority !== undefined &&
+      first.workOrigin === undefined &&
+      next?.author?.kind !== "channel" &&
+      (next?.workOrigin === undefined ||
+        (next.workOrigin.kind === "unknown" &&
+          next.workOrigin.sources === undefined))
+    )
+      return first;
+    // Keep the outside identity too: a second Resume must not cure it.
+    return next ?? { workOrigin: { kind: "unknown" } };
+  }
   // Author and request/reply facts describe a line, not all the work it causes.
   const base = kind === "continuation" ? first : (first ?? next);
   const paths = [first?.delegation, next?.delegation].filter(

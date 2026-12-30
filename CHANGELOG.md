@@ -1,5 +1,34 @@
 # @fungi.computer/agar
 
+## 0.62.0
+
+### Minor Changes
+
+- Changes since 0.61.2:
+
+  - fix(hub): preserve existing Discord connections in token setup
+  - fix(agents): share the sandbox send input contract
+  - fix(shiitake): let a member claim unknown work on Resume
+  - feat(hub): connect and resume own bots through sealed token custody
+  - feat(hub): discover own Discord bots and enforce application custody
+  - fix(discord): reserve a daily channel ceiling before paid starts and sends
+  - feat(discord): let the owner have a followed channel answer by itself
+  - feat(discord): make an approval show the question and always work or say why
+  - feat(discord): tell the owner of a draft or a failed reply and list cases
+  - feat(discord): let the Team owner approve a followed reply and post it
+  - feat(discord): keep following behind a release switch that is off by default
+  - fix(discord): take "Answer automatically" out of the first version
+  - feat(channels): add owner-only Discord following controls
+  - fix(channels): keep the instructions notice out of the first Team page load
+  - fix(channels): close the conversation a lowered channel replaces
+  - fix(channels): treat every outside writer as a stranger to the owner
+  - feat(channels): choose outside access without private prompt context
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/approvals@0.9.0
+
 ## 0.61.2
 
 ### Patch Changes

@@ -10,6 +10,7 @@
 
 | Module                                        | Description |
 | --------------------------------------------- | ----------- |
+| [agent-send](agent-send.md)                   | -           |
 | [app-build-contract](app-build-contract.md)   | -           |
 | [app-fork](app-fork.md)                       | -           |
 | [app-open-commands](app-open-commands.md)     | -           |

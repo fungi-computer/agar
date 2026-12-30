@@ -361,3 +361,34 @@ describe("a reply that was never delivered", () => {
       );
   });
 });
+describe("a member taking over work of unknown origin", () => {
+  const member = {
+    author: {
+      kind: "member",
+      id: "m",
+      name: "Member",
+      authority: { kind: "team", role: "member" },
+    },
+  } as const;
+  const source = { sessionId: "visitor", bindingId: "web", provider: "web" };
+
+  it("uses the member's current identity, not the old work's identity", () => {
+    expect(
+      mergeWorkMetadata(member, { workOrigin: { kind: "unknown" } }, "resume"),
+    ).toEqual(member);
+  });
+
+  const outsideCauses: MessageMetaValue[] = [
+    { workOrigin: { kind: "outside", sources: [source] } },
+    { workOrigin: { kind: "unknown", sources: [source] } },
+    {
+      author: { kind: "channel", channel: "visitor", id: "v", name: "Visitor" },
+    },
+  ];
+  it.each(outsideCauses)(
+    "never takes over a known outside cause: %j",
+    (previous) => {
+      expect(mergeWorkMetadata(member, previous, "resume")).toEqual(previous);
+    },
+  );
+});

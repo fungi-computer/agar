@@ -3537,27 +3537,22 @@ One shared result row; navigation and previews stay host-authorized.
 ### RequestAuthorSchema
 
 ```ts
-const RequestAuthorSchema: ZodDiscriminatedUnion<
-  [
-    ZodObject<
-      {
-        kind: ZodLiteral<"member">;
-        id: ZodString;
-        name: ZodString;
-      },
-      $strict
-    >,
-    ZodObject<
-      {
-        kind: ZodLiteral<"team-key">;
-        id: ZodString;
-        name: ZodString;
-      },
-      $strict
-    >,
-  ],
-  "kind"
->;
+const RequestAuthorSchema: ZodDiscriminatedUnion<[ZodObject<{
+  kind: ZodLiteral<"member">;
+  id: ZodString;
+  name: ZodString;
+  authority: ZodExactOptional<ZodUnion<readonly [ZodObject<{
+     kind: ZodLiteral<"team">;
+     role: ZodType<... | ... | ..., unknown, $ZodTypeInternals<..., ...>>;
+   }, $strict>, ZodObject<{
+     kind: ZodLiteral<"local">;
+     mode: ZodString;
+  }, $strict>]>>;
+}, $strict>, ZodObject<{
+  kind: ZodLiteral<"team-key">;
+  id: ZodString;
+  name: ZodString;
+}, $strict>], "kind">;
 ```
 
 The only authors a forwarded request can carry: a member or a Team key.
@@ -3571,31 +3566,19 @@ const FungiAuthorSchema: ZodLazy<ZodDiscriminatedUnion<[ZodObject<{
   kind: ZodLiteral<"member">;
   id: ZodString;
   name: ZodString;
+  authority: ZodExactOptional<ZodUnion<readonly [ZodObject<{
+     kind: ZodLiteral<...>;
+     role: ZodType<..., ..., ...>;
+   }, $strict>, ZodObject<{
+     kind: ZodLiteral<...>;
+     mode: ZodString;
+  }, $strict>]>>;
 }, $strict>, ZodObject<{
   kind: ZodLiteral<"team-key">;
   id: ZodString;
   name: ZodString;
 }, $strict>, ZodObject<{
   kind: ZodLiteral<"app">;
-  id: ZodString;
-  name: ZodString;
-}, $strict>, ZodObject<{
-  kind: ZodLiteral<"agent">;
-  id: ZodString;
-  name: ZodString;
-}, $strict>, ZodObject<{
-  kind: ZodLiteral<"system">;
-  id: ZodString;
-  name: ZodString;
-}, $strict>, ZodObject<{
-  kind: ZodLiteral<"channel">;
-  channel: ZodEnum<{
-     visitor: "visitor";
-     discord-user: "discord-user";
-     email-sender: "email-sender";
-     player: "player";
-     source: "source";
-  }>;
   id: ZodString;
   name: ZodString;
 }, $strict>], "kind">>;
@@ -3653,31 +3636,13 @@ const FungiMessageMetaSchema: ZodObject<{
      kind: ZodLiteral<"member">;
      id: ZodString;
      name: ZodString;
+     authority: ZodExactOptional<ZodUnion<readonly [..., ...]>>;
    }, $strict>, ZodObject<{
      kind: ZodLiteral<"team-key">;
      id: ZodString;
      name: ZodString;
    }, $strict>, ZodObject<{
      kind: ZodLiteral<"app">;
-     id: ZodString;
-     name: ZodString;
-   }, $strict>, ZodObject<{
-     kind: ZodLiteral<"agent">;
-     id: ZodString;
-     name: ZodString;
-   }, $strict>, ZodObject<{
-     kind: ZodLiteral<"system">;
-     id: ZodString;
-     name: ZodString;
-   }, $strict>, ZodObject<{
-     kind: ZodLiteral<"channel">;
-     channel: ZodEnum<{
-        visitor: "visitor";
-        discord-user: "discord-user";
-        email-sender: "email-sender";
-        player: "player";
-        source: "source";
-     }>;
      id: ZodString;
      name: ZodString;
   }, $strict>], "kind">>>;
@@ -5528,9 +5493,9 @@ The bare member id of a member author; null for every other kind.
 
 #### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} \| `undefined` |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; `authority?`: \| \{ `kind`: `"team"`; `role`: `"member"` \| `"owner"` \| `"admin"`; \} \| \{ `kind`: `"local"`; `mode`: `string`; \}; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} \| `undefined` |
 
 #### Returns
 
@@ -5548,9 +5513,9 @@ A stable, collision-free key for one author, for grouping and DOM identity.
 
 #### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; `authority?`: \| \{ `kind`: `"team"`; `role`: `"member"` \| `"owner"` \| `"admin"`; \} \| \{ `kind`: `"local"`; `mode`: `string`; \}; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} |
 
 #### Returns
 
@@ -5568,11 +5533,11 @@ Whether the author is this channel party; a member of the same id is not.
 
 #### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} \| `undefined` |
-| `channel` | `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `id`      | `string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; `authority?`: \| \{ `kind`: `"team"`; `role`: `"member"` \| `"owner"` \| `"admin"`; \} \| \{ `kind`: `"local"`; `mode`: `string`; \}; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} \| `undefined` |
+| `channel` | `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `id`      | `string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 #### Returns
 
@@ -5588,6 +5553,15 @@ function messageAuthor(meta):
       kind: "member";
       id: string;
       name: string;
+      authority?:
+        | {
+            kind: "team";
+            role: "member" | "owner" | "admin";
+          }
+        | {
+            kind: "local";
+            mode: string;
+          };
     }
   | {
       kind: "team-key";
@@ -5629,13 +5603,95 @@ The author a message's metadata names; none for anything else.
 
 #### Returns
 
-\| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`:
-`"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`:
-`string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`:
-`string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \|
-\{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \|
-`"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`;
-\} \| `undefined`
+##### Type Literal
+
+```ts
+{
+  kind: "member";
+  id: string;
+  name: string;
+  authority?:   | {
+     kind: "team";
+     role: "member" | "owner" | "admin";
+   }
+     | {
+     kind: "local";
+     mode: string;
+   };
+}
+```
+
+| Name         | Type                                                                                                                   | Default value | Description                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------- |
+| `kind`       | `"member"`                                                                                                             | -             | -                                                                         |
+| `id`         | `string`                                                                                                               | `authorId`    | -                                                                         |
+| `name`       | `string`                                                                                                               | `authorName`  | -                                                                         |
+| `authority?` | \| \{ `kind`: `"team"`; `role`: `"member"` \| `"owner"` \| `"admin"`; \} \| \{ `kind`: `"local"`; `mode`: `string`; \} | -             | Rights at the member door's decision, kept on an explicit Resume receipt. |
+
+---
+
+##### Type Literal
+
+```ts
+{
+  kind: "team-key";
+  id: string;
+  name: string;
+}
+```
+
+---
+
+##### Type Literal
+
+```ts
+{
+  kind: "app";
+  id: string;
+  name: string;
+}
+```
+
+---
+
+##### Type Literal
+
+```ts
+{
+  kind: "agent";
+  id: string;
+  name: string;
+}
+```
+
+---
+
+##### Type Literal
+
+```ts
+{
+  kind: "system";
+  id: string;
+  name: string;
+}
+```
+
+---
+
+##### Type Literal
+
+```ts
+{
+  kind: "channel";
+  channel: "visitor" | "discord-user" | "email-sender" | "player" | "source";
+  id: string;
+  name: string;
+}
+```
+
+---
+
+`undefined`
 
 ---
 
@@ -5762,9 +5818,9 @@ The metadata the host attaches for one authenticated author.
 
 #### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `author`  | \| \{ `kind`: `"member"`; `id`: `string`; `name`: `string`; `authority?`: \| \{ `kind`: `"team"`; `role`: `"member"` \| `"owner"` \| `"admin"`; \} \| \{ `kind`: `"local"`; `mode`: `string`; \}; \} \| \{ `kind`: `"team-key"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"app"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"agent"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"system"`; `id`: `string`; `name`: `string`; \} \| \{ `kind`: `"channel"`; `channel`: `"visitor"` \| `"discord-user"` \| `"email-sender"` \| `"player"` \| `"source"`; `id`: `string`; `name`: `string`; \} |
 
 #### Returns
 

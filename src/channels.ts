@@ -48,6 +48,8 @@ export const appWebsiteConversationSchema = z.strictObject({
   heldByYou: z.boolean(),
   heldByName: z.string().min(1).max(128).nullable(),
   holdVersion: z.number().int().nonnegative(),
+  /** A newer conversation replaced this one: history only. */
+  closed: z.literal(true).optional(),
 });
 /** The binding is selected by its owner, never by an Agent identity. */
 export const appWebsiteSelectionSchema = z.strictObject({

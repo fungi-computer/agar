@@ -31,6 +31,7 @@
     "src/build-on-merge.ts",
     "src/run-observation.ts",
     "src/host-contract.ts",
+    "src/agent-send.ts",
     "src/approvals.ts",
     "src/issues.ts",
     "src/app-open-commands.ts",

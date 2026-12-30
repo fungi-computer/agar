@@ -257,3 +257,10 @@ export function createSettingsClient(
     },
   };
 }
+
+/**
+ * Said wherever a channel is created or its access is chosen. Here, not beside
+ * the channel contract, so a page that only warns does not load that.
+ */
+export const OUTSIDE_INSTRUCTIONS_NOTICE =
+  "Visitors may learn what is written in this Agent's instructions. Keep secrets out of them.";

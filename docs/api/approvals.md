@@ -65,6 +65,12 @@ type Approvals = Readonly<{
      inputJson: Schema.NullOr<Schema.String>;
      canAnswer: Schema.Boolean;
      canSetAutoApprove: Schema.Boolean;
+     outside?: Schema.optionalKey<Schema.Struct<{
+        place: Schema.String;
+        author: Schema.String;
+        words: Schema.NullOr<Schema.String>;
+        link: Schema.String;
+     }>>;
    }
     | null>;
   answer: Promise<
@@ -176,6 +182,12 @@ const approvalPageSchema: Struct<{
      inputJson: NullOr<String>;
      canAnswer: Boolean;
      canSetAutoApprove: Boolean;
+     outside: optionalKey<Struct<{
+        place: String;
+        author: String;
+        words: NullOr<String>;
+        link: String;
+     }>>;
   }>>;
   nextCursor: NullOr<String>;
 }>;
@@ -234,6 +246,12 @@ const approvalAnswerResultSchema: Union<readonly [Struct<{
      inputJson: NullOr<String>;
      canAnswer: Boolean;
      canSetAutoApprove: Boolean;
+     outside: optionalKey<Struct<{
+        place: String;
+        author: String;
+        words: NullOr<String>;
+        link: String;
+     }>>;
   }>;
 }>, Struct<{
   kind: Literal<"refused">;

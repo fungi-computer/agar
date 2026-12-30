@@ -7,12 +7,116 @@ import {
 } from "../settings.js";
 
 const id = z.string().min(1).max(256);
+const snowflake = z.string().regex(/^[0-9]{17,20}$/u);
 const lifecycle = z.enum(["active", "suspended"]);
+/** Owner-direct input only: never sent over an App rail or returned. */
+export const discordBotLookupSchema = z.strictObject({
+  botToken: z.string().trim().min(1).max(256),
+  guildId: snowflake.optional(),
+});
+/** Public Discord facts; a lookup keeps no credential or reusable attestation. */
+export const discordBotDiscoverySchema = z.object({
+  applicationId: snowflake,
+  botUserId: snowflake,
+  publicKey: z.string().regex(/^[a-f0-9]{64}$/iu),
+  name: z.string(),
+  messageContent: z.boolean(),
+  invitationUrl: z.url({ protocol: /^https$/u, hostname: /^discord\.com$/u }),
+  guilds: z.array(z.object({ id: snowflake, name: z.string() })).max(2_000),
+  guildId: snowflake.nullable(),
+  channels: z
+    .array(
+      z.object({
+        id: snowflake,
+        name: z.string(),
+        problem: z
+          .enum([
+            "view_channel",
+            "send_messages",
+            "read_message_history",
+            "create_public_threads",
+            "send_messages_in_threads",
+          ])
+          .optional(),
+      }),
+    )
+    .max(500),
+});
+export type DiscordBotDiscovery = z.output<typeof discordBotDiscoverySchema>;
+/** Facts are re-read from Discord on save, never trusted from a lookup response. */
+export const connectDiscordBotSchema = discordBotLookupSchema.extend({
+  agentId: id,
+  guildId: snowflake,
+  channelId: snowflake,
+  approval: z.enum(["required", "automatic"]),
+});
+export type ConnectDiscordBot = z.output<typeof connectDiscordBotSchema>;
+/** Shared host-window words; provider failures never contribute their own text. */
+export const discordBotProblems = {
+  invalid_token:
+    "Discord did not accept that bot token. Copy it again from Developer Portal → Bot.",
+  provider_unavailable:
+    "Discord is unavailable right now. Try again in a minute.",
+  invalid_response:
+    "Discord returned unreadable bot details. Try again in a minute.",
+  bot_not_installed:
+    "Add this bot to the selected server, then choose Check again.",
+  wrong_channel:
+    "That text channel is not available in the selected server. Check again.",
+  message_content_disabled:
+    "In Discord Developer Portal → your application → Bot → Privileged Gateway Intents, switch on Message Content Intent, then choose Check again.",
+  view_channel: "The bot needs View Channel permission in this channel.",
+  send_messages: "The bot needs Send Messages permission in this channel.",
+  read_message_history:
+    "The bot needs Read Message History permission in this channel.",
+  create_public_threads:
+    "The bot needs Create Public Threads permission in this channel.",
+  send_messages_in_threads:
+    "The bot needs Send Messages in Threads permission in this channel.",
+  lookup_limited: "Too many bot lookups. Wait a minute before checking again.",
+  application_taken:
+    "This bot is already connected elsewhere. Remove that connection before using it here.",
+  place_taken:
+    "This channel is already connected to an Agent. Remove that connection before choosing another.",
+  following_unavailable:
+    "This host has not enabled ordinary Discord messages yet.",
+  invalid_input: "Check the bot token and your choices, then try again.",
+  denied: "Only the current Team owner can connect or change a Discord bot.",
+};
+/** Following is an explicit choice on one named Discord parent, never a server wildcard. */
+export const discordFollowSettingsSchema = z.strictObject({
+  enabled: z.boolean(),
+  /** "required": the owner approves each answer. "automatic": it posts. */
+  approval: z.enum(["required", "automatic"]),
+  includeThreads: z.boolean(),
+  /** Which messages are answered; absent means "questions". */
+  trigger: z.enum(["questions", "every"]).optional(),
+});
+/** The owner's stored ordinary-message policy; absence means off. */
+export type DiscordFollowSettings = z.output<
+  typeof discordFollowSettingsSchema
+>;
+/** Host-reported health, separate from the owner's permission to read. */
+export const discordFollowStatusSchema = z.enum([
+  "off",
+  "notice-pending",
+  "notice-failed",
+  "connecting",
+  "connected",
+  "disconnected",
+  "content-denied",
+  "history-gap",
+  "paused",
+]);
 const stored = {
   bindingId: id,
   agentId: id,
   lifecycle,
   authorityVersion: z.number().int().positive(),
+  /** Absent on channels connected before the owner had this choice. */
+  outsideAccess: z
+    .enum(["chat", "read-notes", "write-notes", "everything"])
+    .optional(),
 };
 const website = z.object({
   ...stored,
@@ -25,12 +129,31 @@ const website = z.object({
   }),
   persona: z.string().max(4_000),
 });
-const discordBinding = z.object({
+/** One saved named Discord channel, without custody credentials. */
+export const settingsDiscordBindingSchema = z.object({
   ...stored,
+  follow: discordFollowSettingsSchema.optional(),
+  followStatus: discordFollowStatusSchema.optional(),
+  /** Messages held because the channel's approval cards are all unanswered. */
+  followWaiting: z.number().int().positive().optional(),
+  /** Replies posted here in the last 24 hours. */
+  followAnswered: z.number().int().nonnegative().optional(),
+  /** Why the bot answers nothing now, whatever its settings. */
+  followHalted: z
+    .enum(["team_suspended", "no_credit", "daily_limit"])
+    .optional(),
+  retentionDays: z.number().int().positive().optional(),
   selector: z.object({
     provider: z.literal("discord"),
     guildId: z.string(),
     channelId: z.string(),
+    threadId: z.string().nullable().optional(),
+    applicationId: z.string().optional(),
+    gatewayOnly: z.literal(true).optional(),
+    botUserId: snowflake.optional(),
+    botName: z.string().optional(),
+    guildName: z.string().optional(),
+    channelName: z.string().optional(),
   }),
 });
 const otherBinding = z.object({
@@ -39,7 +162,7 @@ const otherBinding = z.object({
 });
 /** One saved channel. */
 export const settingsChannelSchema = z.object({
-  binding: z.union([website, discordBinding, otherBinding]),
+  binding: z.union([website, settingsDiscordBindingSchema, otherBinding]),
   /** Set while the Agent does not yet serve the saved settings. */
   delivery: z.object({ state: z.enum(["pending", "failed"]) }).nullable(),
   /** The host's own page for this channel, when it has one. */
@@ -49,12 +172,14 @@ export const settingsChannelSchema = z.object({
 export type SettingsChannel = z.output<typeof settingsChannelSchema>;
 /** One saved Discord channel. */
 export type SettingsDiscordChannel = SettingsChannel & {
-  binding: z.output<typeof discordBinding>;
+  binding: z.output<typeof settingsDiscordBindingSchema>;
 };
 
 const agent = z.object({ agentId: id, name: z.string() });
 const discordSetup = z.object({
-  applicationId: z.string(),
+  applicationId: z.string().optional(),
+  /** Whether the host lets an owner turn following on. */
+  following: z.boolean(),
   installations: z.array(
     z.object({
       applicationId: z.string(),
@@ -65,7 +190,6 @@ const discordSetup = z.object({
 });
 /** The Discord servers the Fungi bot, or the Team's own, is in. */
 export type SettingsDiscordSetup = z.output<typeof discordSetup>;
-const snowflake = z.string().regex(/^[0-9]{17,20}$/u);
 const version = z.number().int().positive();
 
 const conversation = z.object({
@@ -95,8 +219,48 @@ export const settingsDiscordApplicationSchema = z.object({
   persona: z.string(),
 });
 
+/** One followed message's case, for the Team owner while the channel keeps it. */
+export const discordFollowCaseSchema = z.strictObject({
+  at: z.number().int().nonnegative(),
+  /** The Agent's short report of what was asked. */
+  title: z.string().optional(),
+  observed: z.string().optional(),
+  reply: z.string().optional(),
+  attempt: z.number().int().positive(),
+  state: z.enum([
+    "no_draft",
+    "waiting",
+    "sending",
+    "posted",
+    "denied",
+    "not_posted",
+    "unconfirmed",
+    "expired",
+  ]),
+  /** Why it is not in Discord, in plain words. */
+  problem: z.string().optional(),
+});
+export const discordFollowCasesSchema = z.strictObject({
+  cases: z.array(discordFollowCaseSchema),
+});
+/** One case as the channel's settings window lists it. */
+export type DiscordFollowCase = z.output<typeof discordFollowCaseSchema>;
+
 /** What the Channels page asks its host for. */
 export const channelsActions = {
+  /** Only the host's owner window supplies the policy; the App supplies an id. */
+  discordFollow: settingsQuestion(
+    "channels.discord-follow",
+    z.strictObject({ bindingId: id }),
+  ),
+  /** The host reads the channel and draws the choice; an App supplies no choice. */
+  outsideAccess: settingsQuestion(
+    "channels.outside-access",
+    z.strictObject({
+      bindingId: id,
+      provider: z.enum(["web", "discord", "event"]),
+    }),
+  ),
   list: settingsRead(
     "channels.list",
     noInput,
@@ -166,10 +330,25 @@ export const channelsActions = {
     z.strictObject({ bindingId: id, expectedVersion: version, lifecycle }),
     z.object({}),
   ),
+  /** One click: who approves, and which messages are answered. */
+  setDiscordFollow: settingsChange(
+    "channels.set-discord-follow",
+    z.strictObject({
+      bindingId: id,
+      expectedVersion: version,
+      follow: discordFollowSettingsSchema,
+    }),
+    z.object({}),
+  ),
   /** Adding the bot leaves for Discord, so the host does it. */
   connectDiscord: settingsQuestion("channels.connect-discord", noInput),
   /** The bot's token is typed in the host's own window. */
   connectOwnBot: settingsQuestion("channels.connect-own-bot", noInput),
+  /** Removal is confirmed in the trusted host window, not in an App. */
+  disconnectDiscordBot: settingsQuestion(
+    "channels.disconnect-discord-bot",
+    oneBinding,
+  ),
   /** A host that keeps website conversations in Settings answers these two. */
   conversations: settingsRead(
     "channels.conversations",
