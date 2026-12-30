@@ -6,7 +6,8 @@ import {
   agentRequestTooLarge,
   maxAgentRequestBytes,
 } from "./internal/app-body-limit.js";
-import { isCreditCause } from "./internal/failure-core.js";
+import { statedHttpFailure } from "./internal/failure-codec.js";
+import { toAppError, isCreditCause } from "./internal/failure-core.js";
 import {
   agentList,
   agentManage,
@@ -62,6 +63,10 @@ export type AgentPagePort = {
   ): AgentPageTransport;
   onFundingRequired?: ((message: string) => void) | undefined;
 };
+
+/** Most bytes of one chat file upload; other requests have the Agent limit. */
+const maximumChatUploadBytes = 32 * 1024 * 1024;
+const chatUploadPath = /\/sessions\/[^/]+\/uploads$/u;
 
 function invalid(cause?: unknown) {
   return new AppError("Invalid Agent request", {
@@ -196,8 +201,17 @@ export function createAgentPageHandle(
       return archiveRefused(method, response);
     // Home's known Computer failures use the shared HTTP grammar. Preserve the
     // existing conflict/size responses below; generic denials keep their copy.
-    if ((method === "read" || method === "set") && response.status >= 500)
-      throw await readAppFailure(response);
+    if (method === "read" || method === "set") {
+      if (response.status >= 500) throw await readAppFailure(response);
+      if (response.status === 403 || response.status === 404) {
+        const parsed = Schema.decodeUnknownOption(
+          Schema.fromJsonString(Schema.Json),
+        )(await response.text());
+        const stated =
+          parsed._tag === "Some" ? statedHttpFailure(parsed.value) : null;
+        if (stated !== null) throw toAppError(stated);
+      }
+    }
     if (
       method === "create" &&
       response.status === 403 &&
@@ -391,6 +405,7 @@ export class AgentPageTransport
       "last-event-id",
       "acp-connection-id",
       "acp-session-id",
+      "x-fungi-upload-name",
     ]) {
       const value = request.headers.get(name);
       if (value !== null) headers.set(name, value);
@@ -407,7 +422,12 @@ export class AgentPageTransport
       const bytes = await request.arrayBuffer();
       // Answer in the session's own failure shape: a throw here reads to the
       // App as a lost connection, and the host never saw the request.
-      if (bytes.byteLength > maxAgentRequestBytes)
+      const upload =
+        request.method === "POST" &&
+        chatUploadPath.test(new URL(request.url).pathname);
+      if (upload && bytes.byteLength > maximumChatUploadBytes)
+        return Response.json({ error: "too_large" }, { status: 413 });
+      if (!upload && bytes.byteLength > maxAgentRequestBytes)
         return agentRequestTooLarge(bytes.byteLength);
       init.body = bytes;
     }

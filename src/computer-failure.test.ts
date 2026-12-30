@@ -230,3 +230,14 @@ it.each(["shell_silent", "terminal_connection_timeout"] as const)(
     });
   },
 );
+
+it.each([
+  ["suspended", 403],
+  ["denied", 403],
+  ["lease_expired", 409],
+] as const)("keeps the Computer panel's %s reason", async (error, status) => {
+  const failure = await readComputerFailure(
+    Response.json({ error }, { status }),
+  );
+  expect(failure.reason).toBe(error);
+});

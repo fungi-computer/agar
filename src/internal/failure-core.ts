@@ -234,6 +234,12 @@ export const databaseUnavailableMessage =
 export const doorErrorCodes = [
   "invalid_principal",
   "wrong_team",
+  "unknown",
+  "connection_lost",
+  "timeout",
+  "refused",
+  "denied",
+  "lease_expired",
   "actor_not_allowed",
   "suspended",
   "app_rail_unconfigured",
@@ -312,6 +318,12 @@ export const appFailureReasons = [
   "internal",
   "invalid_principal",
   "wrong_team",
+  "unknown",
+  "connection_lost",
+  "timeout",
+  "refused",
+  "denied",
+  "lease_expired",
   "actor_not_allowed",
   "suspended",
   "app_rail_unconfigured",
@@ -1146,6 +1158,13 @@ const additionalReasonCodes = {
   not_offered: "HOST_UNSUPPORTED",
   invalid_principal: "IDENTITY",
   wrong_team: "CAPABILITY_DENIED",
+  unknown: "HOST_FAILURE",
+  connection_lost: "HOST_FAILURE",
+  timeout: "TIMEOUT",
+  refused: "HOST_FAILURE",
+  denied: "CAPABILITY_DENIED",
+  lease_expired: "CAPABILITY_DENIED",
+
   actor_not_allowed: "CAPABILITY_DENIED",
   suspended: "CAPABILITY_DENIED",
   app_rail_unconfigured: "SETUP_REQUIRED",
@@ -1356,6 +1375,26 @@ const specificCopy = {
     title: "Sign in again",
     message: "Your caller identity could not be verified.",
     action: "reconnect",
+  },
+  connection_lost: {
+    title: "Connection lost",
+    message: "The connection to the Agent was lost. Try again.",
+  },
+  timeout: {
+    title: "Agent timed out",
+    message: "The Agent took too long to answer. Try again.",
+  },
+  refused: {
+    title: "Connection refused",
+    message: "The Agent refused the connection. Try again.",
+  },
+  denied: {
+    title: "Access denied",
+    message: "This App cannot use that Computer.",
+  },
+  lease_expired: {
+    title: "Access expired",
+    message: "Access to this Computer expired. Refresh and try again.",
   },
   wrong_team: { title: "Not found", message: "Not found." },
   actor_not_allowed: {
@@ -1594,6 +1633,11 @@ export function describeFailure(
     return {
       title: "The App failed",
       message: `The App's own code failed on this request${reference === "separate" || failure.ref === undefined ? "" : ` (ref ${failure.ref})`}.`,
+    };
+  if (failure.reason === "unknown")
+    return {
+      title: "Agent unavailable",
+      message: `An internal error prevented the Agent from reading its Home${reference === "separate" || failure.ref === undefined ? "" : `, ref ${failure.ref}`}.`,
     };
   // The host's own bug, never the App's: the person reads whose it is.
   if (failure.reason === "internal")

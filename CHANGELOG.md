@@ -1,5 +1,15 @@
 # @fungi.computer/agar
 
+## 0.61.0
+
+### Minor Changes
+
+- Changes since 0.60.0:
+
+  - fix(hub): name Team door failures and retry a lost Agent Home read once
+  - fix(chat): send a message that carries several pictures
+  - feat(chat): attach ordinary files and save them on the Agent's Computer
+
 ## 0.60.0
 
 ### Minor Changes

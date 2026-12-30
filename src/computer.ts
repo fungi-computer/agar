@@ -21,7 +21,11 @@ import {
 } from "./files.js";
 import { restoringAppError } from "./internal/app-error-restore.js";
 import { rpcFetchHandleSchema } from "./internal/rpc-fetch-handle.js";
-import { isCreditCause, reportCatchFailure } from "./failure.js";
+import {
+  appFailureToError,
+  isCreditCause,
+  reportCatchFailure,
+} from "./failure.js";
 import {
   AppError,
   describeAppError,
@@ -1528,6 +1532,14 @@ export async function readComputerFailure(
     return readAppFailure(response);
   }
   if (refused.success) {
+    const { error } = refused.data;
+    if (
+      (response.status === 409 && error === "lease_expired") ||
+      (response.status === 403 &&
+        (error === "suspended" ||
+          (subject === "operation" && error === "denied")))
+    )
+      return appFailureToError({ reason: error, retryable: false });
     if (
       response.status === 400 &&
       refused.data.error === "idempotency_key_required"

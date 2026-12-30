@@ -49,6 +49,13 @@ const failureStatuses = {
   internal: 500,
   invalid_principal: 403,
   wrong_team: 404,
+  unknown: 503,
+  connection_lost: 503,
+  timeout: 503,
+  refused: 503,
+  denied: 403,
+  lease_expired: 409,
+
   actor_not_allowed: 403,
   suspended: 403,
   app_rail_unconfigured: 503,

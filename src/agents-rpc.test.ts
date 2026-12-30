@@ -1,11 +1,12 @@
 import { newMessagePortRpcSession, RpcTarget } from "@fungi.computer/capnweb";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { expect, it, vi } from "vitest";
+import { expect, it, vi, onTestFinished } from "vitest";
 import * as z from "zod";
 
 import {
   agentList,
+  agentInstructions,
   agentManage,
   agentSessionRead,
   archiveAppAgent,
@@ -19,7 +20,9 @@ import {
   AgentPageTransport,
   createAgentPageHandle,
 } from "./agent-page-host.js";
-import { AppError } from "./errors.js";
+import { AppError, describeAppError } from "./errors.js";
+import { AppFailureCodec } from "./failure.js";
+import { retryTransientRead } from "./internal/transient-retry.js";
 import { createCapabilityRegistry } from "./capabilities.js";
 
 it.each([
@@ -107,6 +110,27 @@ it.each([
     }
   },
 );
+
+it("lets a chat file past the Agent's message limit, up to its own", async () => {
+  const send = vi.fn(() =>
+    Promise.resolve(new Response(null, { status: 204 })),
+  );
+  const transport = new AgentPageTransport(false, send);
+  const post = async (path: string, bytes: number) =>
+    (
+      await transport.fetch(
+        new Request(`https://agent-session.fungi.invalid${path}`, {
+          method: "POST",
+          body: new Uint8Array(bytes),
+        }),
+      )
+    ).status;
+  const threeMiB = 3 * 1024 * 1024;
+  expect(await post("/sessions/main/uploads", threeMiB)).toBe(204);
+  expect(await post("/sessions/main/command", threeMiB)).toBe(413);
+  expect(await post("/sessions/main/uploads", 33 * 1024 * 1024)).toBe(413);
+  expect(send).toHaveBeenCalledOnce();
+});
 
 it("closing one Agent connection never closes its sibling or reopens it", async () => {
   const send = vi.fn(() =>
@@ -292,3 +316,41 @@ it("a host released before archiving says it cannot, for all three calls", async
   ])
     await expect(call()).rejects.toMatchObject({ code: "CAPABILITY_DENIED" });
 });
+
+it.each([
+  ["connection_lost", "connection to the Agent was lost"],
+  ["unknown", "internal error"],
+  ["timeout", "took too long"],
+  ["suspended", "Team is suspended"],
+  ["not_found", "Not found"],
+] as const)(
+  "keeps %s through the Instructions handle without multiplying the host retry",
+  async (reason, copy) => {
+    const channel = new MessageChannel();
+    const host = newMessagePortRpcSession(
+      channel.port1,
+      createAgentPageHandle(agentInstructions.id, {
+        directoryEnvelope: false,
+        request: () =>
+          Promise.resolve(
+            AppFailureCodec.toResponse({ reason, retryable: false }),
+          ),
+        open: () => {
+          throw new Error("Unexpected open");
+        },
+      }),
+    );
+    onTestFinished(() => {
+      host[Symbol.dispose]();
+    });
+    using remote = newMessagePortRpcSession(channel.port2);
+    const handle = agentInstructions.schema.parse(remote);
+    const failure: unknown = await handle
+      .read({ agentId: "agent_one" })
+      .catch((cause: unknown) => cause);
+    if (!(failure instanceof AppError))
+      throw new Error("Expected an App failure");
+    expect(describeAppError(failure).message).toContain(copy);
+    expect(retryTransientRead(0, failure)).toBe(false);
+  },
+);
