@@ -28,6 +28,7 @@ import type {
 import type {
   AppBrowserAction,
   AppFileSave,
+  AppFileDownload,
   AppBrowserActionRefusal,
   AppBrowserActionOutcome,
   AgentActivity,
@@ -995,8 +996,17 @@ const fileSaveSchema = Schema.Struct({
   mime: boundedText(255),
   bytes: Schema.Uint8Array,
 });
+const fileDownloadSchema = Schema.Struct({
+  kind: Schema.Literal("downloadFile"),
+  path: Schema.String.check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(4096),
+    Schema.isPattern(/^[^\p{Cc}]+$/u),
+  ),
+});
+const hostSaveSchema = Schema.Union([fileSaveSchema, fileDownloadSchema]);
 const browserActionSchema = Schema.Union([
-  fileSaveSchema,
+  hostSaveSchema,
   Schema.Struct({ kind: Schema.Literal("copyText"), text: Schema.String }),
 ]);
 const activationSchema = Schema.Struct({
@@ -1025,13 +1035,15 @@ function boundedSave(
 /** The host's only browser action. Copying never crosses to the host. */
 export function parseFileSave(
   input: unknown,
-): AppFileSave | AppBrowserActionRefusal {
-  const parsed = Schema.decodeUnknownResult(fileSaveSchema, {
+): AppFileSave | AppFileDownload | AppBrowserActionRefusal {
+  const parsed = Schema.decodeUnknownResult(hostSaveSchema, {
     onExcessProperty: "error",
   })(input);
   return Result.isFailure(parsed)
     ? { kind: "refused", reason: "invalid-request" }
-    : boundedSave(parsed.success);
+    : parsed.success.kind === "saveFile"
+      ? boundedSave(parsed.success)
+      : parsed.success;
 }
 
 /** Decode before effects, and reject oversized data before copying or sending it. */
@@ -1045,6 +1057,7 @@ export function parseBrowserAction(
     return { kind: "refused", reason: "invalid-request" };
   const value = parsed.success;
   if (value.kind === "saveFile") return boundedSave(value);
+  if (value.kind === "downloadFile") return value;
   if (
     value.text.length > APP_BROWSER_COPY_MAX_BYTES ||
     new TextEncoder().encode(value.text).byteLength > APP_BROWSER_COPY_MAX_BYTES

@@ -1,5 +1,18 @@
 # @fungi.computer/agar
 
+## 0.63.0
+
+### Minor Changes
+
+- Changes since 0.62.1:
+
+  - feat(hub): support Discord forum and media posts
+  - fix(repository): align guest-room gate declarations and fixtures
+  - fix(inkcap): stream saved-file downloads through the browser
+  - fix(guest-room): close App policy writes and finalize the door contract
+  - feat(channels): publish owner guest room fields and measured view contract
+  - feat(nacre): offer and explain the guest-room channel choice
+
 ## 0.62.1
 
 ### Patch Changes

@@ -13,6 +13,7 @@ import type {
 } from "../lifecycle.js";
 import type {
   AppFileSave,
+  AppFileDownload,
   AppBrowserActionOutcome,
   AgentActivity,
   AgentSessionSelection,
@@ -124,7 +125,7 @@ export type AppHostRpc = {
    * message that goes with it; Apps built before it existed send none.
    */
   requestBrowserAction(
-    input: AppFileSave,
+    input: AppFileSave | AppFileDownload,
     request?: number,
   ): Promise<RpcResult<AppBrowserActionOutcome>>;
   /** Complete the admitted epoch’s handshake and receive its initial live facts. */

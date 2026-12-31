@@ -330,13 +330,19 @@ export type AppFileSave = Readonly<{
   bytes: Uint8Array;
 }>;
 
+/** Download one file on the selected Computer, using the browser's native stream. */
+export type AppFileDownload = Readonly<{
+  kind: "downloadFile";
+  path: string;
+}>;
+
 /**
  * A browser effect an App starts from a click or key press. The App's own frame
  * writes the clipboard, so the browser itself checks the press; the host saves
  * files and decides whether the press was the App's.
  */
 export type AppBrowserAction =
-  AppFileSave | Readonly<{ kind: "copyText"; text: string }>;
+  AppFileSave | AppFileDownload | Readonly<{ kind: "copyText"; text: string }>;
 
 /** A browser action can be refused without disconnecting the App. */
 export type AppBrowserActionRefusal = Readonly<{

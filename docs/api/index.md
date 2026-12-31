@@ -3213,11 +3213,25 @@ A file the host saves for the App, whose frame may not download by itself.
 
 ---
 
+### AppFileDownload
+
+```ts
+type AppFileDownload = Readonly<{
+  kind: "downloadFile";
+  path: string;
+}>;
+```
+
+Download one file on the selected Computer, using the browser's native stream.
+
+---
+
 ### AppBrowserAction
 
 ```ts
 type AppBrowserAction =
   | AppFileSave
+  | AppFileDownload
   | Readonly<{
       kind: "copyText";
       text: string;

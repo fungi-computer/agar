@@ -291,10 +291,10 @@ that goes with it; Apps built before it existed send none.
 
 ###### Parameters
 
-| Parameter  | Type                                  |
-| ---------- | ------------------------------------- |
-| `input`    | [`AppFileSave`](index.md#appfilesave) |
-| `request?` | `number`                              |
+| Parameter  | Type                                                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`    | \| `Readonly`\<\{ `kind`: `"saveFile"`; `name`: `string`; `mime`: `string`; `bytes`: `Uint8Array`; \}\> \| `Readonly`\<\{ `kind`: `"downloadFile"`; `path`: `string`; \}\> |
+| `request?` | `number`                                                                                                                                                                   |
 
 ###### Returns
 

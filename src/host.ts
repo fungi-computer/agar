@@ -49,6 +49,7 @@ import type {
 } from "./window.js";
 import type {
   AppFileSave,
+  AppFileDownload,
   AppBrowserActionOutcome,
   AgentActivity,
   AgentSessionSelection,
@@ -172,7 +173,7 @@ export type AppHostHandlers = {
   /** Open the embedding host's picker, without accepting an App-selected Computer. */
   readonly requestComputerChoice?: () => Promise<void>;
   readonly requestBrowserAction?: (
-    input: AppFileSave,
+    input: AppFileSave | AppFileDownload,
     request?: number,
   ) => Promise<AppBrowserActionOutcome>;
   readonly invokeReservedChord: (input: {
@@ -419,7 +420,10 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     });
   }
 
-  async requestBrowserAction(value: AppFileSave, request?: number) {
+  async requestBrowserAction(
+    value: AppFileSave | AppFileDownload,
+    request?: number,
+  ) {
     return this.#answer<AppBrowserActionOutcome>(async () => {
       const parsed = parseFileSave(value);
       if (parsed.kind === "refused") return parsed;

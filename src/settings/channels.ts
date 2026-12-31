@@ -8,7 +8,40 @@ import {
 
 const id = z.string().min(1).max(256);
 const snowflake = z.string().regex(/^[0-9]{17,20}$/u);
+/** Discord parents supported for ordinary messages and posts. */
+export const discordChannelTypeSchema = z.union([
+  z.literal(0),
+  z.literal(5),
+  z.literal(15),
+  z.literal(16),
+]);
 const lifecycle = z.enum(["active", "suspended"]);
+/** The owner's channel choice; guest-room is never Everything plus a flag. */
+export const channelOutsideAccessSchema = z.enum([
+  "chat",
+  "read-notes",
+  "write-notes",
+  "guest-room",
+  "everything",
+]);
+/** Measured-token and concurrency limits, not an all-cost or dollar cap. */
+export const channelSpendSchema = z.strictObject({
+  seats: z.number().int().min(1).max(25),
+  tokensPerDay: z.number().int().positive().max(20_000_000),
+});
+/** The server stores this whenever a guest-room binding has no chosen limit. */
+export const guestRoomDefaultSpend = Object.freeze({
+  seats: 4,
+  tokensPerDay: 100_000,
+});
+/** Host-reported facts only: a Computer's existence is not readiness. */
+export const guestRoomViewSchema = z.strictObject({
+  state: z.enum(["preparing", "ready", "needs_update", "none"]),
+  webSearchesToday: z.number().int().nonnegative(),
+  tokensToday: z.number().int().nonnegative(),
+});
+/** What Settings may say about a guest room from actual runtime and meter facts. */
+export type GuestRoomView = z.output<typeof guestRoomViewSchema>;
 /** Owner-direct input only: never sent over an App rail or returned. */
 export const discordBotLookupSchema = z.strictObject({
   botToken: z.string().trim().min(1).max(256),
@@ -29,6 +62,7 @@ export const discordBotDiscoverySchema = z.object({
       z.object({
         id: snowflake,
         name: z.string(),
+        type: discordChannelTypeSchema.optional(),
         problem: z
           .enum([
             "view_channel",
@@ -49,6 +83,8 @@ export const connectDiscordBotSchema = discordBotLookupSchema.extend({
   guildId: snowflake,
   channelId: snowflake,
   approval: z.enum(["required", "automatic"]),
+  outsideAccess: channelOutsideAccessSchema.optional(),
+  spend: channelSpendSchema.optional(),
 });
 export type ConnectDiscordBot = z.output<typeof connectDiscordBotSchema>;
 /** Shared host-window words; provider failures never contribute their own text. */
@@ -62,7 +98,7 @@ export const discordBotProblems = {
   bot_not_installed:
     "Add this bot to the selected server, then choose Check again.",
   wrong_channel:
-    "That text channel is not available in the selected server. Check again.",
+    "That channel is not available in the selected server. Check again.",
   message_content_disabled:
     "In Discord Developer Portal → your application → Bot → Privileged Gateway Intents, switch on Message Content Intent, then choose Check again.",
   view_channel: "The bot needs View Channel permission in this channel.",
@@ -114,9 +150,8 @@ const stored = {
   lifecycle,
   authorityVersion: z.number().int().positive(),
   /** Absent on channels connected before the owner had this choice. */
-  outsideAccess: z
-    .enum(["chat", "read-notes", "write-notes", "everything"])
-    .optional(),
+  outsideAccess: channelOutsideAccessSchema.optional(),
+  spend: channelSpendSchema.optional(),
 };
 const website = z.object({
   ...stored,
@@ -154,6 +189,7 @@ export const settingsDiscordBindingSchema = z.object({
     botName: z.string().optional(),
     guildName: z.string().optional(),
     channelName: z.string().optional(),
+    channelType: discordChannelTypeSchema.optional(),
   }),
 });
 const otherBinding = z.object({
@@ -167,6 +203,8 @@ export const settingsChannelSchema = z.object({
   delivery: z.object({ state: z.enum(["pending", "failed"]) }).nullable(),
   /** The host's own page for this channel, when it has one. */
   pageUrl: z.url().optional(),
+  /** Omitted when this host has no measured facts; absence never means ready. */
+  guestRoom: guestRoomViewSchema.optional(),
 });
 /** One saved channel as the Channels page shows it. */
 export type SettingsChannel = z.output<typeof settingsChannelSchema>;
