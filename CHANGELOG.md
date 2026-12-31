@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.65.0
+
+### Minor Changes
+
+- Changes since 0.64.1:
+
+  - feat(hub): choose a Fungi model per hosted Agent
+  - fix(hub): remove canceled Discord cutover notices
+  - fix(hub): disclose Discord text calling-rule cutover once
+  - fix(hub): complete shared Discord text-channel calling
+
 ## 0.64.1
 
 ### Patch Changes

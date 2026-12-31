@@ -49,13 +49,19 @@ const defaultModel = z.strictObject({
   model: z.string().max(512).nullable(),
 });
 
-/** A stored key's model, or null for the host's own default. */
+/** A stored key or Fungi model, or null to inherit the host's default. */
 const chosenModel = z
-  .strictObject({
-    keyId: id,
-    provider: id,
-    modelId: z.string().min(1).max(512),
-  })
+  .union([
+    z.strictObject({
+      keyId: id,
+      provider: id,
+      modelId: z.string().min(1).max(512),
+    }),
+    z.strictObject({
+      provider: z.literal("@fungi"),
+      modelId: z.string().min(1).max(512),
+    }),
+  ])
   .nullable();
 
 /** What the Model keys page asks its host for. No value ever comes back. */
@@ -152,6 +158,16 @@ export const vaultActions = {
             name: z.string(),
             input: z.number().nonnegative(),
             output: z.number().nonnegative(),
+            /** Higher prompt-price tiers from this model's catalog. */
+            tiers: z
+              .array(
+                z.object({
+                  inputTokensAbove: z.number().int().nonnegative(),
+                  input: z.number().nonnegative(),
+                  output: z.number().nonnegative(),
+                }),
+              )
+              .optional(),
             tools: z.boolean(),
           }),
         ),
@@ -160,9 +176,16 @@ export const vaultActions = {
         z.object({
           agentId: id,
           name: z.string(),
+          /** The host knows this Agent has no override; absent if it cannot say. */
+          inheritsDefault: z.boolean().optional(),
           choice: z
             .object({
-              keySource: z.enum(["workers-ai", "ai-gateway", "byok"]),
+              keySource: z.enum([
+                "workers-ai",
+                "ai-gateway",
+                "byok",
+                "platform",
+              ]),
               keyId: id.optional(),
               model: z.object({ providerId: z.string(), modelId: z.string() }),
               /** Set when the model chosen before is gone. */

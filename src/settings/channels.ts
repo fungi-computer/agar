@@ -68,7 +68,6 @@ export const discordBotDiscoverySchema = z.object({
             "view_channel",
             "send_messages",
             "read_message_history",
-            "create_public_threads",
             "send_messages_in_threads",
           ])
           .optional(),
@@ -105,8 +104,6 @@ export const discordBotProblems = {
   send_messages: "The bot needs Send Messages permission in this channel.",
   read_message_history:
     "The bot needs Read Message History permission in this channel.",
-  create_public_threads:
-    "The bot needs Create Public Threads permission in this channel.",
   send_messages_in_threads:
     "The bot needs Send Messages in Threads permission in this channel.",
   lookup_limited: "Too many bot lookups. Wait a minute before checking again.",
@@ -119,14 +116,20 @@ export const discordBotProblems = {
   invalid_input: "Check the bot token and your choices, then try again.",
   denied: "Only the current Team owner can connect or change a Discord bot.",
 };
+/** Fixed owner-window copy: admission is determined by channel kind, not approval. */
+export function discordCallingDescription(
+  channelType: z.output<typeof discordChannelTypeSchema> | undefined,
+): string {
+  return channelType === 15 || channelType === 16
+    ? "Each forum post is one conversation. New posts and later messages are answered inside that post without a mention."
+    : "This channel shares one ongoing conversation. Mention the bot or reply to its message to call it; replies stay here. Text threads join on a mention with their own conversation. Other chat starts no model work. Only when called, it reads recent messages with their authors, up to 100 messages and 16,000 characters including your call. There is no background chat log; context read at a call is kept with the conversation.";
+}
+
 /** Following is an explicit choice on one named Discord parent, never a server wildcard. */
 export const discordFollowSettingsSchema = z.strictObject({
   enabled: z.boolean(),
   /** "required": the owner approves each answer. "automatic": it posts. */
   approval: z.enum(["required", "automatic"]),
-  includeThreads: z.boolean(),
-  /** Which messages are answered; absent means "questions". */
-  trigger: z.enum(["questions", "every"]).optional(),
 });
 /** The owner's stored ordinary-message policy; absence means off. */
 export type DiscordFollowSettings = z.output<
