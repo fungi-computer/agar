@@ -37,7 +37,6 @@ export const guestRoomDefaultSpend = Object.freeze({
 /** Host-reported facts only: a Computer's existence is not readiness. */
 export const guestRoomViewSchema = z.strictObject({
   state: z.enum(["preparing", "ready", "needs_update", "none"]).optional(),
-  webSearchesToday: z.number().int().nonnegative().optional(),
   tokensToday: z.number().int().nonnegative().optional(),
 });
 /** What Settings may say about a guest room from actual runtime and meter facts. */
@@ -152,6 +151,8 @@ const stored = {
   agentId: id,
   lifecycle,
   authorityVersion: z.number().int().positive(),
+  /** Read-only host refusal; saved choices remain unchanged. */
+  unavailableReason: z.literal("hosted_agent_required").optional(),
   /** Absent on channels connected before the owner had this choice. */
   outsideAccess: channelOutsideAccessSchema.optional(),
   spend: channelSpendSchema.optional(),
@@ -322,7 +323,7 @@ export const channelsActions = {
   ),
   agents: settingsRead(
     "channels.agents",
-    noInput,
+    z.strictObject({ hosted: z.boolean().optional() }),
     z.object({ agents: z.array(agent) }),
   ),
   createAssistant: settingsChange(

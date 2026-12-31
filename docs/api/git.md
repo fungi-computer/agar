@@ -419,6 +419,7 @@ const gitPushQuestionSchema: ZodLazy<ZodObject<{
         nodeId: ZodMiniString<string>;
      }, $strict>>;
   }, $strict>;
+  canonicalWrite: ZodOptional<ZodLiteral<true>>;
   updates: ZodArray<ZodObject<{
      ref: ZodString;
      before: ZodString;

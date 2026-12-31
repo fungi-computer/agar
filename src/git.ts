@@ -97,6 +97,8 @@ export const gitPushQuestionSchema = z.lazy(() =>
   z.strictObject({
     repository: gitRepositoryNameSchema,
     writer: gitWriterSchema.options[0],
+    /** Host-attested current owner consent for this Agent and exact repository. */
+    canonicalWrite: z.literal(true).optional(),
     updates: z.array(gitRefUpdateSchema).min(1).max(256),
   }),
 );

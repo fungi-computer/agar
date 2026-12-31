@@ -160,6 +160,8 @@ const gitOperation = z.enum([
   "git.team.apps",
 ]);
 const gitGrant = {
+  /** Fresh owner consent for direct changes to this exact selected scope. */
+  canonicalWrite: z.boolean().optional(),
   operations: z.array(gitOperation).max(4),
   repositories: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("all-team-repositories") }),
@@ -423,6 +425,12 @@ export const connectionsActions = {
     noInput,
     z.object({
       grants: z.array(z.object({ agentId: id, version, ...gitGrant })),
+      repositories: z.array(
+        z.object({
+          name: z.string().min(1),
+          label: z.string().min(1),
+        }),
+      ),
     }),
   ),
   /** Change what one Agent may do in the Team's own repositories. */

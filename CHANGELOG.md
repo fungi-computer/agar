@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.66.0
+
+### Minor Changes
+
+- Changes since 0.65.0:
+
+  - fix: finish hosted channel choices and disclose saved refusals
+  - fix(channels): remove daily web-search quota and counter
+  - feat(bonsai): allow owner-consented direct Agent pushes
+  - fix(hub): discover selected Bonsai Git repositories
+
 ## 0.65.0
 
 ### Minor Changes
