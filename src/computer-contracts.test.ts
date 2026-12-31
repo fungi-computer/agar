@@ -34,6 +34,8 @@ it("exports only public Computer outcomes and create contracts, not host credent
       "computerCreateInputSchema",
       "computerCreateOutcomeSchema",
       "computerCreditNeedSchema",
+      "computerFileReadReasonSchema",
+      "computerFileReadRefusalSchema",
       "computerSizeCatalog",
       "computerSizeOfferSchema",
       "computerSizeOrder",

@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.64.1
+
+### Patch Changes
+
+- Changes since 0.64.0:
+
+  - fix(hub): preserve file refusal and cancellation causes
+  - fix(agents): report linked status and invalid send fields
+
 ## 0.64.0
 
 ### Minor Changes

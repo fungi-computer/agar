@@ -6,6 +6,19 @@ import * as z from "zod";
  */
 export const computerSavedCopyHeader = "X-Fungi-Saved-Copy";
 
+/** A native file refusal's closed cause, beside its existing plain-word reason. */
+export const computerFileReadReasonSchema = /* @__PURE__ */ z.enum([
+  "image_preview_not_configured",
+  "computer_status_unknown",
+  "computer_read_unavailable",
+  "computer_read_cancelled",
+]);
+
+/** Native file HTTP refusals keep the Computer's words and name the same cause in logs and Apps. */
+export const computerFileReadRefusalSchema = /* @__PURE__ */ z.lazy(() =>
+  z.object({ code: computerFileReadReasonSchema, reason: z.string() }),
+);
+
 /** Existing attachment budget operation kinds shared by Computer and Media. */
 export const connectorOperationBudgetKindSchema = /* @__PURE__ */ z.enum([
   "exec",

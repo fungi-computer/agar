@@ -29,6 +29,7 @@ import {
   toAppError,
 } from "./internal/failure-core.js";
 import { statedHttpFailure } from "./internal/failure-codec.js";
+import { computerFileReadRefusalSchema } from "./computer-contracts.js";
 import { decodeAppMethodDeclineBody } from "./method-refusal.js";
 import {
   mediaProviderDetailMax,
@@ -399,6 +400,14 @@ export async function readHostRefusal(
     // A body that is not JSON states no reason.
     if (!(cause instanceof SyntaxError)) throw cause;
   }
+  const file = computerFileReadRefusalSchema.safeParse(body);
+  if (file.success)
+    return new AppError(file.data.reason, {
+      code: "COMPUTER_REFUSED",
+      reason: "computer_refused",
+      detail: file.data.reason,
+      retryable: false,
+    });
   if (
     statedHttpFailure(body) === null &&
     !appBackendRefusalSchema.safeParse(body).success
