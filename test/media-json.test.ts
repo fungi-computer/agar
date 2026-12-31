@@ -148,6 +148,30 @@ describe("public Media browser handle", () => {
     expect(caller.mock.calls[1]?.[1]).toEqual(caller.mock.calls[0]?.[1]);
   });
   const waiting = { kind: "pending", retryAfterMs: 1000 };
+  it("reports bringing home and keeps polling the original request until its saved result arrives", async () => {
+    vi.useFakeTimers();
+    const caller = vi
+      .fn<MediaGenerationJsonCaller>()
+      .mockResolvedValueOnce({ kind: "pending", retryAfterMs: 1000 })
+      .mockResolvedValueOnce({ kind: "bringing-home", retryAfterMs: 1000 })
+      .mockResolvedValueOnce({ kind: "succeeded", result: completed });
+    const bringingHome = vi.fn();
+    const attempt = await create(caller).createAttempt();
+    // The local callback is not serialized; only the closed progress kind crosses JSON.
+    const outcome = attempt.generate(input, undefined, bringingHome);
+    const checked = expect(outcome).resolves.toEqual({
+      kind: "succeeded",
+      result: completed,
+    });
+    await vi.advanceTimersByTimeAsync(2000);
+    await checked;
+    expect(bringingHome).toHaveBeenCalledTimes(1);
+    expect(caller.mock.calls.map((call) => call[1])).toEqual([
+      caller.mock.calls[0]?.[1],
+      caller.mock.calls[0]?.[1],
+      caller.mock.calls[0]?.[1],
+    ]);
+  });
   const done = { kind: "succeeded", result: completed };
   const failure = (
     extra: Readonly<{ retryable: boolean; stage?: "provider" }>,

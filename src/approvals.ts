@@ -96,18 +96,19 @@ const refusesInput = z.object({ code: z.literal("INVALID_ARGUMENT") });
 async function orAsBefore<Input extends object, Output>(
   ask: (input: Input) => Promise<Output>,
   input: Input,
-  before: Input,
+  ...before: Input[]
 ): Promise<Output> {
-  try {
-    return await ask(input);
-  } catch (cause) {
-    if (
-      Object.keys(before).length === Object.keys(input).length ||
-      !refusesInput.safeParse(cause).success
-    )
-      throw cause;
-    return ask(before);
+  let current = input;
+  for (const earlier of before) {
+    if (Object.keys(earlier).length === Object.keys(current).length) continue;
+    try {
+      return await ask(current);
+    } catch (cause) {
+      if (!refusesInput.safeParse(cause).success) throw cause;
+    }
+    current = earlier;
   }
+  return ask(current);
 }
 
 function forEarlierHost(host: Approvals): Approvals {
@@ -117,13 +118,15 @@ function forEarlierHost(host: Approvals): Approvals {
       orAsBefore(
         (asked) => host.list(asked),
         input,
-        Struct.omit(input, ["readsFingerprint"]),
+        Struct.omit(input, ["readsPrice"]),
+        Struct.omit(input, ["readsPrice", "readsFingerprint"]),
       ),
     get: (input) =>
       orAsBefore(
         (asked) => host.get(asked),
         input,
-        Struct.omit(input, ["readsFingerprint"]),
+        Struct.omit(input, ["readsPrice"]),
+        Struct.omit(input, ["readsPrice", "readsFingerprint"]),
       ),
     getFullAccess: (input) =>
       orAsBefore(

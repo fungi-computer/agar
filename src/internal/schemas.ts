@@ -32,6 +32,7 @@ import type {
   AppBrowserActionRefusal,
   AppBrowserActionOutcome,
   AgentActivity,
+  ApprovalPreview,
   AgentSessionSelection,
   AppPermissionOutcome,
   AppRight,
@@ -764,6 +765,18 @@ export const parseAgentSessionSelection = decoder(
 export const parseAgentActivity = decoder(
   agentActivitySchema,
   (value): AgentActivity | null =>
+    value === null ? null : frozen({ ...value }),
+  "INVALID_ARGUMENT",
+);
+/** The App names a card; only the Hub's approval authority supplies its price. */
+export const parseApprovalPreview = decoder(
+  Schema.NullOr(
+    Schema.Struct({
+      recordId: boundedText(256),
+      revision: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+    }),
+  ),
+  (value): Pick<ApprovalPreview, "recordId" | "revision"> | null =>
     value === null ? null : frozen({ ...value }),
   "INVALID_ARGUMENT",
 );

@@ -96,6 +96,14 @@ export type MediaGenerationOutcome =
   | Readonly<{ kind: "succeeded"; result: MediaGenerationResult }>
   | Readonly<{ kind: "failed"; failure: MediaGenerationFailure }>;
 
+/** A supplier finished this request; the host is fetching its existing video. */
+export const mediaDeliveryPendingSchema = z.strictObject({
+  /** This original video is made and is being fetched, not generated again. */
+  kind: z.literal("bringing-home"),
+  /** The next read's pause; fetching is owned by the host, never this poll. */
+  retryAfterMs: z.number().int().min(1000).max(60_000),
+});
+
 /** Live object-capability shape supplied by the host. */
 export type MediaGenerationHandle = {
   /** Fetch the Computer scope, available models, and whether generation
@@ -132,6 +140,7 @@ export type MediaGenerationAttemptHandle = Partial<Disposable> & {
   generate(
     input: MediaGenerationInput,
     onStarted?: () => void,
+    onDelivery?: () => void,
   ): Promise<MediaGenerationOutcome & Partial<Disposable>>;
 };
 
@@ -149,6 +158,8 @@ export type MediaGenerationAttempt = Disposable & {
     options?: {
       readonly signal?: AbortSignal;
       readonly onStarted?: () => void;
+      /** Called when the supplier finished and this same request is being fetched. */
+      readonly onDelivery?: () => void;
     },
   ): Promise<MediaGenerationResult>;
 };
@@ -1069,9 +1080,14 @@ export async function openMediaGeneration(
             let onAbort: (() => void) | undefined;
             try {
               const generation =
-                options.onStarted === undefined
+                options.onStarted === undefined &&
+                options.onDelivery === undefined
                   ? remote.generate(request)
-                  : remote.generate(request, options.onStarted);
+                  : remote.generate(
+                      request,
+                      options.onStarted,
+                      options.onDelivery,
+                    );
               const response =
                 signal === undefined
                   ? await generation

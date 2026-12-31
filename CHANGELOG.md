@@ -1,5 +1,24 @@
 # @fungi.computer/agar
 
+## 0.64.0
+
+### Minor Changes
+
+- Changes since 0.63.0:
+
+  - fix(channels): keep measured tokens independent of guest probes
+  - fix(media): shrink pickup recovery and bound artifact reads
+  - fix(media): bound pickup and preserve occupied destinations
+  - fix(media): bring completed videos home with Watchdog
+  - fix(credits): refresh open cards with the shared balance
+  - fix(credits): bind previews to approval authority and clarify costs
+  - feat(credits): preview open approval ceilings in the credit bar
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/approvals@0.10.0
+
 ## 0.63.0
 
 ### Minor Changes

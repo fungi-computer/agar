@@ -71,8 +71,24 @@ const rule = {
 };
 
 /** A host of 0.163 behind a real App connection, and every call it accepted. */
-function earlierHost() {
+function earlierHost(fingerprints = false) {
   const accepted: string[] = [];
+  const requests: unknown[] = [];
+  const listSchema = fingerprints
+    ? Schema.Struct({
+        ...inputs.list.fields,
+        readsFingerprint: Schema.optionalKey(Schema.Boolean),
+      })
+    : inputs.list;
+  const getSchema = fingerprints
+    ? Schema.Struct({
+        ...inputs.get.fields,
+        readsFingerprint: Schema.optionalKey(Schema.Boolean),
+      })
+    : inputs.get;
+  const currentView = fingerprints
+    ? { ...view, fingerprint: "b".repeat(64) }
+    : view;
   let enabled = false;
   const read = <T>(name: string, schema: Schema.Decoder<T>, input: T): T => {
     try {
@@ -80,6 +96,7 @@ function earlierHost() {
         onExcessProperty: "error",
       })(input);
       accepted.push(name);
+      requests.push(value);
       return value;
     } catch (cause) {
       throw new AppError("Invalid approval request", {
@@ -97,12 +114,12 @@ function earlierHost() {
   });
   class Host extends RpcTarget {
     async list(input: typeof inputs.list.Type) {
-      read("list", inputs.list, input);
-      return Promise.resolve({ items: [view], nextCursor: null });
+      read("list", listSchema, input);
+      return Promise.resolve({ items: [currentView], nextCursor: null });
     }
     async get(input: typeof inputs.get.Type) {
-      read("get", inputs.get, input);
-      return Promise.resolve(view);
+      read("get", getSchema, input);
+      return Promise.resolve(currentView);
     }
     async answer(input: typeof inputs.answer.Type) {
       const { decision } = read("answer", inputs.answer, input);
@@ -139,7 +156,7 @@ function earlierHost() {
     port1.close();
     port2.close();
   });
-  return { app, accepted };
+  return { app, accepted, requests, currentView };
 }
 
 it("reads and answers approvals on a host of 0.163", async () => {
@@ -148,10 +165,15 @@ it("reads and answers approvals on a host of 0.163", async () => {
     state: "pending",
     limit: 100,
     readsFingerprint: true,
+    readsPrice: true,
   });
   expect(page.items).toEqual([view]);
   expect(
-    await app.get({ recordId: record.recordId, readsFingerprint: true }),
+    await app.get({
+      recordId: record.recordId,
+      readsFingerprint: true,
+      readsPrice: true,
+    }),
   ).toEqual(view);
   const answer = { recordId: record.recordId, expectedRevision: 1 };
   expect(await app.answer({ ...answer, decision: "approve" })).toMatchObject({
@@ -161,6 +183,25 @@ it("reads and answers approvals on a host of 0.163", async () => {
     view: { record: { state: "denied" } },
   });
   expect(accepted).toEqual(["list", "get", "answer", "answer"]);
+});
+
+it("drops readsPrice first and preserves fingerprints on the pre-price Hub, for list and get", async () => {
+  const { app, requests, currentView } = earlierHost(true);
+  expect(await app.list({ readsPrice: true, readsFingerprint: true })).toEqual({
+    items: [currentView],
+    nextCursor: null,
+  });
+  expect(
+    await app.get({
+      recordId: record.recordId,
+      readsPrice: true,
+      readsFingerprint: true,
+    }),
+  ).toEqual(currentView);
+  expect(requests).toEqual([
+    { readsFingerprint: true },
+    { recordId: record.recordId, readsFingerprint: true },
+  ]);
 });
 
 it("reads and changes Full access on a host of 0.163, once", async () => {

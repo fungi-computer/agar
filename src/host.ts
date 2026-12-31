@@ -52,6 +52,7 @@ import type {
   AppFileDownload,
   AppBrowserActionOutcome,
   AgentActivity,
+  ApprovalPreview,
   AgentSessionSelection,
   AppPermissionOutcome,
   AppPermissionRequest,
@@ -77,6 +78,7 @@ import {
   type AppHostRpc,
   type AppHostReconfigurationWire,
   type CommandHandlerRpc,
+  type ApprovalCreditReceiverRpc,
   type CommandInvocationWire,
   type ConnectRequestWire,
   type HostBootstrapWire,
@@ -103,6 +105,7 @@ import {
   parseContextFact,
   parseFocus,
   parseAgentActivity,
+  parseApprovalPreview,
   parseAgentSessionSelection,
   parseLocalHostBootstrap,
   parseHostLifecycleFact,
@@ -209,6 +212,11 @@ export type AppHostHandlers = {
   readonly reportStatus?: (items: readonly AppStatusItem[]) => Promise<void>;
   /** The App's open conversation phase; hosts that do not show it omit it. */
   readonly reportAgentActivity?: (input: AgentActivity | null) => Promise<void>;
+  /** Display-only quote for the current card; absence means no desktop preview. */
+  readonly reportApprovalPreview?: (
+    input: Pick<ApprovalPreview, "recordId" | "revision"> | null,
+    receive: (text: string | null) => Promise<void>,
+  ) => Promise<void>;
   readonly reportAgentSessionSelection: (
     input: AgentSessionSelection | null,
   ) => Promise<void>;
@@ -288,6 +296,12 @@ type RetainedCommandHandler = RpcStubType<CommandHandlerRpc>;
 const retainedCommandHandlerSchema = Schema.declare<RetainedCommandHandler>(
   (value): value is RetainedCommandHandler => value instanceof RpcStub,
 );
+const approvalCreditReceiverSchema = Schema.declare<
+  RpcStubType<ApprovalCreditReceiverRpc>
+>(
+  (value): value is RpcStubType<ApprovalCreditReceiverRpc> =>
+    value instanceof RpcStub,
+);
 
 type PendingRegistration = Readonly<{
   readonly commandId: string;
@@ -308,6 +322,7 @@ class MountedHost extends RpcTarget implements AppHostRpc {
   #silentClose = false;
   #closeSafety = false;
   #disposed = false;
+  #creditReceiver: RpcStubType<ApprovalCreditReceiverRpc> | undefined;
   readonly #handlers: AppHostHandlers;
   readonly #launch: HostBootstrapWire;
   #onConnected: (() => void) | undefined;
@@ -521,6 +536,29 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     });
   }
 
+  async reportApprovalPreview(
+    value: Pick<ApprovalPreview, "recordId" | "revision"> | null,
+    receiver: ApprovalCreditReceiverRpc,
+  ) {
+    return this.#call(async () => {
+      const preview = parseApprovalPreview(value);
+      const next = Schema.decodeUnknownSync(approvalCreditReceiverSchema)(
+        receiver,
+      ).dup();
+      const previous = this.#creditReceiver;
+      this.#creditReceiver = next;
+      try {
+        await this.#handlers.reportApprovalPreview?.(preview, (text) =>
+          this.#disposed || this.#creditReceiver !== next
+            ? Promise.resolve()
+            : next.update(text),
+        );
+      } finally {
+        disposeRpcValue(previous);
+      }
+    });
+  }
+
   async reportNavigation(value: NavigationStateWire) {
     return this.#call(() => {
       const state = parseNavigationState(value);
@@ -562,6 +600,8 @@ class MountedHost extends RpcTarget implements AppHostRpc {
   [Symbol.dispose](): void {
     if (this.#disposed) return;
     this.#disposed = true;
+    disposeRpcValue(this.#creditReceiver);
+    this.#creditReceiver = undefined;
     for (const command of this.#commands.values()) {
       try {
         this.#release(command);

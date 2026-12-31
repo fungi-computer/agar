@@ -16,6 +16,7 @@ import type {
   AppFileDownload,
   AppBrowserActionOutcome,
   AgentActivity,
+  ApprovalPreview,
   AgentSessionSelection,
   AppPermissionOutcome,
   AppPermissionRequest,
@@ -116,6 +117,12 @@ export type AppConnectMessage = {
   readonly type: typeof APP_CONNECT_TYPE;
 };
 
+/** A report-scoped receiver, released when the card changes or disconnects. */
+export type ApprovalCreditReceiverRpc = {
+  /** Replace the sentence; null clears it while the balance is unknown. */
+  update(text: string | null): Promise<void>;
+};
+
 /** App-to-host requests over the authenticated MessagePort. */
 export type AppHostRpc = {
   /** Ask the host to open its Computer selector. */
@@ -164,6 +171,11 @@ export type AppHostRpc = {
   reportStatus(items: readonly AppStatusItem[]): Promise<RpcResult<void>>;
   /** Say what the open conversation is doing, or clear it. Newer hosts only. */
   reportAgentActivity(activity: AgentActivity | null): Promise<RpcResult<void>>;
+  /** The priced card on screen, or null when it closes; never spending authority. */
+  reportApprovalPreview(
+    preview: Pick<ApprovalPreview, "recordId" | "revision"> | null,
+    receiver: ApprovalCreditReceiverRpc,
+  ): Promise<RpcResult<void>>;
   /** Report the selected Agent and Session, or clear the selection. */
   reportAgentSessionSelection(
     selection: AgentSessionSelection | null,

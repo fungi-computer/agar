@@ -8,6 +8,7 @@ import {
   mediaGenerationResultSchema,
   parseMediaGenerationInput,
   mediaGenerationReferenceSchema,
+  mediaDeliveryPendingSchema,
   type MediaGenerationHandle,
   type MediaGenerationAttemptHandle,
   type MediaGenerationReference,
@@ -18,6 +19,7 @@ import {
   type MediaModel,
 } from "./media.js";
 import * as Schema from "effect/Schema";
+import type * as z from "zod";
 import { pendingSchema, type Pending } from "./backend-definition.js";
 import { RpcTarget as TransportRpcTarget } from "@fungi.computer/capnweb";
 
@@ -97,6 +99,10 @@ export const mediaGenerationJsonOutcomeSchema = Schema.Union([
 /** Generate may also report Agar's canonical, bounded Pending result. */
 export const mediaGenerationJsonReplySchema = Schema.Union([
   mediaGenerationJsonOutcomeSchema,
+  Schema.declare(
+    (value): value is z.output<typeof mediaDeliveryPendingSchema> =>
+      mediaDeliveryPendingSchema.safeParse(value).success,
+  ),
   Schema.declare(
     (value): value is Pending => pendingSchema.safeParse(value).success,
   ),
@@ -259,6 +265,7 @@ export class MediaGenerationAttempt
   async generate(
     input: MediaGenerationInput,
     onStarted?: () => void,
+    onDelivery?: () => void,
   ): Promise<MediaGenerationOutcome> {
     const controller = new AbortController();
     let active = this.#activeRequests.get(this.#requestId);
@@ -286,11 +293,11 @@ export class MediaGenerationAttempt
         return decodeJson(mediaGenerationJsonReplySchema, reply);
       };
       let response = await post();
-      if (response.kind === "pending") {
+      if (response.kind === "pending" || response.kind === "bringing-home") {
         onStarted?.();
-        response = await pollGeneration(post, response, signal);
+        response = await pollGeneration(post, response, signal, onDelivery);
       }
-      if (response.kind === "pending")
+      if (response.kind === "pending" || response.kind === "bringing-home")
         return {
           kind: "failed",
           failure: {
@@ -323,10 +330,22 @@ const lastChecks = 3;
  */
 async function pollGeneration(
   post: () => Promise<MediaGenerationJsonReply>,
-  first: Pending,
+  first: Pending | z.output<typeof mediaDeliveryPendingSchema>,
   signal: AbortSignal,
+  onDelivery?: () => void,
 ): Promise<MediaGenerationJsonReply> {
-  const deadline = Date.now() + backgroundGenerationMs;
+  let deadline = Date.now() + backgroundGenerationMs;
+  let deliveryReported = false;
+  const progress = (reply: MediaGenerationJsonReply) => {
+    if (reply.kind === "bringing-home" && !deliveryReported) {
+      deliveryReported = true;
+      // The durable receiver has a finite allowance; a page can wait for it
+      // without mistaking the original generation deadline for delivery failure.
+      deadline = Date.now() + 24 * 60 * 60_000;
+      onDelivery?.();
+    }
+  };
+  progress(first);
   let interval = first.retryAfterMs;
   let delay = interval;
   let unanswered = 0;
@@ -342,7 +361,9 @@ async function pollGeneration(
       thrown = cause;
     }
     if (reply !== undefined && !noAnswer(reply)) {
-      if (reply.kind !== "pending") return reply;
+      if (reply.kind !== "pending" && reply.kind !== "bringing-home")
+        return reply;
+      progress(reply);
       unanswered = 0;
       interval = reply.retryAfterMs;
       delay = interval;

@@ -2249,10 +2249,10 @@ typed MediaGenerationAttempt.
 
 #### Type Declaration
 
-| Name          | Type                                                                                                                    | Description                                                                                                                                                                                |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `reference()` | () => `Promise`\<`object` & `Partial`\<`Disposable`\>\>                                                                 | Fetch this attempt's replay reference from the host.                                                                                                                                       |
-| `generate()`  | (`input`, `onStarted?`) => `Promise`\<[`MediaGenerationOutcome`](#mediagenerationoutcome) & `Partial`\<`Disposable`\>\> | Ask the host to run generation for this attempt with the given input. A host that works on after the page closes calls `onStarted` once it has taken the request; an older one never does. |
+| Name          | Type                                                                                                                                     | Description                                                                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reference()` | () => `Promise`\<`object` & `Partial`\<`Disposable`\>\>                                                                                  | Fetch this attempt's replay reference from the host.                                                                                                                                       |
+| `generate()`  | ( `input`, `onStarted?`, `onDelivery?` ) => `Promise`\<[`MediaGenerationOutcome`](#mediagenerationoutcome) & `Partial`\<`Disposable`\>\> | Ask the host to run generation for this attempt with the given input. A host that works on after the page closes calls `onStarted` once it has taken the request; an older one never does. |
 
 ---
 
@@ -2559,6 +2559,27 @@ Deliberately narrow shell affordances; domain work belongs to capabilities.
 
 #### Methods
 
+##### reportApprovalPreview()?
+
+```ts
+optional reportApprovalPreview(preview, onCredit?): Promise<void>;
+```
+
+Report the open priced card; follow the credit bar's authorized balance. The
+sentence is null while unknown, failed or unavailable. A new report, null report
+or disconnection replaces the previous receiver.
+
+###### Parameters
+
+| Parameter   | Type                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `preview`   | \| `Pick`\<`Readonly`\<\{ `recordId`: `string`; `revision`: `number`; `expiresAt`: `number`; `priceMilliunits`: `number`; \}\>, `"revision"` \| `"recordId"`\> \| `null` |
+| `onCredit?` | (`text`) => `void`                                                                                                                                                       |
+
+###### Returns
+
+`Promise`\<`void`\>
+
 ##### requestComputerChoice()
 
 ```ts
@@ -2816,6 +2837,21 @@ only an action the App declared on a live key reaches it.
 ###### Returns
 
 () => `void`
+
+---
+
+### ApprovalPreview
+
+```ts
+type ApprovalPreview = Readonly<{
+  recordId: string;
+  revision: number;
+  expiresAt: number;
+  priceMilliunits: number;
+}>;
+```
+
+A ledger quote shown by one open card, never permission to spend.
 
 ---
 

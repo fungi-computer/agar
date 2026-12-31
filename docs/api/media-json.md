@@ -260,17 +260,22 @@ MediaGenerationAttemptHandle.reference;
 ##### generate()
 
 ```ts
-generate(input, onStarted?): Promise<MediaGenerationOutcome>;
+generate(
+   input,
+   onStarted?,
+   onDelivery?
+): Promise<MediaGenerationOutcome>;
 ```
 
 Save through the admitted host; poll pending work with the same replay identity.
 
 ###### Parameters
 
-| Parameter    | Type                                                    |
-| ------------ | ------------------------------------------------------- |
-| `input`      | [`MediaGenerationInput`](index.md#mediagenerationinput) |
-| `onStarted?` | () => `void`                                            |
+| Parameter     | Type                                                    |
+| ------------- | ------------------------------------------------------- |
+| `input`       | [`MediaGenerationInput`](index.md#mediagenerationinput) |
+| `onStarted?`  | () => `void`                                            |
+| `onDelivery?` | () => `void`                                            |
 
 ###### Returns
 
@@ -921,7 +926,10 @@ const mediaGenerationJsonReplySchema: Union<readonly [Union<readonly [Struct<{
         | "media_interrupted";
      ref?: string;
   }, unknown>;
-}>]>, declare<Readonly<{
+}>]>, declare<{
+  kind: "bringing-home";
+  retryAfterMs: number;
+}, unknown>, declare<Readonly<{
   kind: "pending";
   retryAfterMs: number;
 }>, unknown>]>;

@@ -3,6 +3,15 @@ import type { NoticeActivation, NoticeInput } from "./notices.js";
 
 /** Deliberately narrow shell affordances; domain work belongs to capabilities. */
 export type HostUi = {
+  /**
+   * Report the open priced card; follow the credit bar's authorized balance.
+   * The sentence is null while unknown, failed or unavailable. A new report,
+   * null report or disconnection replaces the previous receiver.
+   */
+  reportApprovalPreview?(
+    preview: Pick<ApprovalPreview, "recordId" | "revision"> | null,
+    onCredit?: (text: string | null) => void,
+  ): Promise<void>;
   /** Open the host-owned Computer picker; selection arrives through App context. */
   requestComputerChoice(): Promise<void>;
   /** Request a host browser action from a fresh user click in this App. */
@@ -81,6 +90,18 @@ export type HostUi = {
    */
   onNoticeAction(handler: AppNoticeActionHandler): () => void;
 };
+
+/** A ledger quote shown by one open card, never permission to spend. */
+export type ApprovalPreview = Readonly<{
+  /** The ledger record whose card is open. */
+  recordId: string;
+  /** The revision actually shown, not a later pending request. */
+  revision: number;
+  /** When the card's quote stops being usable, in epoch milliseconds. */
+  expiresAt: number;
+  /** The same enforced ceiling the card received from the ledger. */
+  priceMilliunits: number;
+}>;
 
 /** The most readouts one App window's status bar shows. */
 export const APP_STATUS_ITEMS_MAX = 6;

@@ -235,6 +235,7 @@ export type {
   GitAccessOperation,
   AppNoticeActionHandler,
   HostUi,
+  ApprovalPreview,
   WorkflowAccessOperation,
 } from "./ui.js";
 export { resultRowSchemaV1, type ResultRow } from "@fungi.computer/gills";

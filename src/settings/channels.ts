@@ -36,9 +36,9 @@ export const guestRoomDefaultSpend = Object.freeze({
 });
 /** Host-reported facts only: a Computer's existence is not readiness. */
 export const guestRoomViewSchema = z.strictObject({
-  state: z.enum(["preparing", "ready", "needs_update", "none"]),
-  webSearchesToday: z.number().int().nonnegative(),
-  tokensToday: z.number().int().nonnegative(),
+  state: z.enum(["preparing", "ready", "needs_update", "none"]).optional(),
+  webSearchesToday: z.number().int().nonnegative().optional(),
+  tokensToday: z.number().int().nonnegative().optional(),
 });
 /** What Settings may say about a guest room from actual runtime and meter facts. */
 export type GuestRoomView = z.output<typeof guestRoomViewSchema>;

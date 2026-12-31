@@ -258,6 +258,36 @@ Publish a newer host theme.
 
 ---
 
+### ApprovalCreditReceiverRpc
+
+```ts
+type ApprovalCreditReceiverRpc = object;
+```
+
+A report-scoped receiver, released when the card changes or disconnects.
+
+#### Methods
+
+##### update()
+
+```ts
+update(text): Promise<void>;
+```
+
+Replace the sentence; null clears it while the balance is unknown.
+
+###### Parameters
+
+| Parameter | Type               |
+| --------- | ------------------ |
+| `text`    | `string` \| `null` |
+
+###### Returns
+
+`Promise`\<`void`\>
+
+---
+
 ### AppHostRpc
 
 ```ts
@@ -516,6 +546,25 @@ Say what the open conversation is doing, or clear it. Newer hosts only.
 | Parameter  | Type                                                                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `activity` | \| `Readonly`\<\{ `agentId`: `string`; `sessionId`: `string`; `phase`: [`AgentActivityPhase`](index.md#agentactivityphase); `chosen`: `boolean`; \}\> \| `null` |
+
+###### Returns
+
+`Promise`\<[`RpcResult`](#rpcresult)\<`void`\>\>
+
+##### reportApprovalPreview()
+
+```ts
+reportApprovalPreview(preview, receiver): Promise<RpcResult<void>>;
+```
+
+The priced card on screen, or null when it closes; never spending authority.
+
+###### Parameters
+
+| Parameter  | Type                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `preview`  | \| `Pick`\<`Readonly`\<\{ `recordId`: `string`; `revision`: `number`; `expiresAt`: `number`; `priceMilliunits`: `number`; \}\>, `"revision"` \| `"recordId"`\> \| `null` |
+| `receiver` | [`ApprovalCreditReceiverRpc`](#approvalcreditreceiverrpc)                                                                                                                |
 
 ###### Returns
 
@@ -1499,6 +1548,36 @@ Decode the selected Agent and Session reported by an App.
 #### Returns
 
 \| `Readonly`\<\{ `agentId`: `string`; `sessionId`: `string`; \}\> \| `null`
+
+---
+
+### parseApprovalPreview
+
+```ts
+const parseApprovalPreview: (...a) => Pick<
+  Readonly<{
+    recordId: string;
+    revision: number;
+    expiresAt: number;
+    priceMilliunits: number;
+  }>,
+  "revision" | "recordId"
+> | null;
+```
+
+The App names a card; only the Hub's approval authority supplies its price.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+\| `Pick`\<`Readonly`\<\{ `recordId`: `string`; `revision`: `number`;
+`expiresAt`: `number`; `priceMilliunits`: `number`; \}\>, `"revision"` \|
+`"recordId"`\> \| `null`
 
 ---
 

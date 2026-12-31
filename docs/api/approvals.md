@@ -61,6 +61,7 @@ type Approvals = Readonly<{
         updatedAt: Schema.Int;
         revision: Schema.Int;
      }>;
+     priceMilliunits?: Schema.optionalKey<Schema.Int>;
      fingerprint?: Schema.optionalKey<Schema.NullOr<Schema.String>>;
      inputJson: Schema.NullOr<Schema.String>;
      canAnswer: Schema.Boolean;
@@ -178,6 +179,7 @@ const approvalPageSchema: Struct<{
         updatedAt: Int;
         revision: Int;
      }>;
+     priceMilliunits: optionalKey<Int>;
      fingerprint: optionalKey<NullOr<String>>;
      inputJson: NullOr<String>;
      canAnswer: Boolean;
@@ -242,6 +244,7 @@ const approvalAnswerResultSchema: Union<readonly [Struct<{
         updatedAt: Int;
         revision: Int;
      }>;
+     priceMilliunits: optionalKey<Int>;
      fingerprint: optionalKey<NullOr<String>>;
      inputJson: NullOr<String>;
      canAnswer: Boolean;
