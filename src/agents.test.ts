@@ -32,6 +32,21 @@ import {
   appAgentSchema,
 } from "./agents.js";
 
+it("reads Agent metadata without requiring or inventing conversation hosting", () => {
+  const agent = {
+    agentId: "agent_window",
+    name: "Window Agent",
+    avatar: seededAvatar("agent_window"),
+    sessionOperations: ["agent.manage"],
+  };
+  const read = Schema.decodeUnknownSync(appAgentSchema);
+  expect(read(agent)).toEqual(agent);
+  expect(read(agent)).not.toHaveProperty("hosting");
+  for (const hosting of ["hosted", "linked"])
+    expect(read({ ...agent, hosting })).toEqual({ ...agent, hosting });
+  expect(() => read({ ...agent, hosting: "unstated" })).toThrow();
+});
+
 it("decodes the broker Agent list projection without directory-only fields", () => {
   const result = { agents: [{ agentId: "agent_a", name: "Helper" }] };
   expect(appAgentListResultSchema.parse(result)).toEqual(result);

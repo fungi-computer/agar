@@ -85,6 +85,42 @@ export const connectDiscordBotSchema = discordBotLookupSchema.extend({
   spend: channelSpendSchema.optional(),
 });
 export type ConnectDiscordBot = z.output<typeof connectDiscordBotSchema>;
+/** One channel line of a single Connect; a window may send many at once. */
+export const discordChannelLineSchema = z.object({
+  /** The window's own name for this line, so each result finds its row. */
+  lineId: z.string().min(1).max(64),
+  channelId: snowflake,
+  agentId: id,
+  approval: z.enum(["required", "automatic"]),
+  outsideAccess: channelOutsideAccessSchema.optional(),
+  spend: channelSpendSchema.optional(),
+});
+export type DiscordChannelLine = z.output<typeof discordChannelLineSchema>;
+/**
+ * Connect channels of one bot in a single pass. The token is given only while
+ * Fungi does not hold one yet; afterwards the sealed one is used.
+ */
+export const connectDiscordChannelsSchema = z.object({
+  botToken: connectDiscordBotSchema.shape.botToken.optional(),
+  /** Which of this Team's own bots is meant; never guessed on the server. */
+  applicationId: snowflake.optional(),
+  guildId: snowflake,
+  lines: z.array(discordChannelLineSchema).min(1).max(25),
+});
+export type ConnectDiscordChannels = z.output<
+  typeof connectDiscordChannelsSchema
+>;
+/** Ask again which channels this bot has; the sealed token is used if none is given. */
+export const discordBotChannelsSchema = z.object({
+  botToken: connectDiscordBotSchema.shape.botToken.optional(),
+  applicationId: snowflake.optional(),
+  guildId: snowflake.optional(),
+});
+/** Give the same bot a new token; another bot's token is refused. */
+export const replaceDiscordTokenSchema = z.object({
+  botToken: connectDiscordBotSchema.shape.botToken,
+  applicationId: snowflake.optional(),
+});
 /** Shared host-window words; provider failures never contribute their own text. */
 export const discordBotProblems = {
   invalid_token:
@@ -113,6 +149,14 @@ export const discordBotProblems = {
   following_unavailable:
     "This host has not enabled ordinary Discord messages yet.",
   invalid_input: "Check the bot token and your choices, then try again.",
+  different_bot:
+    "That token belongs to another bot. Paste a token of this same bot, or remove its channels first.",
+  many_bots:
+    "This Team has more than one Discord bot. Choose which bot you mean.",
+  unknown_bot:
+    "Fungi holds no token for that bot. Paste its token once, then add channels.",
+  token_needed:
+    "Fungi holds no token for this bot yet. Paste the bot token once, then add channels.",
   denied: "Only the current Team owner can connect or change a Discord bot.",
 };
 /** Fixed owner-window copy: admission is determined by channel kind, not approval. */
@@ -264,9 +308,8 @@ export const settingsDiscordApplicationSchema = z.object({
 /** One followed message's case, for the Team owner while the channel keeps it. */
 export const discordFollowCaseSchema = z.strictObject({
   at: z.number().int().nonnegative(),
-  /** The Agent's short report of what was asked. */
-  title: z.string().optional(),
-  observed: z.string().optional(),
+  /** The admitted question, not an Agent-authored case summary. */
+  question: z.string().optional(),
   reply: z.string().optional(),
   attempt: z.number().int().positive(),
   state: z.enum([

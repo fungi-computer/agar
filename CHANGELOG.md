@@ -1,5 +1,22 @@
 # @fungi.computer/agar
 
+## 0.67.0
+
+### Minor Changes
+
+- Changes since 0.66.0:
+
+  - fix(agents): accept optional conversation-host metadata
+  - fix(hub): answer called Discord messages directly
+  - fix(hub): name the Discord bot in every tokenless call
+  - feat(hub): open the Discord channel window on the one-shot routes
+  - feat(hub): connect many Discord channels on one sealed token
+
+### Patch Changes
+
+- @fungi.computer/approvals@0.10.1
+  - @fungi.computer/puffball@0.30.9
+
 ## 0.66.0
 
 ### Minor Changes

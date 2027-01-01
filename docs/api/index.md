@@ -554,6 +554,7 @@ create(input): Promise<{
         watercolor: "watercolor";
      }>;
   };
+  hosting?: "hosted" | "linked";
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
   mayArchive?: boolean;
@@ -577,9 +578,10 @@ Create a new Agent with the given name and request id.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `z.ZodString`; `renderStyle`:
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
-`"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
+`"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `hosting?`: `"hosted"` \|
+`"linked"`; `sessionOperations`: readonly (`"agent.read"` \| `"agent.send"` \|
+`"agent.manage"`)[]; `undeletableSessionIds?`: readonly `string`[];
+`mayArchive?`: `boolean`; \}\>
 
 ##### computers()
 
@@ -764,6 +766,7 @@ rename(input): Promise<{
         watercolor: "watercolor";
      }>;
   };
+  hosting?: "hosted" | "linked";
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
   mayArchive?: boolean;
@@ -787,9 +790,10 @@ Rename an existing Agent and return its updated record.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `z.ZodString`; `renderStyle`:
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
-`"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
+`"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `hosting?`: `"hosted"` \|
+`"linked"`; `sessionOperations`: readonly (`"agent.read"` \| `"agent.send"` \|
+`"agent.manage"`)[]; `undeletableSessionIds?`: readonly `string`[];
+`mayArchive?`: `boolean`; \}\>
 
 ---
 
@@ -917,6 +921,7 @@ setAvatar(input): Promise<{
         watercolor: "watercolor";
      }>;
   };
+  hosting?: "hosted" | "linked";
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
   mayArchive?: boolean;
@@ -940,9 +945,10 @@ Set an existing Agent's avatar and return its updated record.
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `z.ZodString`; `renderStyle`:
 `z.ZodEnum`\<\{ `plain`: `"plain"`; `pencil`: `"pencil"`; `manga`: `"manga"`;
 `riso`: `"riso"`; `halftone`: `"halftone"`; `blueprint`: `"blueprint"`; `crt`:
-`"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
+`"crt"`; `watercolor`: `"watercolor"`; \}\>; \}; `hosting?`: `"hosted"` \|
+`"linked"`; `sessionOperations`: readonly (`"agent.read"` \| `"agent.send"` \|
+`"agent.manage"`)[]; `undeletableSessionIds?`: readonly `string`[];
+`mayArchive?`: `boolean`; \}\>
 
 ---
 
@@ -3915,6 +3921,7 @@ const appAgentSchema: Struct<{
         | "watercolor";
     }
   >;
+  hosting: optionalKey<Literals<readonly ["hosted", "linked"]>>;
   sessionOperations: $Array<
     Literals<readonly ["agent.read", "agent.send", "agent.manage"]>
   >;
@@ -5905,6 +5912,7 @@ function renameAppAgent(
       | "crt"
       | "watercolor";
   };
+  hosting?: "hosted" | "linked";
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
   mayArchive?: boolean;
@@ -5927,9 +5935,10 @@ Rename an Agent through the host-granted owner-only capability.
 `z.ZodRecord`\<`z.ZodString`, `z.ZodUnion`\<readonly \[`z.ZodString`,
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
-`"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
+`"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `hosting?`: `"hosted"` \|
+`"linked"`; `sessionOperations`: readonly (`"agent.read"` \| `"agent.send"` \|
+`"agent.manage"`)[]; `undeletableSessionIds?`: readonly `string`[];
+`mayArchive?`: `boolean`; \}\>
 
 ---
 
@@ -6050,6 +6059,7 @@ function setAppAgentAvatar(
       | "crt"
       | "watercolor";
   };
+  hosting?: "hosted" | "linked";
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
   mayArchive?: boolean;
@@ -6072,9 +6082,10 @@ Change an Agent's avatar through the host-granted owner-only capability.
 `z.ZodRecord`\<`z.ZodString`, `z.ZodUnion`\<readonly \[`z.ZodString`,
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
-`"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
+`"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `hosting?`: `"hosted"` \|
+`"linked"`; `sessionOperations`: readonly (`"agent.read"` \| `"agent.send"` \|
+`"agent.manage"`)[]; `undeletableSessionIds?`: readonly `string`[];
+`mayArchive?`: `boolean`; \}\>
 
 ---
 
@@ -6223,6 +6234,7 @@ function createAppAgent(
       | "crt"
       | "watercolor";
   };
+  hosting?: "hosted" | "linked";
   sessionOperations: readonly ("agent.read" | "agent.send" | "agent.manage")[];
   undeletableSessionIds?: readonly string[];
   mayArchive?: boolean;
@@ -6245,9 +6257,10 @@ Create an Agent through the Team directory selected by the host.
 `z.ZodRecord`\<`z.ZodString`, `z.ZodUnion`\<readonly \[`z.ZodString`,
 `z.ZodNumber`, `z.ZodBoolean`\]\>\>; `expression`: `string`; `renderStyle`: \|
 `"plain"` \| `"pencil"` \| `"manga"` \| `"riso"` \| `"halftone"` \|
-`"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `sessionOperations`: readonly
-(`"agent.read"` \| `"agent.send"` \| `"agent.manage"`)[];
-`undeletableSessionIds?`: readonly `string`[]; `mayArchive?`: `boolean`; \}\>
+`"blueprint"` \| `"crt"` \| `"watercolor"`; \}; `hosting?`: `"hosted"` \|
+`"linked"`; `sessionOperations`: readonly (`"agent.read"` \| `"agent.send"` \|
+`"agent.manage"`)[]; `undeletableSessionIds?`: readonly `string`[];
+`mayArchive?`: `boolean`; \}\>
 
 ---
 
