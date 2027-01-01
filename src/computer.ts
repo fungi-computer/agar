@@ -1020,6 +1020,8 @@ export async function readComputerFile(
     onSavedCopy?: () => void;
     /** Told when the host has answered, before the bytes are received. */
     onAnswer?: () => void;
+    /** Received byte chunks, not headers; observing progress adds no time policy. */
+    onBytes?: (bytes: number) => void;
   },
 ): Promise<File> {
   const read = async (resize: ComputerImageResize | undefined) =>

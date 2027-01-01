@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.69.1
+
+### Patch Changes
+
+- Changes since 0.69.0:
+
+  - fix(prints): admit picture reads and preserve pending windows
+  - fix(prints): end silent picture reads with Retry
+
 ## 0.69.0
 
 ### Minor Changes

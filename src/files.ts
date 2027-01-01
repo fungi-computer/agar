@@ -26,6 +26,8 @@ export async function readAppFile(
     onSavedCopy?: () => void;
     /** Told when the host has answered, before the bytes are received. */
     onAnswer?: () => void;
+    /** Received byte chunks, not headers; observing progress adds no time policy. */
+    onBytes?: (bytes: number) => void;
     /** Reads the cause a 503 states; without it the failure names no cause. */
     refusal?: (response: Response) => Promise<AppError>;
   },
@@ -71,7 +73,22 @@ export async function readAppFile(
         );
       if (!response.ok)
         throw new Error(`App file unavailable (${String(response.status)})`);
-      const blob = await response.blob();
+      const receiving =
+        options.onBytes && response.body
+          ? new Response(
+              response.body.pipeThrough(
+                new TransformStream<Uint8Array, Uint8Array>({
+                  transform(chunk, controller) {
+                    if (chunk.byteLength > 0)
+                      options.onBytes?.(chunk.byteLength);
+                    controller.enqueue(chunk);
+                  },
+                }),
+              ),
+              { headers: response.headers },
+            )
+          : response;
+      const blob = await receiving.blob();
       options.signal?.throwIfAborted();
       if (response.headers.has(computerSavedCopyHeader))
         options.onSavedCopy?.();
