@@ -167,6 +167,8 @@ const workSources = z
       sessionId: identifier,
       bindingId: identifier,
       provider: z.string().min(1).max(64),
+      /** The host-attested triggering Discord identity, retained when the next line has another author. */
+      discordUserId: authorId.exactOptional(),
     }),
   )
   .min(1);
@@ -329,7 +331,12 @@ export function mergeWorkMetadata(
     ...(next?.workOrigin?.sources ?? []),
   ]) {
     sources.set(
-      JSON.stringify([source.provider, source.bindingId, source.sessionId]),
+      JSON.stringify([
+        source.provider,
+        source.bindingId,
+        source.sessionId,
+        source.discordUserId,
+      ]),
       source,
     );
   }

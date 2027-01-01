@@ -1,5 +1,20 @@
 # @fungi.computer/agar
 
+## 0.68.0
+
+### Minor Changes
+
+- Changes since 0.67.1:
+
+  - fix(discord): let channel managers block people
+  - fix(billing): preserve owner intent and readable return history
+  - feat(billing): return the latest paid month of a Site pack
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.31.0
+
 ## 0.67.1
 
 ### Patch Changes

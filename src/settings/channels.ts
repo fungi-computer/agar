@@ -341,6 +341,11 @@ export const channelsActions = {
     "channels.discord-follow",
     z.strictObject({ bindingId: id }),
   ),
+  /** A human manages person policy in the host window; the App supplies only a binding. */
+  discordPeople: settingsQuestion(
+    "channels.discord-people",
+    z.strictObject({ bindingId: id }),
+  ),
   /** The host reads the channel and draws the choice; an App supplies no choice. */
   outsideAccess: settingsQuestion(
     "channels.outside-access",

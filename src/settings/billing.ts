@@ -134,6 +134,8 @@ const sitePacks = z.object({
       /** When it renews or, once turned off, ends. */
       paidUntil: instant,
       renews: z.boolean(),
+      returning: z.literal(true).optional(),
+      undoAvailable: z.literal(true).optional(),
     }),
   ),
   /** Ended lately, because credit did not cover another month. */
@@ -144,6 +146,14 @@ const sitePacks = z.object({
   offers: z.array(
     z.object({ id: z.string(), sites: packSites, monthlyUsd: usd }),
   ),
+});
+
+const transaction = z.object({
+  id: z.string(),
+  usd,
+  at: instant,
+  /** What it went to, such as a model's name; null when not known. */
+  used: z.string().nullable(),
 });
 
 const checkoutStatus = z.enum([
@@ -174,14 +184,17 @@ export const billingActions = {
   credit: settingsRead("billing.credit", noInput, credit),
   plan: settingsRead("billing.plan", noInput, plan),
   subscription: settingsRead("billing.subscription", noInput, subscription),
-  /** The newest transactions first; `cursor` reads the page after it. */
+  /**
+   * The newest transactions first; both arrays share this page's cursor.
+   * Returns are additive: an already-open older Settings keeps its known-kind
+   * history rather than rejecting the whole page or misreporting a return.
+   */
   transactions: settingsRead(
     "billing.transactions",
     z.strictObject({ cursor: z.string().min(1).max(1_024).optional() }),
     z.object({
       transactions: z.array(
-        z.object({
-          id: z.string(),
+        transaction.extend({
           kind: z.enum([
             "credit_purchase",
             "promotional_credit",
@@ -193,11 +206,10 @@ export const billingActions = {
             "credit_disputed",
             "credit_dispute_lost",
           ]),
-          usd,
-          at: instant,
-          /** What it went to, such as a model's name; null when not known. */
-          used: z.string().nullable(),
         }),
+      ),
+      sitePackReturns: z.array(
+        transaction.extend({ kind: z.literal("site_pack_return") }),
       ),
       nextCursor: z.string().nullable(),
     }),
@@ -302,6 +314,12 @@ export const billingActions = {
     ]),
   ),
   sitePacks: settingsRead("billing.site-packs", noInput, sitePacks),
+  /** Only the person's press in the host's window can return a pack. */
+  undoSitePack: settingsQuestion(
+    "billing.undo-site-pack",
+    z.strictObject({ id: z.string().min(1).max(600) }),
+    z.object({ returned: z.literal(true) }),
+  ),
   /** Off, a pack ends with the month that is paid; until then it can be kept. */
   renewSitePack: settingsChange(
     "billing.renew-site-pack",

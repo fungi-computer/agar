@@ -3723,6 +3723,7 @@ const FungiMessageMetaSchema: ZodObject<{
         sessionId: ZodLazy<...>;
         bindingId: ZodLazy<...>;
         provider: ZodString;
+        discordUserId: ZodExactOptional<...>;
      }, $strict>>;
    }, $strict>, ZodObject<{
      kind: ZodLiteral<"unknown">;
@@ -3730,6 +3731,7 @@ const FungiMessageMetaSchema: ZodObject<{
         sessionId: ...;
         bindingId: ...;
         provider: ...;
+        discordUserId: ...;
      }, $strict>>>;
   }, $strict>], "kind">>;
   sourceRequestId: ZodExactOptional<ZodLazy<ZodString>>;
