@@ -1,5 +1,14 @@
 # @fungi.computer/agar
 
+## 0.67.1
+
+### Patch Changes
+
+- Changes since 0.67.0:
+
+  - fix(discord): remove the daily answer-count cap
+  - fix(discord): keep connection lifecycle changes silent
+
 ## 0.67.0
 
 ### Minor Changes

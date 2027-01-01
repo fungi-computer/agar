@@ -75,6 +75,15 @@ export const discordBotDiscoverySchema = z.object({
     .max(500),
 });
 export type DiscordBotDiscovery = z.output<typeof discordBotDiscoverySchema>;
+/** Reading permission admits a connection; missing send permissions stay visible warnings. */
+export function discordBotChannelReadable(
+  channel: DiscordBotDiscovery["channels"][number],
+): boolean {
+  return (
+    channel.problem !== "view_channel" &&
+    channel.problem !== "read_message_history"
+  );
+}
 /** Facts are re-read from Discord on save, never trusted from a lookup response. */
 export const connectDiscordBotSchema = discordBotLookupSchema.extend({
   agentId: id,
@@ -181,8 +190,6 @@ export type DiscordFollowSettings = z.output<
 /** Host-reported health, separate from the owner's permission to read. */
 export const discordFollowStatusSchema = z.enum([
   "off",
-  "notice-pending",
-  "notice-failed",
   "connecting",
   "connected",
   "disconnected",
@@ -219,12 +226,8 @@ export const settingsDiscordBindingSchema = z.object({
   followStatus: discordFollowStatusSchema.optional(),
   /** Messages held because the channel's approval cards are all unanswered. */
   followWaiting: z.number().int().positive().optional(),
-  /** Replies posted here in the last 24 hours. */
-  followAnswered: z.number().int().nonnegative().optional(),
   /** Why the bot answers nothing now, whatever its settings. */
-  followHalted: z
-    .enum(["team_suspended", "no_credit", "daily_limit"])
-    .optional(),
+  followHalted: z.enum(["team_suspended", "no_credit"]).optional(),
   retentionDays: z.number().int().positive().optional(),
   selector: z.object({
     provider: z.literal("discord"),
