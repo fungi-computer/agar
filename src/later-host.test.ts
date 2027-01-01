@@ -21,6 +21,7 @@ it("lists the Agents of a later host", async () => {
     agentId: "agent_a",
     name: "Oak",
     avatar: seededAvatar("agent_a"),
+    hosting: "hosted" as const,
     sessionOperations: ["agent.read"],
   };
   const list = (value: Answer) =>

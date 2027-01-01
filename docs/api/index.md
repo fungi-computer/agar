@@ -385,8 +385,8 @@ The confirmed outcome of one Stop all.
 type AppAgent = Schema.Schema.Type<typeof appAgentSchema>;
 ```
 
-An Agent record as decoded from the host: its id, display name, and which
-session operations this App is permitted to perform on it.
+An Agent record as decoded from the host: its identity, conversation host, and
+which session operations this App is permitted to perform on it.
 
 ---
 
@@ -3932,9 +3932,9 @@ const appAgentSchema: Struct<{
 }>;
 ```
 
-Validates the wire shape of an Agent record: its id, display name, avatar, and
-which session operations (read, send, manage) this App may perform on it. Every
-Agent has an avatar: the one its owner chose, else Sprite's
+Validates the wire shape of an Agent record: its id, display name, avatar, host,
+and which session operations (read, send, manage) this App may perform on it.
+Every Agent has an avatar: the one its owner chose, else Sprite's
 `seededAvatar(agentId)`. Conversations carry none of their own.
 
 ---

@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.68.1
+
+### Patch Changes
+
+- Changes since 0.68.0:
+
+  - fix(grove): keep automatic conversations on hosted Agents
+
 ## 0.68.0
 
 ### Minor Changes

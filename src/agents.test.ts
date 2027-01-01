@@ -134,6 +134,7 @@ describe("Agent App capability", () => {
         agentId: "agent-created",
         name: "Helper",
         avatar: seededAvatar("agent-created"),
+        hosting: "hosted" as const,
         sessionOperations: [],
       };
       const create = vi.fn<AppAgentDirectoryHandle["create"]>(() =>
@@ -223,32 +224,37 @@ describe("Agent App capability", () => {
     await Promise.all([first.close(), second.close()]);
   });
 
-  it("decodes the bounded Agent directory before exposing it", async () => {
-    const unexpectedOpen = () => Promise.reject(new Error("unexpected open"));
-    const list = vi.fn(() =>
-      Promise.resolve([
+  it.each(["hosted", "linked"] as const)(
+    "decodes the bounded %s Agent directory before exposing it",
+    async (hosting) => {
+      const unexpectedOpen = () => Promise.reject(new Error("unexpected open"));
+      const list = vi.fn(() =>
+        Promise.resolve([
+          {
+            agentId: "agent_one",
+            name: "Helper",
+            avatar: seededAvatar("agent_one"),
+            hosting,
+            sessionOperations: ["agent.read" as const],
+          },
+        ]),
+      );
+
+      await expect(
+        listAppAgents(
+          directory({ list, create: unexpectedOpen, open: unexpectedOpen }),
+        ),
+      ).resolves.toEqual([
         {
           agentId: "agent_one",
           name: "Helper",
           avatar: seededAvatar("agent_one"),
-          sessionOperations: ["agent.read" as const],
+          hosting,
+          sessionOperations: ["agent.read"],
         },
-      ]),
-    );
-
-    await expect(
-      listAppAgents(
-        directory({ list, create: unexpectedOpen, open: unexpectedOpen }),
-      ),
-    ).resolves.toEqual([
-      {
-        agentId: "agent_one",
-        name: "Helper",
-        avatar: seededAvatar("agent_one"),
-        sessionOperations: ["agent.read"],
-      },
-    ]);
-  });
+      ]);
+    },
+  );
 
   it("keeps the parent URL private and closes the live handle exactly once", async () => {
     const dispose = vi.fn();
@@ -448,6 +454,7 @@ describe("Agent rename capability", () => {
       agentId: "agent-one",
       name: "Gardener",
       avatar: seededAvatar("agent-one"),
+      hosting: "hosted" as const,
       sessionOperations: [],
     };
     const rename = vi.fn(() => Promise.resolve(agent));
@@ -496,6 +503,7 @@ describe("Agent avatar capability", () => {
       agentId: "agent-one",
       name: "Gardener",
       avatar: cat,
+      hosting: "hosted" as const,
       sessionOperations: [],
     };
     const setAvatar = vi.fn(() => Promise.resolve(agent));
@@ -581,6 +589,7 @@ describe("Agent avatar capability", () => {
       Schema.decodeUnknownSync(appAgentSchema)({
         agentId: "agent-one",
         name: "Gardener",
+        hosting: "hosted" as const,
         sessionOperations: [],
       }),
     ).toThrow();
