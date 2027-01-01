@@ -211,15 +211,22 @@ export const nativeGitValueSchema = z.union(
 /** Decoded native Git value; the selected method applies its narrower codec. */
 export type NativeGitValue = z.output<typeof nativeGitValueSchema>;
 
-/** The signed blob reader rejected the reply before transferring its body. */
-export class AppGitBlobTooLargeError extends Error {
-  override readonly name = "AppGitBlobTooLargeError";
-}
+import {
+  AppGitBlobTooLargeError,
+  appGitBlobTooLargeResultSchema,
+  type AppGitBlobTooLargeResult,
+} from "./git-blob-refusal.js";
+export {
+  AppGitBlobTooLargeError,
+  appGitBlobTooLargeErrorSchema,
+  appGitBlobTooLargeResultSchema,
+  type AppGitBlobTooLargeResult,
+} from "./git-blob-refusal.js";
 
 /** Preserve typed refusals before native RPC can discard Error properties. */
 export const appGitStorageResultSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("value"), value: nativeGitValueSchema }),
-  z.strictObject({ kind: z.literal("blob_too_large") }),
+  appGitBlobTooLargeResultSchema,
   z.strictObject({
     kind: z.literal("git_storage_full"),
     usage: appGitStorageUsageSchema,
@@ -230,7 +237,7 @@ export type NativeGitResult = Awaited<ReturnType<GitBinding[keyof GitBinding]>>;
 /** The native result envelope before RPC can erase a typed storage refusal. */
 export type AppGitStorageResult =
   | Readonly<{ kind: "value"; value: NativeGitResult }>
-  | Readonly<{ kind: "blob_too_large" }>
+  | AppGitBlobTooLargeResult
   | Readonly<{
       kind: "git_storage_full";
       usage: z.output<typeof appGitStorageUsageSchema>;
@@ -248,7 +255,7 @@ export async function captureAppGitStorageResult(
     return { kind: "value", value: await run() };
   } catch (cause) {
     if (cause instanceof AppGitBlobTooLargeError)
-      return { kind: "blob_too_large" };
+      return { kind: "blob_too_large", byteLength: cause.byteLength };
     if (cause instanceof AppGitStorageFullError)
       return { kind: "git_storage_full", usage: cause.gitStorage };
     throw cause;
@@ -257,7 +264,8 @@ export async function captureAppGitStorageResult(
 /** Restore the typed quota error from its closed, measured representation. */
 export function unwrapAppGitStorageResult(raw: unknown): NativeGitValue {
   const result = appGitStorageResultSchema.parse(raw);
-  if (result.kind === "blob_too_large") throw new AppGitBlobTooLargeError();
+  if (result.kind === "blob_too_large")
+    throw new AppGitBlobTooLargeError(result.byteLength);
   if (result.kind === "git_storage_full")
     throw new AppGitStorageFullError(result.usage);
   return result.value;

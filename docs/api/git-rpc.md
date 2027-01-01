@@ -23,43 +23,20 @@ The signed blob reader rejected the reply before transferring its body.
 ##### Constructor
 
 ```ts
-new AppGitBlobTooLargeError(message?): AppGitBlobTooLargeError;
+new AppGitBlobTooLargeError(byteLength): AppGitBlobTooLargeError;
 ```
 
 ###### Parameters
 
-| Parameter  | Type     |
-| ---------- | -------- |
-| `message?` | `string` |
+| Parameter    | Type     |
+| ------------ | -------- |
+| `byteLength` | `number` |
 
 ###### Returns
 
 [`AppGitBlobTooLargeError`](#appgitblobtoolargeerror)
 
-###### Inherited from
-
-```ts
-Error.constructor;
-```
-
-##### Constructor
-
-```ts
-new AppGitBlobTooLargeError(message?, options?): AppGitBlobTooLargeError;
-```
-
-###### Parameters
-
-| Parameter  | Type           |
-| ---------- | -------------- |
-| `message?` | `string`       |
-| `options?` | `ErrorOptions` |
-
-###### Returns
-
-[`AppGitBlobTooLargeError`](#appgitblobtoolargeerror)
-
-###### Inherited from
+###### Overrides
 
 ```ts
 Error.constructor;
@@ -79,7 +56,23 @@ readonly name: "AppGitBlobTooLargeError" = "AppGitBlobTooLargeError";
 Error.name;
 ```
 
+##### byteLength
+
+```ts
+readonly byteLength: number;
+```
+
 ## Type Aliases
+
+### AppGitBlobTooLargeResult
+
+```ts
+type AppGitBlobTooLargeResult = z.output<typeof appGitBlobTooLargeResultSchema>;
+```
+
+One measured blob-size refusal; no blob bytes or provider contents.
+
+---
 
 ### NativeGitOperation
 
@@ -119,9 +112,7 @@ type AppGitStorageResult =
       kind: "value";
       value: NativeGitResult;
     }>
-  | Readonly<{
-      kind: "blob_too_large";
-    }>
+  | AppGitBlobTooLargeResult
   | Readonly<{
       kind: "git_storage_full";
       usage: z.output<typeof appGitStorageUsageSchema>;
@@ -143,6 +134,38 @@ type NativeGitTransport = Readonly<{
 The host-held native port; Apps receive the admitted GitBinding instead.
 
 ## Variables
+
+### appGitBlobTooLargeErrorSchema
+
+```ts
+const appGitBlobTooLargeErrorSchema: ZodMiniObject<
+  {
+    name: ZodMiniLiteral<"AppGitBlobTooLargeError">;
+    byteLength: ZodMiniNumberFormat;
+  },
+  $strip
+>;
+```
+
+Recognize the host facade's independently bundled Error, never its message.
+
+---
+
+### appGitBlobTooLargeResultSchema
+
+```ts
+const appGitBlobTooLargeResultSchema: ZodMiniObject<
+  {
+    kind: ZodMiniLiteral<"blob_too_large">;
+    byteLength: ZodMiniNumberFormat;
+  },
+  $strict
+>;
+```
+
+The measured refusal shared by native Git and the loaded-App frame reply.
+
+---
 
 ### nativeGitCodecs
 
@@ -462,8 +485,9 @@ const appGitStorageResultSchema: ZodDiscriminatedUnion<[ZodObject<{
      name: ZodString;
      hash: ZodString;
   }, $strict>>)[]>;
-}, $strict>, ZodObject<{
-  kind: ZodLiteral<"blob_too_large">;
+}, $strict>, ZodMiniObject<{
+  kind: ZodMiniLiteral<"blob_too_large">;
+  byteLength: ZodMiniNumberFormat;
 }, $strict>, ZodObject<{
   kind: ZodLiteral<"git_storage_full">;
   usage: ZodLazy<ZodObject<{

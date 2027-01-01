@@ -243,6 +243,16 @@ One decoded, bounded region backend reply.
 
 ## Variables
 
+### MAX\_APP\_REPLY\_BYTES
+
+```ts
+const MAX_APP_REPLY_BYTES: number;
+```
+
+Existing generated App method reply ceiling, shared by the definition and host.
+
+---
+
 ### appEventEmitResultSchema
 
 ```ts

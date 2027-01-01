@@ -1,5 +1,13 @@
 # @fungi.computer/agar
 
+## 0.69.0
+
+### Minor Changes
+
+- Changes since 0.68.1:
+
+  - fix(bonsai)!: preserve the qualified local display candidate
+
 ## 0.68.1
 
 ### Patch Changes

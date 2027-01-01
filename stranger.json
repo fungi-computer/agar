@@ -62,6 +62,8 @@
     "package/dist/game-servers.js",
     "package/dist/gills.d.ts",
     "package/dist/gills.js",
+    "package/dist/git-blob-refusal.d.ts",
+    "package/dist/git-blob-refusal.js",
     "package/dist/git-commit.d.ts",
     "package/dist/git-commit.js",
     "package/dist/git-pack-admission.d.ts",

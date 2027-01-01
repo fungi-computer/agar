@@ -35,6 +35,9 @@ export type {
   AppRegionReply,
 } from "@fungi.computer/puffball/app-method-runtime";
 
+/** Existing generated App method reply ceiling, shared by the definition and host. */
+export const MAX_APP_REPLY_BYTES = 240 * 1024;
+
 /** The supervisor-only entry a `region` backend's events arrive through. */
 const regionEntry = "onRegion";
 

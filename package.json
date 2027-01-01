@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/agar",
-  "version": "0.68.1",
+  "version": "0.69.0",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Typed App backends, host capabilities and shared App contracts",
   "type": "module",
@@ -177,6 +177,10 @@
     "./git-wire": {
       "types": "./dist/git-wire.d.ts",
       "import": "./dist/git-wire.js"
+    },
+    "./git-blob-refusal": {
+      "types": "./dist/git-blob-refusal.d.ts",
+      "import": "./dist/git-blob-refusal.js"
     },
     "./git-rpc": {
       "types": "./dist/git-rpc.d.ts",
