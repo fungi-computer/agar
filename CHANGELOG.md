@@ -1,5 +1,16 @@
 # @fungi.computer/agar
 
+## 0.69.2
+
+### Patch Changes
+
+- Changes since 0.69.1:
+
+  - fix(hub): end ordinary file answer waits on current Integration
+
+- @fungi.computer/approvals@0.10.2
+  - @fungi.computer/puffball@0.31.1
+
 ## 0.69.1
 
 ### Patch Changes

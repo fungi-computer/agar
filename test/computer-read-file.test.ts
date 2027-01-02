@@ -1,7 +1,12 @@
 import { ComputerReadFileHost } from "../src/computer-read-file-host.js";
 import { expect, it, vi } from "vitest";
 import { createCapabilityRegistry } from "../src/capabilities.js";
-import { computerReadFile, readComputerFile } from "../src/computer.js";
+import {
+  computerReadFile,
+  describeComputerRefusal,
+  readComputerFile,
+} from "../src/computer.js";
+import { AppError } from "../src/errors.js";
 import { computerSavedCopyHeader } from "../src/computer-contracts.js";
 
 it("carries explicit display purpose through the native host and original fallback", async () => {
@@ -81,7 +86,7 @@ it.each([413, 429, 503, "timeout"] as const)(
   },
 );
 
-it("does not retry a failed original fallback", async () => {
+it("does not automatically retry a failed original fallback even when retryable", async () => {
   const fixture = reader(() =>
     Promise.resolve(new Response(null, { status: 503 })),
   );
@@ -93,7 +98,7 @@ it("does not retry a failed original fallback", async () => {
         resize: { width: 512 },
       },
     ),
-  ).rejects.toMatchObject({ code: "HOST_FAILURE", retryable: false });
+  ).rejects.toMatchObject({ code: "HOST_FAILURE", retryable: true });
   expect(fixture.open).toHaveBeenCalledTimes(2);
 });
 
@@ -226,16 +231,54 @@ it("tells a showing read the Computer\u2019s own reason, after the original fall
   expect(fixture.open).toHaveBeenCalledTimes(2);
 });
 
-it("leaves an ordinary read\u2019s failure as it was", async () => {
-  const fixture = reader(() =>
-    Promise.resolve(
-      Response.json({ error: "unavailable", reason: "x" }, { status: 503 }),
-    ),
-  );
-  await expect(
-    readComputerFile(fixture.capabilities, { path: "/notes.txt" }, {}),
-  ).rejects.toMatchObject({
-    code: "HOST_FAILURE",
-    message: "App file unavailable (503)",
-  });
-});
+it.each([
+  {
+    path: "/movie.mp4",
+    body: { error: "unavailable", state: "starting" },
+    sentence: "Your Computer is starting.",
+    retryable: true,
+  },
+  {
+    path: "/voice.mp3",
+    body: {
+      error: "unavailable",
+      reason: "Couldn’t reach your Computer. Try again.",
+    },
+    sentence: "Couldn’t reach your Computer. Try again.",
+    retryable: true,
+  },
+  {
+    path: "/original.png",
+    body: { error: "boot_failed", reason: "The restore stalled." },
+    sentence: "Your Computer didn't start: The restore stalled.",
+    retryable: false,
+  },
+  {
+    path: "/movie.mp4",
+    body: { error: "capacity", reason: "There is no room right now." },
+    sentence: "There is no room right now.",
+    retryable: false,
+  },
+])(
+  "keeps the Computer's stated $body.error sentence for ordinary read $path",
+  async ({ path, body, sentence, retryable }) => {
+    const fixture = reader(() =>
+      Promise.resolve(Response.json(body, { status: 503 })),
+    );
+    const failure: unknown = await readComputerFile(
+      fixture.capabilities,
+      { path },
+      {},
+    ).catch((cause: unknown) => cause);
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({
+      code: "COMPUTER_REFUSED",
+      retryable,
+      detail: sentence,
+    });
+    expect(describeComputerRefusal(failure).message).toBe(sentence);
+    expect(fixture.open).toHaveBeenCalledOnce();
+    expect(fixture.close).toHaveBeenCalledOnce();
+    expect(fixture.dispose).toHaveBeenCalledOnce();
+  },
+);

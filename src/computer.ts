@@ -1034,11 +1034,8 @@ export async function readComputerFile(
       {
         ...options,
         name: input.path.split("/").at(-1) ?? "file",
-        // A showing read tells the person why; other callers are unchanged.
-        ...(input.purpose === "display" && {
-          refusal: (response: Response) =>
-            readComputerFailure(response, "file"),
-        }),
+        // Every file read keeps the Computer's own starting/refusal sentence.
+        refusal: (response: Response) => readComputerFailure(response, "file"),
       },
     );
   try {
