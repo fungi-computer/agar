@@ -305,23 +305,23 @@ const sshComputerId = "[A-Za-z0-9][A-Za-z0-9_.-]{0,127}";
 const sshAliasDomain = "computer.fungi";
 
 /** The Computer ids SSH is offered for, `computer_` ids among them. */
-export const computerSshIdSchema = /* @__PURE__ */ z
-  .string()
-  .regex(new RegExp(`^${sshComputerId}$`, "u"));
+export const computerSshIdSchema = /* @__PURE__ */ (() =>
+  z.string().regex(new RegExp(`^${sshComputerId}$`, "u")))();
 
 /** The name the client pins this Computer's SSH host key under. */
 export const computerSshHostKeyAlias = (computerId: string) =>
   `${computerId}.${sshAliasDomain}`;
 
 /** A {@link computerSshHostKeyAlias} of an admitted id, and nothing else. */
-export const computerSshHostKeyAliasSchema = /* @__PURE__ */ z
-  .string()
-  .regex(
-    new RegExp(
-      `^${sshComputerId}\\.${sshAliasDomain.replaceAll(".", "\\.")}$`,
-      "u",
-    ),
-  );
+export const computerSshHostKeyAliasSchema = /* @__PURE__ */ (() =>
+  z
+    .string()
+    .regex(
+      new RegExp(
+        `^${sshComputerId}\\.${sshAliasDomain.replaceAll(".", "\\.")}$`,
+        "u",
+      ),
+    ))();
 
 /**
  * What a start queued behind a full host tells its owner, in one plain line:
@@ -502,56 +502,60 @@ export function computerSizeResourcesText(size: ComputerSizeId): string {
  * Tourtois's Settings form and Shed's New Computer form both read this one
  * schema.
  */
-export const computerCreateInputSchema = /* @__PURE__ */ z.object({
-  name: z.string().trim().max(256, "Use at most 256 characters.").optional(),
-  size: z.enum(computerSizeOrder),
-  internet: z.boolean(),
-  /** One identity per submit, so a repeated request creates one Computer. */
-  requestId: z.string().min(1).max(256),
-});
+export const computerCreateInputSchema = /* @__PURE__ */ (() =>
+  z.object({
+    name: z.string().trim().max(256, "Use at most 256 characters.").optional(),
+    size: z.enum(computerSizeOrder),
+    internet: z.boolean(),
+    /** One identity per submit, so a repeated request creates one Computer. */
+    requestId: z.string().min(1).max(256),
+  }))();
 /** What a person chose when creating a Computer. */
 export type ComputerCreateInput = z.output<typeof computerCreateInputSchema>;
 
 /** One size a host offers, with its hourly price when the host bills for it. */
-export const computerSizeOfferSchema = /* @__PURE__ */ z.strictObject({
-  id: z.enum(computerSizeOrder),
-  /** US dollars per hour awake; null where the host does not bill. */
-  hourlyUsd: z.number().nonnegative().nullable(),
-});
+export const computerSizeOfferSchema = /* @__PURE__ */ (() =>
+  z.strictObject({
+    id: z.enum(computerSizeOrder),
+    /** US dollars per hour awake; null where the host does not bill. */
+    hourlyUsd: z.number().nonnegative().nullable(),
+  }))();
 /** One size a host offers. */
 export type ComputerSizeHostOffer = z.output<typeof computerSizeOfferSchema>;
 
 /** Why the Team cannot pay for a new Computer, and where to add credit. */
-export const computerCreditNeedSchema = /* @__PURE__ */ z.strictObject({
-  message: z.string().min(1).max(1_024),
-  billingUrl: z.url({ protocol: /^https?$/ }),
-});
+export const computerCreditNeedSchema = /* @__PURE__ */ (() =>
+  z.strictObject({
+    message: z.string().min(1).max(1_024),
+    billingUrl: z.url({ protocol: /^https?$/ }),
+  }))();
 export type ComputerCreditNeed = z.output<typeof computerCreditNeedSchema>;
 
 /** Why a host refused to create a Computer, in words a person can act on. */
-export const computerCreateOutcomeSchema = /* @__PURE__ */ z.union([
-  z.strictObject({
-    kind: z.literal("created"),
-    computer: z.strictObject({
-      computerId: z.string().min(1),
-      name: z.string().min(1),
-      size: z.enum(computerSizeOrder),
+export const computerCreateOutcomeSchema = /* @__PURE__ */ (() =>
+  z.union([
+    z.strictObject({
+      kind: z.literal("created"),
+      computer: z.strictObject({
+        computerId: z.string().min(1),
+        name: z.string().min(1),
+        size: z.enum(computerSizeOrder),
+      }),
     }),
-  }),
-  z.strictObject({
-    kind: z.literal("refused"),
-    cause: z.enum([
-      "funding_required",
-      "limit_reached",
-      "name_taken",
-      "not_allowed",
-      "invalid",
-      "unavailable",
-    ]),
-    /** The host's own plain sentence naming the cause. */
-    message: z.string().min(1).max(500),
-  }),
-]);
+    z.strictObject({
+      kind: z.literal("refused"),
+      cause: z.enum([
+        "funding_required",
+        "limit_reached",
+        "name_taken",
+        "not_allowed",
+        "invalid",
+        "unavailable",
+      ]),
+      /** The host's own plain sentence naming the cause. */
+      message: z.string().min(1).max(500),
+    }),
+  ]))();
 /** The host's answer to a create request. */
 export type ComputerCreateOutcome = z.output<
   typeof computerCreateOutcomeSchema

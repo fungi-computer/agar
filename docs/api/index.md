@@ -2750,6 +2750,23 @@ resolves when it closes, so the App can read again.
 
 `Promise`\<`void`\>
 
+##### creditNoticeFacts()?
+
+```ts
+optional creditNoticeFacts(): Promise<{
+  canAddCredit: boolean;
+  ownerName?: string;
+  availableUsd?: number;
+}>;
+```
+
+Current person's minimal credit-notice facts. No billing history or App grant.
+
+###### Returns
+
+`Promise`\<\{ `canAddCredit`: `boolean`; `ownerName?`: `string`;
+`availableUsd?`: `number`; \}\>
+
 ##### openDesktopSettings()
 
 ```ts

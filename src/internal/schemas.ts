@@ -1,3 +1,4 @@
+import { creditNoticeFactsSchema } from "../failure.js";
 import { appOpenRequestSchema } from "./app-open-request.js";
 import { sigilNames } from "@fungi.computer/sigils/names";
 import { boundedText, decoder } from "./decode.js";
@@ -968,6 +969,10 @@ export const parseVoidResult = rpcDecoder(
 /** Decode the host’s permission decision for an App request. */
 export const parsePermissionOutcomeResult = rpcDecoder(
   decoder(permissionOutcomeSchema, (value): AppPermissionOutcome => value),
+);
+/** Decode only the host's current-person credit notice projection. */
+export const parseCreditNoticeFactsResult = rpcDecoder(
+  decoder(Schema.Unknown, (value) => creditNoticeFactsSchema.parse(value)),
 );
 /** Decode whether the host opened the requested setup surface. */
 export const parseSetupOutcomeResult = rpcDecoder(

@@ -53,6 +53,7 @@ export {
   parsePermissionRequest,
   parseSetupNeed,
   parseSetupOutcomeResult,
+  parseCreditNoticeFactsResult,
   parseReservedChords,
   parseTheme,
   parseVoidResult,

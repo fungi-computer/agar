@@ -1,8 +1,11 @@
+import type { CreditNoticeFacts } from "./failure.js";
+import { AppError } from "./errors.js";
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import {
@@ -16,6 +19,7 @@ import type { AppContext } from "./lifecycle.js";
 import type { NoticeCenter, NoticeSnapshot } from "./notices.js";
 import type {
   AppNoticeActionHandler,
+  HostUi,
   AppStatusActionHandler,
   AppStatusItem,
 } from "./ui.js";
@@ -176,3 +180,53 @@ export {
   type ChromeParts,
   type ChromeView,
 } from "./react-chrome.js";
+
+/**
+ * Read only while showing a credit refusal. Replacing the host immediately
+ * discards its facts; closing Billing may refresh them but never retries work.
+ */
+export function useCreditNoticeFacts(
+  ui: Pick<HostUi, "creditNoticeFacts"> | undefined,
+  enabled: boolean,
+) {
+  const [revision, setRevision] = useState(0);
+  const [snapshot, setSnapshot] = useState<
+    Readonly<{
+      ui: typeof ui;
+      revision: number;
+      facts: CreditNoticeFacts;
+    }>
+  >();
+  useEffect(() => {
+    setSnapshot(undefined);
+    if (!enabled || ui?.creditNoticeFacts === undefined) return;
+    let active = true;
+    void ui.creditNoticeFacts().then(
+      (facts) => {
+        if (active) setSnapshot({ ui, revision, facts });
+      },
+      (cause: unknown) => {
+        if (cause instanceof AppError && cause.code === "HOST_UNSUPPORTED")
+          return;
+        console.error("Credit notice facts could not be read");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [ui, enabled, revision]);
+  const refresh = useCallback(() => {
+    setRevision((value) => value + 1);
+  }, []);
+  return {
+    facts:
+      enabled &&
+      snapshot !== undefined &&
+      snapshot.ui === ui &&
+      snapshot.revision === revision
+        ? snapshot.facts
+        : undefined,
+    /** Refresh displayed facts only; never authorize or launch another attempt. */
+    refresh,
+  };
+}

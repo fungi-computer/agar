@@ -139,6 +139,10 @@ export const creditTakenBackMessages = {
 export const creditHeldMessage =
   "Work that is still running holds the rest of your Team’s credit. Try again in a moment.";
 
+/** Inference's pre-provider hold explanation, before its support and Billing links. */
+export const creditHeldTurnMessage =
+  "Nothing was charged for this turn. Wait a moment: some work for your Team is still running, or we are waiting for its final charge. Credit is set aside for that work, and the rest does not cover this turn. Try again in a moment.";
+
 /**
  * What a Team reads once its invite's credit ran out its days unused. `amount`
  * is dollars, such as "1", and `day` the month and day, such as "January 8".
@@ -163,9 +167,17 @@ const creditCauses: ReadonlyMap<string, Omit<CopyEntry, "message">> = new Map([
 ]);
 
 function creditCauseEntry(words: string) {
-  return starterCreditEnded.test(words)
-    ? ({ title: "Starter credit ended", action: "billing" } as const)
-    : creditCauses.get(words);
+  // The answer projection removes Markdown links, not the Hub's Billing footer.
+  const footer = " Billing shows it.";
+  const cause = words.endsWith(footer) ? words.slice(0, -footer.length) : words;
+  if (starterCreditEnded.test(cause))
+    return { title: "Starter credit ended", action: "billing" } as const;
+  return (
+    creditCauses.get(cause) ??
+    (words.startsWith(creditHeldTurnMessage + " ")
+      ? creditCauses.get(creditHeldMessage)
+      : undefined)
+  );
 }
 
 /** Whether a host's words say why credit is missing, so they stand as they are. */
@@ -177,6 +189,99 @@ function creditCauseCopy(words: string | undefined): CopyEntry | undefined {
   return cause === undefined || words === undefined
     ? undefined
     : { ...cause, message: words };
+}
+
+/** Facts for a credit notice, read for the current person, never saved with a request. */
+export const creditNoticeFactsSchema = /* @__PURE__ */ z.lazy(() =>
+  z.strictObject({
+    canAddCredit: z.boolean(),
+    ownerName: z.string().trim().min(1).max(128).optional(),
+    availableUsd: z.number().nonnegative().optional(),
+  }),
+);
+/** Only the current person's authorized notice projection, not a Billing grant. */
+export type CreditNoticeFacts = z.output<typeof creditNoticeFactsSchema>;
+/** The work the existing notice describes; no model-specific price is invented here. */
+export type CreditRefusalSubject =
+  "picture" | "video" | "voice" | "music" | "answer";
+/** The shared words, and only the funding action this person may take. */
+export type CreditRefusalDescription = Readonly<{
+  title: string;
+  message: string;
+  action?: "billing";
+  payerMessage?: string;
+}>;
+
+/** The one generic title used by Apps, the host and the Agent's answer. */
+export const creditRefusalTitle = "Your Team is out of credit";
+const creditDollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 5,
+});
+
+/**
+ * Wording, not admission: prices are existing Team estimates in Billing's
+ * coefficient (100,000 per dollar). Missing facts stay missing. A caller may
+ * attest beforeProvider only for a refusal before this try contacted it.
+ */
+export function describeCreditRefusal(
+  input: Readonly<{
+    subject?: CreditRefusalSubject;
+    priceMilliunits?: number;
+    facts?: CreditNoticeFacts;
+    cause?: string;
+    beforeProvider?: boolean;
+  }> = {},
+): CreditRefusalDescription {
+  const cause = creditCauseCopy(input.cause);
+  const price = input.priceMilliunits;
+  const estimate =
+    price !== undefined && Number.isSafeInteger(price) && price >= 0
+      ? creditDollars.format(price / 100_000)
+      : undefined;
+  const balance = input.facts?.availableUsd;
+  const available =
+    balance !== undefined && Number.isFinite(balance) && balance >= 0
+      ? creditDollars.format(balance)
+      : undefined;
+  const work = input.subject ?? "try";
+  const message =
+    cause?.message ??
+    (estimate !== undefined && available !== undefined
+      ? "This " +
+        work +
+        " costs about " +
+        estimate +
+        ", you have " +
+        available +
+        " left."
+      : estimate !== undefined
+        ? "This " + work + " costs about " + estimate + "."
+        : available !== undefined
+          ? "You have " + available + " left."
+          : "Your Team does not have enough credit for this.");
+  const needsPayment = cause === undefined || cause.action === "billing";
+  const payment = !needsPayment
+    ? {}
+    : input.facts?.canAddCredit === true
+      ? { action: "billing" as const }
+      : {
+          payerMessage:
+            "Ask " +
+            (input.facts?.ownerName ?? "your Team owner") +
+            " to add credit.",
+        };
+  return {
+    title: cause?.title ?? creditRefusalTitle,
+    message:
+      message +
+      (input.beforeProvider === true
+        ? " Nothing was charged for this try."
+        : ""),
+    ...payment,
+  };
 }
 
 /** The closed set of reasons an AppError can state; every SDK and
@@ -762,9 +867,8 @@ const errorCopy = {
     action: "reconnect",
   },
   INSUFFICIENT_CREDIT: {
-    title: "Out of credit",
-    message:
-      "Your Team doesn't have enough credit for this. Add credit to continue.",
+    title: creditRefusalTitle,
+    message: "Your Team does not have enough credit for this.",
     action: "billing",
   },
   INVALID_ARGUMENT: {

@@ -289,9 +289,8 @@ describe("describeAppError", () => {
         }),
       ),
     ).toEqual({
-      title: "Out of credit",
-      message:
-        "Your Team doesn't have enough credit for this. Add credit to continue.",
+      title: "Your Team is out of credit",
+      message: "Your Team does not have enough credit for this.",
       action: "billing",
       retryable: false,
     });
@@ -657,9 +656,7 @@ describe("failureCause", () => {
           retryable: false,
         }),
       ),
-    ).toBe(
-      "Your Team doesn't have enough credit for this. Add credit to continue",
-    );
+    ).toBe("Your Team does not have enough credit for this");
   });
   it("says a request that never arrived failed on the network", () => {
     expect(failureCause(new NetworkRequestError())).toBe(

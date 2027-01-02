@@ -1,3 +1,4 @@
+import { creditNoticeFactsSchema, type CreditNoticeFacts } from "./failure.js";
 import {
   appCapabilityIds,
   requiresHumanApproval,
@@ -186,6 +187,8 @@ export type AppHostHandlers = {
   readonly onDisconnect: () => Promise<void>;
   readonly openNavigation: (input: FileNavigationInput) => Promise<void>;
   readonly openTeamBilling?: () => Promise<void>;
+  /** Bound to the current Team and person by the host; never supplied by the App. */
+  readonly creditNoticeFacts?: () => Promise<CreditNoticeFacts>;
   readonly openDesktopSettings?: () => Promise<void>;
   /** Route the person to the host's setup surface; absent means `unavailable`. */
   readonly openSetup?: (need: SetupNeed) => Promise<SetupOutcome>;
@@ -458,6 +461,19 @@ class MountedHost extends RpcTarget implements AppHostRpc {
     return this.#call(() =>
       this.#handlers.openNavigation(parseNavigation(value)),
     );
+  }
+
+  async creditNoticeFacts() {
+    return this.#answer(async () => {
+      if (this.#handlers.creditNoticeFacts === undefined)
+        throw new AppError("Credit notice facts are unavailable in this host", {
+          code: "HOST_UNSUPPORTED",
+          retryable: false,
+        });
+      return creditNoticeFactsSchema.parse(
+        await this.#handlers.creditNoticeFacts(),
+      );
+    });
   }
 
   async openTeamBilling() {

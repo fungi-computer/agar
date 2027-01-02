@@ -1,5 +1,22 @@
 # @fungi.computer/agar
 
+## 0.69.3
+
+### Patch Changes
+
+- Changes since 0.69.2:
+
+  - fix: preserve credit refusal recovery across existing cards
+  - perf(prints): omit unused contract constructors from backends
+  - fix: keep credit refusals truthful and explicitly retryable
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/approvals@0.10.3
+  - @fungi.computer/cairn@0.1.4
+  - @fungi.computer/puffball@0.31.2
+  - @fungi.computer/sprite@0.2.8
+
 ## 0.69.2
 
 ### Patch Changes

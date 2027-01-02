@@ -405,6 +405,23 @@ Ask the host to open the Team’s billing page.
 
 `Promise`\<[`RpcResult`](#rpcresult)\<`void`\>\>
 
+##### creditNoticeFacts()
+
+```ts
+creditNoticeFacts(): Promise<RpcResult<{
+  canAddCredit: boolean;
+  ownerName?: string;
+  availableUsd?: number;
+}>>;
+```
+
+Read this person's bounded credit-notice facts; never a Billing authorization.
+
+###### Returns
+
+`Promise`\<[`RpcResult`](#rpcresult)\<\{ `canAddCredit`: `boolean`;
+`ownerName?`: `string`; `availableUsd?`: `number`; \}\>\>
+
 ##### openDesktopSettings()
 
 ```ts
@@ -1769,6 +1786,26 @@ const parsePermissionOutcomeResult: (...a) => RpcResult;
 ```
 
 Decode the host’s permission decision for an App request.
+
+#### Parameters
+
+| Parameter | Type                          |
+| --------- | ----------------------------- |
+| ...`a`    | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+[`RpcResult`](#rpcresult)
+
+---
+
+### parseCreditNoticeFactsResult
+
+```ts
+const parseCreditNoticeFactsResult: (...a) => RpcResult;
+```
+
+Decode only the host's current-person credit notice projection.
 
 #### Parameters
 

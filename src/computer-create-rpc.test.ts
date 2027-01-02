@@ -166,11 +166,7 @@ it.each([
     409,
     "Something with that name is already there. Choose another name.",
   ],
-  [
-    "unfunded",
-    402,
-    "Your Team doesn't have enough credit for this. Add credit to continue.",
-  ],
+  ["unfunded", 402, "Your Team does not have enough credit for this."],
   // A bare 503 names no cause: it is ours, so it carries a log reference.
   [
     "unavailable",

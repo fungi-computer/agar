@@ -97,12 +97,13 @@ export type MediaGenerationOutcome =
   | Readonly<{ kind: "failed"; failure: MediaGenerationFailure }>;
 
 /** A supplier finished this request; the host is fetching its existing video. */
-export const mediaDeliveryPendingSchema = z.strictObject({
-  /** This original video is made and is being fetched, not generated again. */
-  kind: z.literal("bringing-home"),
-  /** The next read's pause; fetching is owned by the host, never this poll. */
-  retryAfterMs: z.number().int().min(1000).max(60_000),
-});
+export const mediaDeliveryPendingSchema = /* @__PURE__ */ (() =>
+  z.strictObject({
+    /** This original video is made and is being fetched, not generated again. */
+    kind: z.literal("bringing-home"),
+    /** The next read's pause; fetching is owned by the host, never this poll. */
+    retryAfterMs: z.number().int().min(1000).max(60_000),
+  }))();
 
 /** Live object-capability shape supplied by the host. */
 export type MediaGenerationHandle = {
@@ -297,121 +298,124 @@ const resultReferenceSchema = /* @__PURE__ */ Schema.Struct({
   path: /* @__PURE__ */ text(4_096),
 });
 
-const modelInputSchema = /* @__PURE__ */ Schema.Struct({
-  defaultHeight: positiveInteger,
-  defaultSteps: /* @__PURE__ */ Schema.NullOr(nonNegativeInteger),
-  defaultWidth: positiveInteger,
-  dimensions: /* @__PURE__ */ Schema.Literals(["none", "own"]),
-  // Absent means no guidance, exactly like null: a host's own catalogue may omit it.
-  guidance: /* @__PURE__ */ Schema.NullOr(
-    /* @__PURE__ */ Schema.Struct({
-      default: nonNegativeNumber,
-      max: positiveNumber,
-      min: nonNegativeNumber,
-    }),
-  ).pipe(Schema.optionalKey),
-  maxDimension: /* @__PURE__ */ Schema.NullOr(positiveInteger),
-  maxDimensionDocumented: Schema.Boolean,
-  maxReferences: nonNegativeInteger,
-  maxSteps: /* @__PURE__ */ Schema.NullOr(positiveInteger),
-  referenceDimension: /* @__PURE__ */ Schema.NullOr(positiveInteger),
-  referenceField: /* @__PURE__ */ Schema.NullOr(/* @__PURE__ */ text(256)),
-  referenceFormat: /* @__PURE__ */ Schema.Literals(["png", "webp"]),
-  steps: /* @__PURE__ */ Schema.Literals(["steps", "num_steps", "fixed"]),
-  transport: /* @__PURE__ */ Schema.Literals(["json", "multipart"]),
-});
+const modelInputSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    defaultHeight: positiveInteger,
+    defaultSteps: /* @__PURE__ */ Schema.NullOr(nonNegativeInteger),
+    defaultWidth: positiveInteger,
+    dimensions: /* @__PURE__ */ Schema.Literals(["none", "own"]),
+    // Absent means no guidance, exactly like null: a host's own catalogue may omit it.
+    guidance: /* @__PURE__ */ Schema.NullOr(
+      /* @__PURE__ */ Schema.Struct({
+        default: nonNegativeNumber,
+        max: positiveNumber,
+        min: nonNegativeNumber,
+      }),
+    ).pipe(Schema.optionalKey),
+    maxDimension: /* @__PURE__ */ Schema.NullOr(positiveInteger),
+    maxDimensionDocumented: Schema.Boolean,
+    maxReferences: nonNegativeInteger,
+    maxSteps: /* @__PURE__ */ Schema.NullOr(positiveInteger),
+    referenceDimension: /* @__PURE__ */ Schema.NullOr(positiveInteger),
+    referenceField: /* @__PURE__ */ Schema.NullOr(/* @__PURE__ */ text(256)),
+    referenceFormat: /* @__PURE__ */ Schema.Literals(["png", "webp"]),
+    steps: /* @__PURE__ */ Schema.Literals(["steps", "num_steps", "fixed"]),
+    transport: /* @__PURE__ */ Schema.Literals(["json", "multipart"]),
+  }))();
 
 /** Host-described video capabilities and costs. This is wire grammar, not a catalog. */
-export const mediaVideoModelSchema = /* @__PURE__ */ Schema.Struct({
-  /** Smallest duration; the durations list owns exact membership. */
-  minSeconds: positiveInteger,
-  /** Largest duration. */
-  maxSeconds: positiveInteger,
-  /** Default whole seconds. */
-  defaultSeconds: positiveInteger,
-  /** Exact admitted duration values. */
-  durations: /* @__PURE__ */ Schema.Array(positiveInteger),
-  /** Provider translation family. */
-  provider: /* @__PURE__ */ Schema.Literals(["seedance", "veo", "minimax"]),
-  /** Resolution/aspect selectors and nominal dimensions. */
-  formats: /* @__PURE__ */ Schema.Array(
-    /* @__PURE__ */ Schema.Struct({
-      /** Provider resolution selector. */
-      resolution: mediaVideoResolutionSchema,
-      /** Requested aspect selector. */
-      aspectRatio: mediaVideoAspectRatioSchema,
-      /** Nominal width, not measured MP4 dimensions. */
-      width: positiveInteger,
-      /** Nominal height, not measured MP4 dimensions. */
-      height: positiveInteger,
-    }),
-  ),
-  /** Default resolution. */
-  defaultResolution: mediaVideoResolutionSchema,
-  /** Default requested aspect. */
-  defaultAspectRatio: mediaVideoAspectRatioSchema,
-  /** Whether the model documents an audio on/off choice. */
-  supportsAudio: Schema.Boolean,
-  /** Audio default, or null when the provider default is undocumented. */
-  defaultGenerateAudio: /* @__PURE__ */ Schema.NullOr(Schema.Boolean),
-  /** Roles admitted by this model. */
-  referenceRoles: /* @__PURE__ */ Schema.Array(mediaVideoReferenceRoleSchema),
-  /** Maximum images in reference-image mode. */
-  maxReferenceImages: nonNegativeInteger,
-  /** Audio clips accepted as references, or null when the model takes none. */
-  audioReferences: /* @__PURE__ */ Schema.NullOr(
-    /* @__PURE__ */ Schema.Struct({
-      /** Most clips in one request. */
-      max: positiveInteger,
-      /** Longest total duration of all clips, in seconds. */
-      totalSeconds: positiveInteger,
-    }),
-  ),
-  /** Resolutions admitting reference-image mode. */
-  referenceResolutions: /* @__PURE__ */ Schema.Array(
-    mediaVideoResolutionSchema,
-  ),
-  /** Host-described costs, where 1 USD is 100,000 milliunits. */
-  prices: /* @__PURE__ */ Schema.Array(
-    /* @__PURE__ */ Schema.Struct({
-      /** Billed provider resolution. */
-      resolution: mediaVideoResolutionSchema,
-      /** Provider milliunits per silent output second. */
-      silentMilliunitsPerSecond: positiveInteger,
-      /** Provider milliunits per output second with audio. */
-      audioMilliunitsPerSecond: positiveInteger,
-    }),
-  ),
-});
+export const mediaVideoModelSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    /** Smallest duration; the durations list owns exact membership. */
+    minSeconds: positiveInteger,
+    /** Largest duration. */
+    maxSeconds: positiveInteger,
+    /** Default whole seconds. */
+    defaultSeconds: positiveInteger,
+    /** Exact admitted duration values. */
+    durations: /* @__PURE__ */ Schema.Array(positiveInteger),
+    /** Provider translation family. */
+    provider: /* @__PURE__ */ Schema.Literals(["seedance", "veo", "minimax"]),
+    /** Resolution/aspect selectors and nominal dimensions. */
+    formats: /* @__PURE__ */ Schema.Array(
+      /* @__PURE__ */ Schema.Struct({
+        /** Provider resolution selector. */
+        resolution: mediaVideoResolutionSchema,
+        /** Requested aspect selector. */
+        aspectRatio: mediaVideoAspectRatioSchema,
+        /** Nominal width, not measured MP4 dimensions. */
+        width: positiveInteger,
+        /** Nominal height, not measured MP4 dimensions. */
+        height: positiveInteger,
+      }),
+    ),
+    /** Default resolution. */
+    defaultResolution: mediaVideoResolutionSchema,
+    /** Default requested aspect. */
+    defaultAspectRatio: mediaVideoAspectRatioSchema,
+    /** Whether the model documents an audio on/off choice. */
+    supportsAudio: Schema.Boolean,
+    /** Audio default, or null when the provider default is undocumented. */
+    defaultGenerateAudio: /* @__PURE__ */ Schema.NullOr(Schema.Boolean),
+    /** Roles admitted by this model. */
+    referenceRoles: /* @__PURE__ */ Schema.Array(mediaVideoReferenceRoleSchema),
+    /** Maximum images in reference-image mode. */
+    maxReferenceImages: nonNegativeInteger,
+    /** Audio clips accepted as references, or null when the model takes none. */
+    audioReferences: /* @__PURE__ */ Schema.NullOr(
+      /* @__PURE__ */ Schema.Struct({
+        /** Most clips in one request. */
+        max: positiveInteger,
+        /** Longest total duration of all clips, in seconds. */
+        totalSeconds: positiveInteger,
+      }),
+    ),
+    /** Resolutions admitting reference-image mode. */
+    referenceResolutions: /* @__PURE__ */ Schema.Array(
+      mediaVideoResolutionSchema,
+    ),
+    /** Host-described costs, where 1 USD is 100,000 milliunits. */
+    prices: /* @__PURE__ */ Schema.Array(
+      /* @__PURE__ */ Schema.Struct({
+        /** Billed provider resolution. */
+        resolution: mediaVideoResolutionSchema,
+        /** Provider milliunits per silent output second. */
+        silentMilliunitsPerSecond: positiveInteger,
+        /** Provider milliunits per output second with audio. */
+        audioMilliunitsPerSecond: positiveInteger,
+      }),
+    ),
+  }))();
 /** Immutable host-described video metadata. */
 export type MediaVideoModel = Schema.Schema.Type<typeof mediaVideoModelSchema>;
 
 /** Host-described speech or music capabilities and cost. */
-export const mediaAudioModelSchema = /* @__PURE__ */ Schema.Struct({
-  /** Provider translation family. */
-  provider: /* @__PURE__ */ Schema.Literal("elevenlabs"),
-  /** Speech reads the prompt aloud; music composes from it. */
-  mode: /* @__PURE__ */ Schema.Literals(["speech", "music"]),
-  /** Premade voices; empty for music. */
-  voices: /* @__PURE__ */ Schema.Array(
-    /* @__PURE__ */ Schema.Struct({
-      id: /* @__PURE__ */ text(64),
-      label: /* @__PURE__ */ text(128),
-    }),
-  ),
-  /** Voice used when none is chosen; null for music. */
-  defaultVoiceId: /* @__PURE__ */ Schema.NullOr(/* @__PURE__ */ text(64)),
-  /** Music length bounds in whole seconds; null for speech. */
-  seconds: /* @__PURE__ */ Schema.NullOr(
-    /* @__PURE__ */ Schema.Struct({
-      min: positiveInteger,
-      max: positiveInteger,
-      default: positiveInteger,
-    }),
-  ),
-  /** Provider milliunits per billed unit; 1 USD is 100,000 milliunits. */
-  milliunitsPerUnit: positiveInteger,
-});
+export const mediaAudioModelSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    /** Provider translation family. */
+    provider: /* @__PURE__ */ Schema.Literal("elevenlabs"),
+    /** Speech reads the prompt aloud; music composes from it. */
+    mode: /* @__PURE__ */ Schema.Literals(["speech", "music"]),
+    /** Premade voices; empty for music. */
+    voices: /* @__PURE__ */ Schema.Array(
+      /* @__PURE__ */ Schema.Struct({
+        id: /* @__PURE__ */ text(64),
+        label: /* @__PURE__ */ text(128),
+      }),
+    ),
+    /** Voice used when none is chosen; null for music. */
+    defaultVoiceId: /* @__PURE__ */ Schema.NullOr(/* @__PURE__ */ text(64)),
+    /** Music length bounds in whole seconds; null for speech. */
+    seconds: /* @__PURE__ */ Schema.NullOr(
+      /* @__PURE__ */ Schema.Struct({
+        min: positiveInteger,
+        max: positiveInteger,
+        default: positiveInteger,
+      }),
+    ),
+    /** Provider milliunits per billed unit; 1 USD is 100,000 milliunits. */
+    milliunitsPerUnit: positiveInteger,
+  }))();
 /** Immutable host-described audio metadata. */
 export type MediaAudioModel = Schema.Schema.Type<typeof mediaAudioModelSchema>;
 
@@ -419,88 +423,94 @@ export type MediaAudioModel = Schema.Schema.Type<typeof mediaAudioModelSchema>;
  * Host-described facts of a model that edits one source image instead of
  * generating from a prompt: remove a background, or upscale.
  */
-export const mediaTransformSchema = /* @__PURE__ */ Schema.Struct({
-  /** What the operation does to its source image. */
-  operation: /* @__PURE__ */ Schema.Literals(["remove_background", "upscale"]),
-  /** The host's limits on the one source image, checked before any paid call. */
-  source: /* @__PURE__ */ Schema.Struct({
-    /** Accepted source encodings. */
-    formats: /* @__PURE__ */ Schema.Array(
-      /* @__PURE__ */ Schema.Literals(["png", "jpeg", "webp"]),
-    ),
-    /** Largest source in bytes. */
-    maxBytes: positiveInteger,
-    /** Largest source in pixels. */
-    maxPixels: positiveInteger,
-  }),
-  /** Output size in megapixels chosen when none is given; null when the operation has no size. */
-  defaultMegapixels: /* @__PURE__ */ Schema.NullOr(positiveInteger),
-  /** Provider milliunits per image when the price does not depend on size, else null; 1 USD is 100,000 milliunits. */
-  milliunits: /* @__PURE__ */ Schema.NullOr(positiveInteger),
-  /** Output sizes offered with their provider milliunits; empty for a flat price. */
-  sizes: /* @__PURE__ */ Schema.Array(
-    /* @__PURE__ */ Schema.Struct({
-      /** Output size in megapixels. */
-      megapixels: positiveInteger,
-      /** Provider milliunits for one image at this size. */
-      milliunits: positiveInteger,
+export const mediaTransformSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    /** What the operation does to its source image. */
+    operation: /* @__PURE__ */ Schema.Literals([
+      "remove_background",
+      "upscale",
+    ]),
+    /** The host's limits on the one source image, checked before any paid call. */
+    source: /* @__PURE__ */ Schema.Struct({
+      /** Accepted source encodings. */
+      formats: /* @__PURE__ */ Schema.Array(
+        /* @__PURE__ */ Schema.Literals(["png", "jpeg", "webp"]),
+      ),
+      /** Largest source in bytes. */
+      maxBytes: positiveInteger,
+      /** Largest source in pixels. */
+      maxPixels: positiveInteger,
     }),
-  ),
-});
+    /** Output size in megapixels chosen when none is given; null when the operation has no size. */
+    defaultMegapixels: /* @__PURE__ */ Schema.NullOr(positiveInteger),
+    /** Provider milliunits per image when the price does not depend on size, else null; 1 USD is 100,000 milliunits. */
+    milliunits: /* @__PURE__ */ Schema.NullOr(positiveInteger),
+    /** Output sizes offered with their provider milliunits; empty for a flat price. */
+    sizes: /* @__PURE__ */ Schema.Array(
+      /* @__PURE__ */ Schema.Struct({
+        /** Output size in megapixels. */
+        megapixels: positiveInteger,
+        /** Provider milliunits for one image at this size. */
+        milliunits: positiveInteger,
+      }),
+    ),
+  }))();
 /** Immutable host-described source-image operation metadata. */
 export type MediaTransform = Schema.Schema.Type<typeof mediaTransformSchema>;
 
 /** Validates one model row of the host's Media catalog. */
-export const mediaModelSchema = /* @__PURE__ */ Schema.Struct({
-  id: /* @__PURE__ */ text(256),
-  input: modelInputSchema,
-  kind: /* @__PURE__ */ Schema.Literals(["image", "video", "audio"]),
-  label: /* @__PURE__ */ text(512),
-  /** Maximum prompt length in characters for this model. */
-  maxPromptLength: positiveInteger,
-  tier: /* @__PURE__ */ Schema.Literals([
-    "draft",
-    "balanced",
-    "premium",
-    "max",
-  ]),
-  outputFormats: /* @__PURE__ */ Schema.Array(
-    /* @__PURE__ */ Schema.Literals(["png", "jpeg", "webp"]),
-  ).pipe(/* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(3))),
-  sizes: /* @__PURE__ */ Schema.NullOr(
-    /* @__PURE__ */ Schema.Array(
-      /* @__PURE__ */ Schema.String.pipe(
-        /* @__PURE__ */ Schema.check(
-          /* @__PURE__ */ Schema.isPattern(/^\d+x\d+$/u),
+export const mediaModelSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    id: /* @__PURE__ */ text(256),
+    input: modelInputSchema,
+    kind: /* @__PURE__ */ Schema.Literals(["image", "video", "audio"]),
+    label: /* @__PURE__ */ text(512),
+    /** Maximum prompt length in characters for this model. */
+    maxPromptLength: positiveInteger,
+    tier: /* @__PURE__ */ Schema.Literals([
+      "draft",
+      "balanced",
+      "premium",
+      "max",
+    ]),
+    outputFormats: /* @__PURE__ */ Schema.Array(
+      /* @__PURE__ */ Schema.Literals(["png", "jpeg", "webp"]),
+    ).pipe(/* @__PURE__ */ Schema.check(/* @__PURE__ */ Schema.isMaxLength(3))),
+    sizes: /* @__PURE__ */ Schema.NullOr(
+      /* @__PURE__ */ Schema.Array(
+        /* @__PURE__ */ Schema.String.pipe(
+          /* @__PURE__ */ Schema.check(
+            /* @__PURE__ */ Schema.isPattern(/^\d+x\d+$/u),
+          ),
         ),
       ),
     ),
-  ),
-  video: /* @__PURE__ */ Schema.NullOr(mediaVideoModelSchema),
-  /** Speech or music constraints, or null for a picture or video model. */
-  audio: /* @__PURE__ */ Schema.NullOr(mediaAudioModelSchema),
-  /** Source-image operation facts, or null for a model that generates from a prompt. */
-  transform: /* @__PURE__ */ Schema.NullOr(mediaTransformSchema),
-  /** The unit one generation bills in; cost per unit depends on the settings. */
-  billingUnit: /* @__PURE__ */ Schema.Literals([
-    "image",
-    "video_second",
-    "audio_second",
-    "audio_character_block",
-  ]),
-});
+    video: /* @__PURE__ */ Schema.NullOr(mediaVideoModelSchema),
+    /** Speech or music constraints, or null for a picture or video model. */
+    audio: /* @__PURE__ */ Schema.NullOr(mediaAudioModelSchema),
+    /** Source-image operation facts, or null for a model that generates from a prompt. */
+    transform: /* @__PURE__ */ Schema.NullOr(mediaTransformSchema),
+    /** The unit one generation bills in; cost per unit depends on the settings. */
+    billingUnit: /* @__PURE__ */ Schema.Literals([
+      "image",
+      "video_second",
+      "audio_second",
+      "audio_character_block",
+    ]),
+  }))();
 
 /** One generation model as the host describes it: identity, tier, input
  * limits and supported output formats. The host owns the catalog. */
 export type MediaModel = Schema.Schema.Type<typeof mediaModelSchema>;
 
-const modelsSchema = /* @__PURE__ */ Schema.Array(mediaModelSchema);
-const descriptionSchema = /* @__PURE__ */ Schema.Struct({
-  [Symbol.dispose]: /* @__PURE__ */ Schema.optional(Schema.Unknown),
-  computerId: /* @__PURE__ */ text(256),
-  models: modelsSchema,
-  canGenerate: Schema.Boolean,
-});
+const modelsSchema = /* @__PURE__ */ (() => Schema.Array(mediaModelSchema))();
+const descriptionSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    [Symbol.dispose]: /* @__PURE__ */ Schema.optional(Schema.Unknown),
+    computerId: /* @__PURE__ */ text(256),
+    models: modelsSchema,
+    canGenerate: Schema.Boolean,
+  }))();
 /**
  * Schema ceiling for reference images in one request: the largest per-model
  * limit (GPT Image 2 takes 16). The host's catalog `maxReferences` is the
@@ -563,39 +573,40 @@ export type MediaGenerationSelection = Schema.Schema.Type<
 >;
 
 /** Path-only video selection. Model defaults and combination refinements remain host-owned. */
-export const mediaVideoSelectionSchema = /* @__PURE__ */ Schema.Struct({
-  /** Host catalog model identifier. */
-  model: /* @__PURE__ */ text(256),
-  /** Host-bounded prompt. */
-  prompt: /* @__PURE__ */ text(2_048),
-  /** Optional provider resolution selector. */
-  resolution: /* @__PURE__ */ Schema.optional(mediaVideoResolutionSchema),
-  /** Optional requested aspect selector. */
-  aspectRatio: /* @__PURE__ */ Schema.optional(mediaVideoAspectRatioSchema),
-  /** Whole seconds, 4 through 15; the host checks exact model membership. */
-  durationSeconds: /* @__PURE__ */ Schema.optional(
-    /* @__PURE__ */ positiveInteger.pipe(
-      /* @__PURE__ */ Schema.check(
-        /* @__PURE__ */ Schema.isGreaterThanOrEqualTo(4),
-      ),
-      /* @__PURE__ */ Schema.check(
-        /* @__PURE__ */ Schema.isLessThanOrEqualTo(15),
-      ),
-    ),
-  ),
-  /** Explicit audio choice. The host owns omitted defaults. */
-  generateAudio: /* @__PURE__ */ Schema.optional(Schema.Boolean),
-  /** Seedance only: the references are AI-generated or virtual characters. */
-  useVirtualAvatar: /* @__PURE__ */ Schema.optional(Schema.Boolean),
-  /** At most four paths with explicit frame/reference roles. */
-  references: /* @__PURE__ */ Schema.optional(
-    /* @__PURE__ */ Schema.Array(mediaVideoReferenceSchema).pipe(
-      /* @__PURE__ */ Schema.check(
-        /* @__PURE__ */ Schema.isMaxLength(MAX_VIDEO_REFERENCES),
+export const mediaVideoSelectionSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    /** Host catalog model identifier. */
+    model: /* @__PURE__ */ text(256),
+    /** Host-bounded prompt. */
+    prompt: /* @__PURE__ */ text(2_048),
+    /** Optional provider resolution selector. */
+    resolution: /* @__PURE__ */ Schema.optional(mediaVideoResolutionSchema),
+    /** Optional requested aspect selector. */
+    aspectRatio: /* @__PURE__ */ Schema.optional(mediaVideoAspectRatioSchema),
+    /** Whole seconds, 4 through 15; the host checks exact model membership. */
+    durationSeconds: /* @__PURE__ */ Schema.optional(
+      /* @__PURE__ */ positiveInteger.pipe(
+        /* @__PURE__ */ Schema.check(
+          /* @__PURE__ */ Schema.isGreaterThanOrEqualTo(4),
+        ),
+        /* @__PURE__ */ Schema.check(
+          /* @__PURE__ */ Schema.isLessThanOrEqualTo(15),
+        ),
       ),
     ),
-  ),
-});
+    /** Explicit audio choice. The host owns omitted defaults. */
+    generateAudio: /* @__PURE__ */ Schema.optional(Schema.Boolean),
+    /** Seedance only: the references are AI-generated or virtual characters. */
+    useVirtualAvatar: /* @__PURE__ */ Schema.optional(Schema.Boolean),
+    /** At most four paths with explicit frame/reference roles. */
+    references: /* @__PURE__ */ Schema.optional(
+      /* @__PURE__ */ Schema.Array(mediaVideoReferenceSchema).pipe(
+        /* @__PURE__ */ Schema.check(
+          /* @__PURE__ */ Schema.isMaxLength(MAX_VIDEO_REFERENCES),
+        ),
+      ),
+    ),
+  }))();
 /** App-selected video parameters without host authority or output-path claims. */
 export type MediaVideoSelection = Schema.Schema.Type<
   typeof mediaVideoSelectionSchema
@@ -625,30 +636,32 @@ export const mediaGenerationInputWireSchema = /* @__PURE__ */ Schema.Struct({
 });
 
 /** Completed image or video metadata saved to a host-admitted destination. */
-export const mediaGenerationResultSchema = /* @__PURE__ */ Schema.Struct({
-  // Cap'n Web decorates returned object envelopes with a disposal owner.
-  [Symbol.dispose]: /* @__PURE__ */ Schema.optional(Schema.Unknown),
-  bytes: positiveInteger,
-  costMilliunits: nonNegativeInteger,
-  destination: resultReferenceSchema,
-  format: /* @__PURE__ */ Schema.Literals([
-    "png",
-    "jpeg",
-    "gif",
-    "webp",
-    "mp4",
-    "mp3",
-  ]),
-  height: /* @__PURE__ */ Schema.optional(positiveInteger),
-  model: /* @__PURE__ */ text(256),
-  width: /* @__PURE__ */ Schema.optional(positiveInteger),
-});
+export const mediaGenerationResultSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    // Cap'n Web decorates returned object envelopes with a disposal owner.
+    [Symbol.dispose]: /* @__PURE__ */ Schema.optional(Schema.Unknown),
+    bytes: positiveInteger,
+    costMilliunits: nonNegativeInteger,
+    destination: resultReferenceSchema,
+    format: /* @__PURE__ */ Schema.Literals([
+      "png",
+      "jpeg",
+      "gif",
+      "webp",
+      "mp4",
+      "mp3",
+    ]),
+    height: /* @__PURE__ */ Schema.optional(positiveInteger),
+    model: /* @__PURE__ */ text(256),
+    width: /* @__PURE__ */ Schema.optional(positiveInteger),
+  }))();
 /** Completed native MEDIA video result, with a host-admitted destination. */
-export const mediaVideoResultSchema = /* @__PURE__ */ Schema.Struct({
-  ...mediaGenerationResultSchema.fields,
-  /** Bounded fetched video encoding. */
-  format: /* @__PURE__ */ Schema.Literal("mp4"),
-});
+export const mediaVideoResultSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    ...mediaGenerationResultSchema.fields,
+    /** Bounded fetched video encoding. */
+    format: /* @__PURE__ */ Schema.Literal("mp4"),
+  }))();
 /** Completed video metadata. */
 export type MediaVideoResult = Schema.Schema.Type<
   typeof mediaVideoResultSchema
@@ -778,27 +791,31 @@ export const mediaGeneration: CapabilityContract<MediaGenerationHandle> =
   );
 
 /** Whether one generated Print has a public link, and what that link shows. */
-export const mediaShareStatusSchema = /* @__PURE__ */ z.union([
-  /* @__PURE__ */ z.strictObject({ shared: /* @__PURE__ */ z.literal(false) }),
-  /* @__PURE__ */ z.strictObject({
-    shared: /* @__PURE__ */ z.literal(true),
-    /** The public, read-only page; anyone with it can see this one Print. */
-    url: /* @__PURE__ */ z.url(),
-    /** The page shows the prompt only when its owner chose to. */
-    showPrompt: /* @__PURE__ */ z.boolean(),
-  }),
-]);
+export const mediaShareStatusSchema = /* @__PURE__ */ (() =>
+  z.union([
+    /* @__PURE__ */ z.strictObject({
+      shared: /* @__PURE__ */ z.literal(false),
+    }),
+    /* @__PURE__ */ z.strictObject({
+      shared: /* @__PURE__ */ z.literal(true),
+      /** The public, read-only page; anyone with it can see this one Print. */
+      url: /* @__PURE__ */ z.url(),
+      /** The page shows the prompt only when its owner chose to. */
+      showPrompt: /* @__PURE__ */ z.boolean(),
+    }),
+  ]))();
 /** A Print's share state as the host reports it. */
 export type MediaShareStatus = z.output<typeof mediaShareStatusSchema>;
 
 /** Turn a public link on for one generated Print. */
-export const mediaShareInputSchema = /* @__PURE__ */ z.strictObject({
-  /** The generation's request identity (a Print's `printId`). */
-  requestId: /* @__PURE__ */ z.string().min(1).max(256),
-  showPrompt: /* @__PURE__ */ z.boolean(),
-  /** Where the Print's file is now. The link ends when that file does. */
-  path: /* @__PURE__ */ z.string().min(1).max(4096),
-});
+export const mediaShareInputSchema = /* @__PURE__ */ (() =>
+  z.strictObject({
+    /** The generation's request identity (a Print's `printId`). */
+    requestId: /* @__PURE__ */ z.string().min(1).max(256),
+    showPrompt: /* @__PURE__ */ z.boolean(),
+    /** Where the Print's file is now. The link ends when that file does. */
+    path: /* @__PURE__ */ z.string().min(1).max(4096),
+  }))();
 /** What to share and whether to show its prompt. */
 export type MediaShareInput = z.output<typeof mediaShareInputSchema>;
 

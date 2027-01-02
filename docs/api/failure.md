@@ -40,6 +40,42 @@ Decoded canonical Git byte measurements.
 
 ---
 
+### CreditNoticeFacts
+
+```ts
+type CreditNoticeFacts = z.output<typeof creditNoticeFactsSchema>;
+```
+
+Only the current person's authorized notice projection, not a Billing grant.
+
+---
+
+### CreditRefusalSubject
+
+```ts
+type CreditRefusalSubject = "picture" | "video" | "voice" | "music" | "answer";
+```
+
+The work the existing notice describes; no model-specific price is invented
+here.
+
+---
+
+### CreditRefusalDescription
+
+```ts
+type CreditRefusalDescription = Readonly<{
+  title: string;
+  message: string;
+  action?: "billing";
+  payerMessage?: string;
+}>;
+```
+
+The shared words, and only the funding action this person may take.
+
+---
+
 ### AppFailureReason
 
 ```ts
@@ -206,6 +242,48 @@ const creditHeldMessage: "Work that is still running holds the rest of your Team
 
 What a Team reads instead of "add credit" while running work holds the rest of
 its credit. Hosts state it the same way as `creditRefillingMessage`.
+
+---
+
+### creditHeldTurnMessage
+
+```ts
+const creditHeldTurnMessage: "Nothing was charged for this turn. Wait a moment: some work for your Team is still running, or we are waiting for its final charge. Credit is set aside for that work, and the rest does not cover this turn. Try again in a moment." =
+  "Nothing was charged for this turn. Wait a moment: some work for your Team is still running, or we are waiting for its final charge. Credit is set aside for that work, and the rest does not cover this turn. Try again in a moment.";
+```
+
+Inference's pre-provider hold explanation, before its support and Billing links.
+
+---
+
+### creditNoticeFactsSchema
+
+```ts
+const creditNoticeFactsSchema: ZodLazy<
+  ZodObject<
+    {
+      canAddCredit: ZodBoolean;
+      ownerName: ZodOptional<ZodString>;
+      availableUsd: ZodOptional<ZodNumber>;
+    },
+    $strict
+  >
+>;
+```
+
+Facts for a credit notice, read for the current person, never saved with a
+request.
+
+---
+
+### creditRefusalTitle
+
+```ts
+const creditRefusalTitle: "Your Team is out of credit" =
+  "Your Team is out of credit";
+```
+
+The one generic title used by Apps, the host and the Agent's answer.
 
 ---
 
@@ -1041,6 +1119,28 @@ dollars, such as "1", and `day` the month and day, such as "January 8".
 #### Returns
 
 `string`
+
+---
+
+### describeCreditRefusal()
+
+```ts
+function describeCreditRefusal(input?): CreditRefusalDescription;
+```
+
+Wording, not admission: prices are existing Team estimates in Billing's
+coefficient (100,000 per dollar). Missing facts stay missing. A caller may
+attest beforeProvider only for a refusal before this try contacted it.
+
+#### Parameters
+
+| Parameter | Type                                                                                                                                                                                                                  |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`   | `Readonly`\<\{ `subject?`: [`CreditRefusalSubject`](#creditrefusalsubject); `priceMilliunits?`: `number`; `facts?`: [`CreditNoticeFacts`](#creditnoticefacts); `cause?`: `string`; `beforeProvider?`: `boolean`; \}\> |
+
+#### Returns
+
+[`CreditRefusalDescription`](#creditrefusaldescription)
 
 ---
 

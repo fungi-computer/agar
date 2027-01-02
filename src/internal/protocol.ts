@@ -1,3 +1,4 @@
+import type { CreditNoticeFacts } from "../failure.js";
 import type { AppCommand } from "../commands.js";
 import type {
   WhistleExecutionOrigin,
@@ -150,6 +151,8 @@ export type AppHostRpc = {
   openNavigation(input: FileNavigationInput): Promise<RpcResult<void>>;
   /** Ask the host to open the Team’s billing page. */
   openTeamBilling(): Promise<RpcResult<void>>;
+  /** Read this person's bounded credit-notice facts; never a Billing authorization. */
+  creditNoticeFacts(): Promise<RpcResult<CreditNoticeFacts>>;
   /** Ask the host to open desktop settings. */
   openDesktopSettings(): Promise<RpcResult<void>>;
   /** Ask the host to open setup for a missing feature. */

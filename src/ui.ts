@@ -1,3 +1,4 @@
+import type { CreditNoticeFacts } from "./failure.js";
 import type { SetupNeed, SetupOutcome } from "./lifecycle.js";
 import type { NoticeActivation, NoticeInput } from "./notices.js";
 
@@ -63,6 +64,8 @@ export type HostUi = {
    * resolves when it closes, so the App can read again.
    */
   openTeamBilling(): Promise<void>;
+  /** Current person's minimal credit-notice facts. No billing history or App grant. */
+  creditNoticeFacts?(): Promise<CreditNoticeFacts>;
   /** Suggest this App's desktop Gills while focused with browser activation.
    * The host shows a notice; the member must choose Review to open Settings.
    * The App receives no layout or placement authority. */

@@ -81,7 +81,7 @@ export class AppMethodFault extends AppMethodRefusal {
 }
 
 /** A refused call as a host's HTTP method route answers it. */
-export const appMethodDeclineSchema = z.lazy(() =>
+export const appMethodDeclineSchema = /* @__PURE__ */ z.lazy(() =>
   z.strictObject({
     error: z.enum(appMethodRefusalCodes),
     message: z.string().min(1).max(maxAppMethodRefusalMessage),
@@ -101,7 +101,7 @@ export function decodeAppMethodDeclineBody(
 }
 
 /** A refused call as it crosses the generated method boundary. */
-export const appMethodRefusedReplySchema = z.lazy(() =>
+export const appMethodRefusedReplySchema = /* @__PURE__ */ z.lazy(() =>
   z.strictObject({
     kind: z.literal("refused"),
     code: z.enum(appMethodRefusalCodes),
@@ -114,7 +114,7 @@ export type AppMethodRefusedReply = z.output<
 >;
 
 /** Every generated App method RPC answers with exactly one of these. */
-export const appMethodReplySchema = z.lazy(() =>
+export const appMethodReplySchema = /* @__PURE__ */ z.lazy(() =>
   z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("ok"), value: z.json() }),
     appMethodRefusedReplySchema,

@@ -357,3 +357,28 @@ with useCallback; changing it replaces the catalog and its availability.
 #### Returns
 
 `WhistleRuntime`
+
+---
+
+### useCreditNoticeFacts()
+
+```ts
+function useCreditNoticeFacts(ui, enabled): object;
+```
+
+Read only while showing a credit refusal. Replacing the host immediately
+discards its facts; closing Billing may refresh them but never retries work.
+
+#### Parameters
+
+| Parameter | Type                                                                           |
+| --------- | ------------------------------------------------------------------------------ |
+| `ui`      | \| `Pick`\<[`HostUi`](index.md#hostui), `"creditNoticeFacts"`\> \| `undefined` |
+| `enabled` | `boolean`                                                                      |
+
+#### Returns
+
+| Name        | Type                                                                                                  | Description                                                              |
+| ----------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `facts`     | \| \{ `canAddCredit`: `boolean`; `ownerName?`: `string`; `availableUsd?`: `number`; \} \| `undefined` | -                                                                        |
+| `refresh()` | () => `void`                                                                                          | Refresh displayed facts only; never authorize or launch another attempt. |
